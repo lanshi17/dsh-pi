@@ -3,7 +3,7 @@
   "module": "src.security.hooks",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/hooks.ts",
-  "lines": 555,
+  "lines": 543,
   "functions": [
     {
       "name": "hooksFilePath",
@@ -82,8 +82,46 @@
       "risks": []
     },
     {
+      "name": "loadHooksFile",
+      "line": 194,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Load one hooks file, tolerating absence and corruption."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readTrust",
+      "line": 206,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Read the trust record."
+      ],
+      "risks": []
+    },
+    {
       "name": "isFileTrusted",
-      "line": 215,
+      "line": 211,
       "params": [
         {
           "name": "state",
@@ -108,8 +146,86 @@
       "risks": []
     },
     {
+      "name": "trustHooks",
+      "line": 217,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Record the current hashes of both hook files."
+      ],
+      "risks": []
+    },
+    {
+      "name": "untrustHooks",
+      "line": 235,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clear every recorded trust hash."
+      ],
+      "risks": []
+    },
+    {
+      "name": "hooksStatus",
+      "line": 251,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "enabled",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Gather the `/hooks` status."
+      ],
+      "risks": []
+    },
+    {
       "name": "hooksStatusText",
-      "line": 269,
+      "line": 265,
       "params": [
         {
           "name": "status",
@@ -128,7 +244,7 @@
     },
     {
       "name": "setHooksEnabled",
-      "line": 357,
+      "line": 345,
       "params": [
         {
           "name": "enabled",
@@ -147,7 +263,7 @@
     },
     {
       "name": "isHooksEnabled",
-      "line": 362,
+      "line": 350,
       "params": [],
       "returns": "bool",
       "raises": false,

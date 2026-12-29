@@ -3,7 +3,7 @@
   "module": "src.tools.devlex.devlex",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/devlex/devlex.ts",
-  "lines": 544,
+  "lines": 538,
   "functions": [
     {
       "name": "devlexConfigPath",
@@ -40,6 +40,32 @@
       "raises": false,
       "doc": [
         "Parse one DevLex configuration file; accepts either a flat server entry or `{ \"mcpServers\": { \"devlex\": {...} } }`; text is JSON text; returns the parsed configuration plus problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readDevlexConfig",
+      "line": 170,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the user DevLex configuration. The user file wins over a `DEVLEX_ROOT` checkout fallback."
       ],
       "risks": []
     }

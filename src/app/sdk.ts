@@ -1422,11 +1422,7 @@ function validatedTurnEndReason(value: unknown): void {
   }
 }
 
-/**
- * Validate the event envelope and the fields consumed by SDK readers.
- * @param value - the raw `session.event` event payload.
- * @returns the event, or throws a protocol error for malformed consumed fields.
- */
+/** Validate the event envelope and the fields consumed by SDK readers. */
 export function validatedSessionEvent(value: unknown): SdkSessionEvent {
   if (!isRecord(value) || typeof value.type !== 'string') {
     throw new SdkProtocolError(`session.event carried no event envelope: ${JSON.stringify(value)}`)

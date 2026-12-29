@@ -2,6 +2,11 @@
 module;
 #include <cstddef>
 #include <cstdint>
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -9,6 +14,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/custom_tools_support.hpp"
 module custom_tools;
 namespace custom_tools {
 namespace {
@@ -193,4 +199,181 @@ using cppan::Json;
     "one tool object or an array: { name, description, parameters, output: { schema, render }, execute }.";
   return out;
 }
+
+namespace {
+using cppan::Json;
+[[nodiscard]] Json opaque_undefined_json() { return Json::object({{"$opaque", Json::string("undefined")}}); }
+[[nodiscard]] std::string join_abs(std::initializer_list<std::string_view> parts) {
+  std::filesystem::path joined;
+  for (const std::string_view part : parts) {
+    if (part.empty()) continue;
+    if (std::filesystem::path(part).is_absolute()) joined = std::filesystem::path(part);
+    else joined /= std::filesystem::path(part);
+  }
+  return joined.lexically_normal().generic_string();
+}
+[[nodiscard]] std::string tools_dir_of(const std::string& cwd) { return join_abs({cwd, ".dsh-pi", "tools"}); }
+[[nodiscard]] std::string user_tools_dir_of(const std::string& home) { return join_abs({home, ".dsh-pi", "tools"}); }
+[[nodiscard]] std::string tools_trust_file(const std::string& home) { return join_abs({home, ".dsh-pi", "tools-trust.json"}); }
+[[nodiscard]] double limit_or(const Json& limits, const char* key, double fallback) {
+  if (!limits.is_object()) return fallback;
+  const Json* value = limits.find(key);
+  if (value == nullptr || value->is_null()) return fallback;
+  if (value->is_number()) return value->as_number();
+  if (value->is_object() && value->find("$opaque") != nullptr) return fallback;
+  return fallback;
+}
+[[nodiscard]] Json list_tool_files_impl(const std::string& dir, const Json& limits) {
+  const double max_files = limit_or(limits, "maxFiles", 20.0);
+  const double max_bytes = limit_or(limits, "maxBytes", 128.0 * 1024.0);
+  std::error_code ec;
+  if (!std::filesystem::is_directory(dir, ec)) return Json::array();
+  std::vector<std::string> entries;
+  std::filesystem::directory_iterator it(dir, ec);
+  if (ec) return Json::array();
+  for (; it != std::filesystem::directory_iterator(); it.increment(ec)) {
+    if (ec) break;
+    entries.push_back(it->path().filename().string());
+  }
+  std::sort(entries.begin(), entries.end());
+  Json::Array files;
+  for (const std::string& entry : entries) {
+    if (static_cast<double>(files.size()) >= max_files) break;
+    if (!entry.ends_with(".js") && !entry.ends_with(".mjs")) continue;
+    const std::string path = join_abs({dir, entry});
+    std::error_code sec;
+    const auto status = std::filesystem::status(path, sec);
+    if (sec || !std::filesystem::is_regular_file(status)) continue;
+    const auto size = static_cast<double>(std::filesystem::file_size(path, sec));
+    if (sec || size > max_bytes) continue;
+    Json::Object item;
+    item.emplace_back("path", Json::string(path));
+    item.emplace_back("size", Json::real(size));
+    files.push_back(Json::object(std::move(item)));
+  }
+  return Json::array(std::move(files));
+}
+[[nodiscard]] Json read_trust_json(const std::string& file) {
+  Json::Object trust;
+  std::ifstream input(file, std::ios::binary);
+  if (!input) return Json::object(std::move(trust));
+  std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+  Json parsed;
+  try { parsed = cppan::parse(content); } catch (...) { return Json::object(std::move(trust)); }
+  const Json* files = parsed.is_object() ? parsed.find("files") : nullptr;
+  if (files == nullptr || !files->is_object()) return Json::object(std::move(trust));
+  for (const auto& [name, value] : files->as_object()) if (value.is_string()) trust.emplace_back(name, value);
+  return Json::object(std::move(trust));
+}
+void write_trust_json(const std::string& file, const Json& trust) {
+  Json::Object payload;
+  payload.emplace_back("version", Json::real(1.0));
+  payload.emplace_back("files", trust);
+  dshfs::write_atomic(file, cppan::dump(Json::object(std::move(payload)), true) + "\n");
+}
+[[nodiscard]] std::optional<std::string> read_file_text(const std::string& file) {
+  std::ifstream input(file, std::ios::binary);
+  if (!input) return std::nullopt;
+  return std::string((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+}
+}  // namespace
+
+[[nodiscard]] cppan::Result<cppan::Json> listToolFiles(std::string_view dir, const cppan::Json& limits) {
+  try {
+    return list_tool_files_impl(std::string(dir), limits);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readToolsTrust(std::string_view home) {
+  std::map<std::string, std::string> out;
+  const Json trust = read_trust_json(tools_trust_file(std::string(home)));
+  if (trust.is_object()) for (const auto& [k, v] : trust.as_object()) if (v.is_string()) out.emplace(k, v.as_string());
+  return out;
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> trustCustomTools(std::string_view cwd, std::string_view home) {
+  try {
+    const std::string home_text(home);
+    const std::string trust_file = tools_trust_file(home_text);
+    Json trust = read_trust_json(trust_file);
+    Json::Object trust_map;
+    if (trust.is_object()) for (const auto& [k, v] : trust.as_object()) trust_map.emplace_back(k, v);
+    Json::Array trusted;
+    Json::Array missing;
+    for (const std::string& dir : {tools_dir_of(std::string(cwd)), user_tools_dir_of(home_text)}) {
+      const Json files = list_tool_files_impl(dir, Json::object());
+      if (!files.is_array() || files.as_array().empty()) {
+        missing.push_back(Json::string(dir));
+        continue;
+      }
+      for (const Json& file : files.as_array()) {
+        const std::string path = file.find("path")->as_string();
+        const auto content = read_file_text(path);
+        if (!content.has_value()) { missing.push_back(Json::string(path)); continue; }
+        const std::string hash = dshfs::sha256_hex(*content);
+        bool replaced = false;
+        for (auto& entry : trust_map) if (entry.first == path) { entry.second = Json::string(hash); replaced = true; break; }
+        if (!replaced) trust_map.emplace_back(path, Json::string(hash));
+        trusted.push_back(Json::string(path));
+      }
+    }
+    write_trust_json(trust_file, Json::object(trust_map));
+    Json::Object out;
+    out.emplace_back("trusted", Json::array(std::move(trusted)));
+    out.emplace_back("missing", Json::array(std::move(missing)));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> untrustCustomTools(std::string_view home) {
+  try {
+    write_trust_json(tools_trust_file(std::string(home)), Json::object());
+    return opaque_undefined_json();
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> customToolsStatus(std::string_view cwd, std::string_view home, const cppan::Json& enabledOverride) {
+  try {
+    const std::string home_text(home);
+    const std::string cwd_text(cwd);
+    const Json trust = read_trust_json(tools_trust_file(home_text));
+    Json::Array files;
+    for (const std::string& dir : {tools_dir_of(cwd_text), user_tools_dir_of(home_text)}) {
+      const Json listed = list_tool_files_impl(dir, Json::object());
+      if (!listed.is_array()) continue;
+      for (const Json& file : listed.as_array()) {
+        const std::string path = file.find("path")->as_string();
+        bool trusted = false;
+        const auto content = read_file_text(path);
+        if (content.has_value()) {
+          const Json* recorded = trust.is_object() ? trust.find(path) : nullptr;
+          trusted = recorded != nullptr && recorded->is_string() && recorded->as_string() == dshfs::sha256_hex(*content);
+        }
+        Json::Object item;
+        item.emplace_back("path", Json::string(path));
+        item.emplace_back("trusted", Json::boolean(trusted));
+        files.push_back(Json::object(std::move(item)));
+      }
+    }
+    Json enabled_value = Json::boolean(false);
+    if (enabledOverride.is_bool()) enabled_value = enabledOverride;
+    Json::Object out;
+    out.emplace_back("enabled", enabled_value);
+    out.emplace_back("projectDir", Json::string(tools_dir_of(cwd_text)));
+    out.emplace_back("userDir", Json::string(user_tools_dir_of(home_text)));
+    out.emplace_back("files", Json::array(std::move(files)));
+    out.emplace_back("registered", Json::array());
+    out.emplace_back("errors", Json::array());
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
 }  // namespace custom_tools

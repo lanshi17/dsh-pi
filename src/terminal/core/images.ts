@@ -77,8 +77,8 @@ export function splitImages(text: string): MarkdownPart[] {
 }
 
 /** Resolve one markdown path against the session workspace; path is absolute, `~`-relative, or workspace-relative path; cwd is session workspace; returns the absolute path. */
-export function resolveImagePath(path: string, cwd: string): string {
-  if (path.startsWith('~/')) return resolve(homeDirectory(), path.slice(2))
+export function resolveImagePath(path: string, cwd: string, home: string = homeDirectory()): string {
+  if (path.startsWith('~/')) return resolve(home, path.slice(2))
   return isAbsolute(path) ? path : resolve(cwd, path)
 }
 

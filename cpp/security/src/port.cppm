@@ -25,6 +25,10 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSecurityConfig(std::string_view text);
 
+// readSecurityConfig — Read the user configuration merged over the built-in scanners.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> readSecurityConfig(std::string_view home);
+
 // parseSemgrep — Parse semgrep's JSON output.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSemgrep(std::string_view text);
@@ -36,6 +40,16 @@ using cppan::PortError;
 // parseScannerOutput — Parse one scanner's output by name.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseScannerOutput(std::string_view name, std::string_view text);
+
+// securityDir — Stored scans directory.
+[[nodiscard]] cppan::Result<std::string> securityDir(std::string_view cwd, const cppan::Json& dshHome);
+
+// listScans — List stored scan ids, newest first.
+[[nodiscard]] cppan::Result<std::vector<std::string>> listScans(std::string_view cwd, const cppan::Json& dshHome);
+
+// readScan — Read one stored scan.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> readScan(std::string_view cwd, std::string_view id, const cppan::Json& dshHome);
 
 // severityCounts — Count findings per severity.
 // no return annotation: this returns cppan::Json; give it a real type in the port

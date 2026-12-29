@@ -24,8 +24,9 @@ template <typename... Args>
 
 void cppan_register(cppan::Registry& registry) {
   registry.add("homeDirectory", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (!args.empty()) bad_arity("homeDirectory", args.size(), 0, 0);
-    return cppan::encode_result(utils::homeDirectory());
+    if (args.size() != 1) bad_arity("homeDirectory", args.size(), 1, 1);
+    const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "homeDirectory", 0);
+    return cppan::encode_result(utils::homeDirectory(arg0));
   });
 
   registry.add("messageOf", [](const std::vector<cppan::Json>& args) -> cppan::Json {
@@ -56,9 +57,10 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("expandHomePath", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 1) bad_arity("expandHomePath", args.size(), 1, 1);
+    if (args.size() != 2) bad_arity("expandHomePath", args.size(), 2, 2);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "expandHomePath", 0);
-    return cppan::encode_result(utils::expandHomePath(arg0));
+    const auto arg1 = cppan::decode<std::string_view>(args.at(1), "expandHomePath", 1);
+    return cppan::encode_result(utils::expandHomePath(arg0, arg1));
   });
 
   registry.add("truncateText", [](const std::vector<cppan::Json>& args) -> cppan::Json {

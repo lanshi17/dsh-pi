@@ -25,4 +25,8 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> assertSwarmConfig(const cppan::Json& config);
 
+// resolveConfig — Resolve a row config into a live view. Volatile fields are read through getters so in-place DSH settings updates take effect live; non-volatile fields are validated once at resolution time.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> resolveConfig(const cppan::Json& input);
+
 }  // namespace config

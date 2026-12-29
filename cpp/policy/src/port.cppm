@@ -25,4 +25,9 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> economicalRoute(const cppan::Json& task, const cppan::Json& prices);
 
+[[nodiscard]] cppan::Result<std::string> ownedPath(std::string_view cwd, std::string_view path);
+
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> workerDenial(const cppan::Json& task, std::string_view cwd, std::string_view tool, const cppan::Json& args);
+
 }  // namespace policy

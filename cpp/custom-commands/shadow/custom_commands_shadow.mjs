@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/shadow/custom_commands_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/shadow/custom_commands.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/custom-commands.ts";
-const FUNCTIONS = ["commandRoots", "expandCommandBody"];
+const FUNCTIONS = ["commandRoots", "loadPromptCommandsDetailed", "loadPromptCommands", "readCommandFile", "expandCommandBody"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -185,6 +185,42 @@ export function commandRoots(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("commandRoots", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function loadPromptCommandsDetailed(...args) {
+  let value;
+  try {
+    value = module_exports["loadPromptCommandsDetailed"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadPromptCommandsDetailed", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadPromptCommandsDetailed", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function loadPromptCommands(...args) {
+  let value;
+  try {
+    value = module_exports["loadPromptCommands"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadPromptCommands", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadPromptCommands", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readCommandFile(...args) {
+  let value;
+  try {
+    value = module_exports["readCommandFile"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readCommandFile", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readCommandFile", args, { ok: $cppan_encode(value) });
   return value;
 }
 

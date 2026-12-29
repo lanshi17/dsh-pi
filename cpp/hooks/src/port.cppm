@@ -31,8 +31,27 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseHooksJson(std::string_view text);
 
+// loadHooksFile — Load one hooks file, tolerating absence and corruption.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> loadHooksFile(std::string_view path);
+
+// readTrust — Read the trust record.
+[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readTrust(std::string_view home);
+
 // isFileTrusted — Whether one loaded file is trusted as-is.
 [[nodiscard]] cppan::Result<bool> isFileTrusted(const cppan::Json& state, const cppan::Json& trust);
+
+// trustHooks — Record the current hashes of both hook files.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> trustHooks(std::string_view cwd, std::string_view home);
+
+// untrustHooks — Clear every recorded trust hash.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> untrustHooks(std::string_view home);
+
+// hooksStatus — Gather the `/hooks` status.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> hooksStatus(std::string_view cwd, std::string_view home, const cppan::Json& enabled);
 
 // hooksStatusText — Render the `/hooks` status text.
 [[nodiscard]] cppan::Result<std::string> hooksStatusText(const cppan::Json& status);

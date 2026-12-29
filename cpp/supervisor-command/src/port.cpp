@@ -1,6 +1,11 @@
 // Port of src.commands.supervisor-command (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <string>
+#include <utility>
+#include <vector>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -15,6 +20,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/supervisor_support.hpp"
 module supervisor_command;
 namespace supervisor_command {
 namespace {
@@ -521,4 +527,70 @@ constexpr std::string_view USAGE =
   }
   return clip_text(out, MAX_REPORT_CHARS);
 }
+namespace {
+using cppan::Json;
+[[nodiscard]] Json prompt_values_replace(std::string template_text, const std::string& key, const std::string& value) {
+  template_text = dshfs::replace_all_text(template_text, "{{" + key + "}}", value);
+  return Json::string(template_text);
+}
+[[nodiscard]] std::string render_prompt_checked(const std::string& name, const std::vector<std::pair<std::string, std::string>>& values) {
+  auto tmpl = dshfs::read_prompt_template(name);
+  if (!tmpl.has_value()) throw cppan::PortError{"Error", "dsh-pi: packaged prompt prompts/" + name + ".md is missing"};
+  std::string text = *tmpl;
+  for (const auto& [key, value] : values) text = dshfs::replace_all_text(text, "{{" + key + "}}", value);
+  return text;
+}
+}  // namespace
+
+[[nodiscard]] cppan::Result<std::string> planPrompt(std::string_view task, double workers) {
+  try {
+    const double rounded_value = workers;
+    std::string number_text;
+    if (std::isfinite(rounded_value)) {
+      if (rounded_value == std::trunc(rounded_value) && std::fabs(rounded_value) < 1e21) {
+        number_text = std::to_string(static_cast<long long>(rounded_value));
+      } else {
+        char buffer[64];
+        auto res = std::to_chars(buffer, buffer + sizeof buffer, rounded_value);
+        number_text.assign(buffer, res.ptr);
+      }
+    } else {
+      number_text = std::isnan(rounded_value) ? "NaN" : (rounded_value < 0 ? "-Infinity" : "Infinity");
+    }
+    return render_prompt_checked("supervisor-plan-user", {
+        {"task", std::string(task)},
+        {"workers", number_text},
+        {"taskWord", rounded_value == 1.0 ? "task" : "tasks"},
+    });
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<std::string> workerBrief(std::string_view task, const cppan::Json& worker) {
+  try {
+    const auto get_field = [&](const char* key) -> std::string {
+      if (!worker.is_object()) throw cppan::PortError{"TypeError", "Cannot read properties of " + std::string(worker.is_null() ? "null" : "undefined") + " (reading '" + key + "')"};
+      const Json* field = worker.find(key);
+      if (field == nullptr) return "undefined";
+      if (field->is_string()) return field->as_string();
+      if (field->is_bool()) return field->as_bool() ? "true" : "false";
+      if (field->is_number()) {
+        if (field->is_integer()) return std::to_string(field->as_int());
+        return cppan::dump(*field);
+      }
+      if (field->is_null()) return "null";
+      return "[object Object]";
+    };
+    return render_prompt_checked("supervisor-worker", {
+        {"name", get_field("name")},
+        {"task", std::string(task)},
+        {"title", get_field("title")},
+        {"instructions", get_field("instructions")},
+    });
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
 }  // namespace supervisor_command

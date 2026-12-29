@@ -1,13 +1,13 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T23:15:40Z",
+  "created_at": "2026-12-28T09:26:38Z",
   "unit": {
     "name": "lsp",
     "module": "src.tools.lsp.lsp",
     "file": "../../src/tools/lsp/lsp.ts",
     "package_root": "../..",
     "lang": "ts",
-    "lines": 588
+    "lines": 584
   },
   "target": {
     "toolchain": "gcc",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/tools/lsp/lsp.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -60,8 +60,27 @@
       "risks": []
     },
     {
+      "name": "readLspConfig",
+      "line": 127,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the user configuration and merge it over the built-in defaults."
+      ],
+      "risks": []
+    },
+    {
       "name": "languageIdFor",
-      "line": 158,
+      "line": 154,
       "params": [
         {
           "name": "extension",
@@ -80,7 +99,7 @@
     },
     {
       "name": "formatHover",
-      "line": 452,
+      "line": 448,
       "params": [
         {
           "name": "result",
@@ -99,7 +118,7 @@
     },
     {
       "name": "formatLocations",
-      "line": 472,
+      "line": 468,
       "params": [
         {
           "name": "result",
@@ -118,7 +137,7 @@
     },
     {
       "name": "formatDiagnostics",
-      "line": 498,
+      "line": 494,
       "params": [
         {
           "name": "params",
@@ -136,7 +155,42 @@
       "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "LspError",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "serverForFile",
+      "reason": "a function declaration without a body"
+    },
+    {
+      "name": "LspClient",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "renderMarkup",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "LspManager",
+      "reason": "a class: its methods are not module exports"
+    }
+  ],
+  "imports": [
+    "node:child_process",
+    "node:fs",
+    "node:path",
+    "node:url",
+    "@deepseek-ai/dsh-subprocess",
+    "../../shared/contracts/contracts.js",
+    "../../app/jsonrpc.js",
+    "../../shared/text/utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

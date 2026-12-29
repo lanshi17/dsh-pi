@@ -15,6 +15,7 @@
 
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import type { ResolvedConfig } from '../../shared/config/config.js'
+import { homeDirectory } from '../../shared/text/utils.js'
 import { checkedDataPath, workspaceDataPath, writeAtomic } from '../../shared/config/data-paths.js'
 import {
   MAX_MEMORY_LENGTH,
@@ -137,13 +138,15 @@ export function addMemory(
   config: ResolvedConfig,
   cwd: string = process.cwd(),
   now: Date = new Date(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): AddMemoryResult {
   const text = normalizeMemoryText(rawText)
   if (text === '') throw new TypeError('memory text is empty')
   if (text.length > MAX_MEMORY_LENGTH) {
     throw new TypeError(`memory text is longer than ${String(MAX_MEMORY_LENGTH)} characters`)
   }
-  const file = memoryFilePath(scope, config, cwd)
+  const file = memoryFilePath(scope, config, cwd, dshHome, home)
   const entries = readMemoryFile(file, scope)
   const found = entries.findIndex(entry => entry.text === text)
   if (found !== -1) {
@@ -160,24 +163,19 @@ export function addMemory(
   return { added: true, entry: kept[kept.length - 1] as MemoryEntry, index: 1 }
 }
 
-/**
- * Delete one memory entry by its newest-first index.
- * @param scope - project or user file.
- * @param index - 1-based newest-first index as shown by the list.
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @returns whether the index matched and the removed entry.
- */
+/** Delete one memory entry by its newest-first index. */
 export function removeMemory(
   scope: MemoryScope,
   index: number,
   config: ResolvedConfig,
   cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): RemoveMemoryResult {
   if (!Number.isInteger(index) || index < 1) {
     throw new TypeError('memory index must be a positive integer')
   }
-  const file = memoryFilePath(scope, config, cwd)
+  const file = memoryFilePath(scope, config, cwd, dshHome, home)
   const entries = readMemoryFile(file, scope)
   const position = entries.length - index
   if (position < 0 || position >= entries.length) return { removed: false, index }
@@ -186,22 +184,15 @@ export function removeMemory(
   return { removed: true, entry, index }
 }
 
-/**
- * Replace one memory entry by its newest-first index, keeping its timestamp.
- * @param scope - project or user file.
- * @param index - 1-based newest-first index as shown by the list.
- * @param rawText - replacement text; secrets are redacted.
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @returns whether the index matched and the previous/new entries.
- * @throws TypeError when the text is empty, oversized, or duplicates another entry.
- */
+/** Replace one memory entry by its newest-first index, keeping its timestamp. */
 export function editMemory(
   scope: MemoryScope,
   index: number,
   rawText: string,
   config: ResolvedConfig,
   cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): EditMemoryResult {
   if (!Number.isInteger(index) || index < 1) {
     throw new TypeError('memory index must be a positive integer')
@@ -211,7 +202,7 @@ export function editMemory(
   if (text.length > MAX_MEMORY_LENGTH) {
     throw new TypeError(`memory text is longer than ${String(MAX_MEMORY_LENGTH)} characters`)
   }
-  const file = memoryFilePath(scope, config, cwd)
+  const file = memoryFilePath(scope, config, cwd, dshHome, home)
   const entries = readMemoryFile(file, scope)
   const position = entries.length - index
   if (position < 0 || position >= entries.length) return { updated: false, index }
@@ -226,26 +217,22 @@ export function editMemory(
   return { updated: true, previous, entry, index }
 }
 
-/**
- * Delete one scope's memory file.
- * @param scope - project or user file.
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @returns how many entries the file held before deletion.
- */
-export function clearMemory(scope: MemoryScope, config: ResolvedConfig, cwd: string = process.cwd()): number {
-  const file = memoryFilePath(scope, config, cwd)
+/** Delete one scope's memory file. */
+export function clearMemory(
+  scope: MemoryScope,
+  config: ResolvedConfig,
+  cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
+): number {
+  const file = memoryFilePath(scope, config, cwd, dshHome, home)
   const entries = readMemoryFile(file, scope)
   if (entries.length === 0) return 0
   removeFile(file)
   return entries.length
 }
 
-/**
- * Whether a memory path exists but cannot be read as a file.
- * @param file - absolute memory path.
- * @returns true for a directory or an unreadable file; false when absent or readable.
- */
+/** Whether a memory path exists but cannot be read as a file. */
 export function memoryFileUnreadable(file: string): boolean {
   try {
     readFileSync(file, 'utf8')
@@ -491,23 +478,17 @@ function parseJsonMemory(content: string): TransferredMemory[] | undefined {
   return out
 }
 
-/**
- * Merge parsed entries into one scope's store in a single atomic write.
- * @param scope - target store.
- * @param entries - parsed entries (their own scope is ignored).
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @param now - capture time for entries without a timestamp.
- * @returns added/skipped counts.
- */
+/** Merge parsed entries into one scope's store in a single atomic write. */
 export function importMemory(
   scope: MemoryScope,
   entries: readonly TransferredMemory[],
   config: ResolvedConfig,
   cwd: string = process.cwd(),
   now: Date = new Date(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): { added: number; skipped: number } {
-  const file = memoryFilePath(scope, config, cwd)
+  const file = memoryFilePath(scope, config, cwd, dshHome, home)
   const existing = readMemoryFile(file, scope)
   const seen = new Set(existing.map(entry => entry.text))
   let added = 0
@@ -530,61 +511,43 @@ export function importMemory(
   return { added, skipped }
 }
 
-/**
- * Resolve an export/import path inside this workspace's data directory.
- * @param cwd - session directory.
- * @param path - destination or source; omitted uses the default.
- * @returns an absolute path.
- */
-export function memoryTransferPath(cwd: string, path?: string): string {
+/** Resolve an export/import path inside this workspace's data directory. */
+export function memoryTransferPath(cwd: string, path?: string, dshHome: string | undefined = process.env['DSH_HOME']): string {
   const name = path?.trim()
-  if (name && !process.env['DSH_HOME']) return checkedDataPath(cwd, name)
-  return workspaceDataPath(cwd, name || 'memory-export.md')
+  if (name && !dshHome) return checkedDataPath(cwd, name, cwd)
+  return workspaceDataPath(cwd, name || 'memory-export.md', dshHome)
 }
 
-/**
- * Write a portable Markdown export atomically.
- * @param config - resolved plugin config.
- * @param cwd - session directory.
- * @param scope - one scope, or both.
- * @param path - destination; defaults to `memory-export.md` in workspace data.
- * @returns the written path and entry count.
- * @throws TypeError when the document exceeds {@link MAX_TRANSFER_BYTES}.
- */
+/** Write a portable Markdown export atomically. */
 export function exportMemoryToFile(
   config: ResolvedConfig,
   cwd: string = process.cwd(),
   scope?: MemoryScope,
   path?: string,
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): ExportMemoryResult {
-  const set = loadMemory(config, cwd)
+  const set = loadMemory(config, cwd, dshHome, home)
   const entries = scope === undefined ? set.all.length : scope === 'project' ? set.project.length : set.user.length
   const content = formatMemoryExport(set, scope)
   if (Buffer.byteLength(content, 'utf8') > MAX_TRANSFER_BYTES) {
     throw new TypeError(`memory export exceeds ${String(MAX_TRANSFER_BYTES)} bytes`)
   }
-  const file = memoryTransferPath(cwd, path)
+  const file = memoryTransferPath(cwd, path, dshHome)
   writeAtomic(file, content)
   return { path: file, entries }
 }
 
-/**
- * Import a portable Markdown export. The target scope defaults to each
- * section's scope; `scope` overrides every entry into one store.
- * @param config - resolved plugin config.
- * @param cwd - session directory.
- * @param path - source document.
- * @param scope - optional single target scope.
- * @returns added/skipped counts and the resolved path.
- * @throws TypeError when the file is missing or too large.
- */
+/** Import a portable Markdown export. The target scope defaults to each section's scope; `scope` overrides every entry into one store. */
 export function importMemoryFromFile(
   config: ResolvedConfig,
   cwd: string = process.cwd(),
   path?: string,
   scope?: MemoryScope,
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): ImportMemoryResult {
-  const file = memoryTransferPath(cwd, path)
+  const file = memoryTransferPath(cwd, path, dshHome)
   let content: string
   try {
     content = readFileSync(file, 'utf8')
@@ -603,7 +566,7 @@ export function importMemoryFromFile(
   let skipped = 0
   for (const target of ['project', 'user'] as const) {
     if (groups[target].length === 0) continue
-    const result = importMemory(target, groups[target], config, cwd)
+    const result = importMemory(target, groups[target], config, cwd, undefined, dshHome, home)
     added += result.added
     skipped += result.skipped
   }

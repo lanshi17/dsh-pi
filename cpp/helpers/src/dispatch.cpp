@@ -45,9 +45,10 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("formatCwd", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 1) bad_arity("formatCwd", args.size(), 1, 1);
+    if (args.size() != 2) bad_arity("formatCwd", args.size(), 2, 2);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "formatCwd", 0);
-    return cppan::encode_result(helpers::formatCwd(arg0));
+    const auto arg1 = cppan::decode<std::string_view>(args.at(1), "formatCwd", 1);
+    return cppan::encode_result(helpers::formatCwd(arg0, arg1));
   });
 
   registry.add("shortenCwd", [](const std::vector<cppan::Json>& args) -> cppan::Json {

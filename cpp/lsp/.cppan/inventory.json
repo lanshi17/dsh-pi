@@ -3,7 +3,7 @@
   "module": "src.tools.lsp.lsp",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/lsp/lsp.ts",
-  "lines": 588,
+  "lines": 584,
   "functions": [
     {
       "name": "lspConfigPath",
@@ -44,8 +44,27 @@
       "risks": []
     },
     {
+      "name": "readLspConfig",
+      "line": 127,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the user configuration and merge it over the built-in defaults."
+      ],
+      "risks": []
+    },
+    {
       "name": "languageIdFor",
-      "line": 158,
+      "line": 154,
       "params": [
         {
           "name": "extension",
@@ -64,7 +83,7 @@
     },
     {
       "name": "formatHover",
-      "line": 452,
+      "line": 448,
       "params": [
         {
           "name": "result",
@@ -83,7 +102,7 @@
     },
     {
       "name": "formatLocations",
-      "line": 472,
+      "line": 468,
       "params": [
         {
           "name": "result",
@@ -102,7 +121,7 @@
     },
     {
       "name": "formatDiagnostics",
-      "line": 498,
+      "line": 494,
       "params": [
         {
           "name": "params",

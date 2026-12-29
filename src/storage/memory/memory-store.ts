@@ -13,7 +13,7 @@ import type { ResolvedConfig } from '../../shared/config/config.js'
 import { storePath } from '../../shared/config/data-paths.js'
 import { redactSecrets } from '../../shared/runtime/secrets.js'
 import { sanitizeRuleText } from '../../shared/text/rule-text.js'
-import { escapeClosingTag, expandHomePath } from '../../shared/text/utils.js'
+import { escapeClosingTag, expandHomePath, homeDirectory } from '../../shared/text/utils.js'
 
 /** Which memory file an entry belongs to. */
 export type MemoryScope = 'project' | 'user'
@@ -58,9 +58,15 @@ export function normalizeMemoryText(raw: string): string {
 }
 
 /** Resolve the file backing one scope; scope is project or user; config is resolved plugin config; cwd is session directory used for a relative project path; returns an absolute path. */
-export function memoryFilePath(scope: MemoryScope, config: ResolvedConfig, cwd: string): string {
+export function memoryFilePath(
+  scope: MemoryScope,
+  config: ResolvedConfig,
+  cwd: string,
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
+): string {
   const configured = scope === 'project' ? config.projectMemoryPath : config.userMemoryPath
-  return storePath(scope, cwd, expandHomePath(configured))
+  return storePath(scope, cwd, expandHomePath(configured, home), dshHome, home)
 }
 
 /** Read one memory file; a missing, unreadable or malformed file contributes nothing: a broken store must never take down prompt assembly; file is absolute memory path; scope is scope label attached to every parsed entry; returns parsed entries in file order (oldest first). */
@@ -95,9 +101,14 @@ export function readMemoryFile(file: string, scope: MemoryScope): MemoryEntry[] 
 }
 
 /** Load project and user memory for one session directory; config is resolved plugin config; cwd is session directory, defaults to the process directory; returns the grouped memory set. */
-export function loadMemory(config: ResolvedConfig, cwd: string = process.cwd()): MemorySet {
-  const project = readMemoryFile(memoryFilePath('project', config, cwd), 'project')
-  const user = readMemoryFile(memoryFilePath('user', config, cwd), 'user')
+export function loadMemory(
+  config: ResolvedConfig,
+  cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
+): MemorySet {
+  const project = readMemoryFile(memoryFilePath('project', config, cwd, dshHome, home), 'project')
+  const user = readMemoryFile(memoryFilePath('user', config, cwd, dshHome, home), 'user')
   return Object.freeze({
     project: Object.freeze(project),
     user: Object.freeze(user),

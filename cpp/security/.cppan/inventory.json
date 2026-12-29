@@ -3,7 +3,7 @@
   "module": "src.security.security",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/security.ts",
-  "lines": 415,
+  "lines": 416,
   "functions": [
     {
       "name": "securityConfigPath",
@@ -40,6 +40,25 @@
       "raises": false,
       "doc": [
         "Parse one security configuration file; text is JSON text; returns validated scanners plus problems."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readSecurityConfig",
+      "line": 106,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the user configuration merged over the built-in scanners."
       ],
       "risks": []
     },
@@ -108,8 +127,93 @@
       "risks": []
     },
     {
+      "name": "securityDir",
+      "line": 309,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Stored scans directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listScans",
+      "line": 332,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "List stored scan ids, newest first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readScan",
+      "line": 345,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one stored scan."
+      ],
+      "risks": []
+    },
+    {
       "name": "severityCounts",
-      "line": 355,
+      "line": 356,
       "params": [
         {
           "name": "findings",
@@ -128,7 +232,7 @@
     },
     {
       "name": "scanRows",
-      "line": 362,
+      "line": 363,
       "params": [
         {
           "name": "scan",
@@ -147,7 +251,7 @@
     },
     {
       "name": "planLines",
-      "line": 396,
+      "line": 397,
       "params": [
         {
           "name": "entries",
@@ -166,7 +270,7 @@
     },
     {
       "name": "setSecurityEnabled",
-      "line": 408,
+      "line": 409,
       "params": [
         {
           "name": "enabled",
@@ -185,7 +289,7 @@
     },
     {
       "name": "isSecurityEnabled",
-      "line": 413,
+      "line": 414,
       "params": [],
       "returns": "bool",
       "raises": false,

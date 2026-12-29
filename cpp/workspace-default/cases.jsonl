@@ -1,8 +1,8 @@
-{"id":"userHomeDirectory:0","fn":"userHomeDirectory","args":[],"expect":{"ok":"/home/lanshi"}}
-{"id":"usesTmpWorkspace:0","fn":"usesTmpWorkspace","args":["",""],"expect":{"ok":true}}
-{"id":"defaultSessionWorkspace:0","fn":"defaultSessionWorkspace","args":["",""],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/tmp"}}
-{"id":"prepareSessionWorkspace:0","fn":"prepareSessionWorkspace","args":["",""],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/tmp"}}
-{"id":"input:0","fn":"userHomeDirectory","args":[],"expect":{"ok":"/home/lanshi"}}
+{"id":"userHomeDirectory:0","fn":"userHomeDirectory","args":[{"DSH_PI_HOST_HOME":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"}],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"}}
+{"id":"usesTmpWorkspace:0","fn":"usesTmpWorkspace","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"],"expect":{"ok":false}}
+{"id":"defaultSessionWorkspace:0","fn":"defaultSessionWorkspace","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd"}}
+{"id":"prepareSessionWorkspace:0","fn":"prepareSessionWorkspace","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd"}}
+{"id":"input:0","fn":"userHomeDirectory","args":[{"DSH_PI_HOST_HOME":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"}],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"}}
 {"id":"input:1","fn":"usesTmpWorkspace","args":["/tmp/a","/home/user"],"expect":{"ok":false}}
 {"id":"input:2","fn":"usesTmpWorkspace","args":["/home/user","/home/user"],"expect":{"ok":true}}
 {"id":"input:3","fn":"usesTmpWorkspace","args":["/home/user/","/home/user"],"expect":{"ok":true}}
@@ -12,8 +12,8 @@
 {"id":"input:7","fn":"usesTmpWorkspace","args":["/root/","/home/user"],"expect":{"ok":true}}
 {"id":"input:8","fn":"usesTmpWorkspace","args":["/rootx","/home/user"],"expect":{"ok":false}}
 {"id":"input:9","fn":"usesTmpWorkspace","args":["/tmp//a/../b","/tmp/b"],"expect":{"ok":true}}
-{"id":"input:10","fn":"usesTmpWorkspace","args":["","/tmp"],"expect":{"ok":false}}
-{"id":"input:11","fn":"usesTmpWorkspace","args":["/home/user",""],"expect":{"ok":false}}
+{"id":"input:10","fn":"usesTmpWorkspace","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd","/tmp"],"expect":{"ok":false}}
+{"id":"input:11","fn":"usesTmpWorkspace","args":["/home/user","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/host-home"],"expect":{"ok":false}}
 {"id":"input:12","fn":"usesTmpWorkspace","args":[".","/mnt/data/Projects/OpenSource/Admin/dsh-pi"],"expect":{"ok":true}}
 {"id":"input:13","fn":"defaultSessionWorkspace","args":["/home/user","/home/user"],"expect":{"ok":"/home/user/tmp"}}
 {"id":"input:14","fn":"defaultSessionWorkspace","args":["/","/home/user"],"expect":{"ok":"/tmp"}}
@@ -26,5 +26,5 @@
 {"id":"input:21","fn":"defaultSessionWorkspace","args":[".","/mnt/data/Projects/OpenSource/Admin/dsh-pi"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/tmp"}}
 {"id":"input:22","fn":"prepareSessionWorkspace","args":["/tmp/a","/home/user"],"expect":{"ok":"/tmp/a"}}
 {"id":"input:23","fn":"prepareSessionWorkspace","args":["/","/home/user"],"expect":{"ok":"/tmp"}}
-{"id":"input:24","fn":"prepareSessionWorkspace","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/workspace-default-prepare-test","/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/workspace-default-prepare-test"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/dsh/workspaces/workspace-default-prepare-test/tmp"}}
-{"id":"input:25","fn":"prepareSessionWorkspace","args":["","/tmp"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi"}}
+{"id":"input:24","fn":"prepareSessionWorkspace","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/prepare-ws","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/prepare-ws"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/prepare-ws/tmp"}}
+{"id":"input:25","fn":"prepareSessionWorkspace","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd","/tmp"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workspace-default/fixtures/cwd"}}

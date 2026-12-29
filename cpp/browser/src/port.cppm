@@ -25,4 +25,8 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseBrowserConfig(std::string_view text);
 
+// readBrowserConfig — Read the effective endpoint: env override, user file, then the default.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> readBrowserConfig(std::string_view home, const cppan::Json& env);
+
 }  // namespace browser

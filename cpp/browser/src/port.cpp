@@ -1,6 +1,10 @@
 // Port of src.tools.browser.browser (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <optional>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -96,4 +100,43 @@ constexpr std::string_view DEFAULT_ENDPOINT = "http://127.0.0.1:9222";
   }
   return result(std::string(DEFAULT_ENDPOINT), {});
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> readBrowserConfig(std::string_view home, const cppan::Json& env) {
+  std::optional<std::string> from_env;
+  if (env.is_object()) {
+    const Json* value = env.find("DSH_BROWSER_ENDPOINT");
+    if (value != nullptr && value->is_string()) from_env = value->as_string();
+  } else if (env.is_null() || (env.is_object() && env.find("$opaque") != nullptr)) {
+    if (const char* raw = std::getenv("DSH_BROWSER_ENDPOINT")) from_env = raw;
+  }
+  if (from_env.has_value() && valid_http_url(*from_env)) {
+    Json::Object out;
+    out.emplace_back("endpoint", Json::string(*from_env));
+    return Json::object(std::move(out));
+  }
+  const std::string path = browserConfigPath(home).value();
+  std::error_code ec;
+  const std::string default_endpoint(DEFAULT_ENDPOINT);
+  if (!std::filesystem::exists(path, ec)) {
+    Json::Object out;
+    out.emplace_back("endpoint", Json::string(default_endpoint));
+    return Json::object(std::move(out));
+  }
+  std::ifstream input(path, std::ios::binary);
+  if (!input) {
+    Json::Object out;
+    out.emplace_back("endpoint", Json::string(default_endpoint));
+    return Json::object(std::move(out));
+  }
+  std::ostringstream buffer;
+  buffer << input.rdbuf();
+  const auto parsed = parseBrowserConfig(buffer.str());
+  const Json* config = parsed.has_value() && parsed->is_object() ? parsed->find("config") : nullptr;
+  const Json* endpoint = config != nullptr && config->is_object() ? config->find("endpoint") : nullptr;
+  if (config != nullptr && config->is_object() && endpoint != nullptr && endpoint->is_string()) return *config;
+  Json::Object out;
+  out.emplace_back("endpoint", Json::string(default_endpoint));
+  return Json::object(std::move(out));
+}
+
 }  // namespace browser

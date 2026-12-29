@@ -27,7 +27,7 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<cppan::Json> splitImages(std::string_view text);
 
 // resolveImagePath — Resolve one markdown path against the session workspace; path is absolute, `~`-relative, or workspace-relative path; cwd is session workspace; returns the absolute path.
-[[nodiscard]] cppan::Result<std::string> resolveImagePath(std::string_view path, std::string_view cwd);
+[[nodiscard]] cppan::Result<std::string> resolveImagePath(std::string_view path, std::string_view cwd, std::string_view home);
 
 // readLocalImage — Read one local image for the terminal renderer; path is markdown path; cwd is session workspace; maxBytes is size cap; returns the encoded image, or undefined when unsupported, missing or too large.
 // no return annotation: this returns cppan::Json; give it a real type in the port

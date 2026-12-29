@@ -8,7 +8,15 @@
     {
       "name": "userHomeDirectory",
       "line": 20,
-      "params": [],
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
       "returns": "str",
       "raises": false,
       "doc": [

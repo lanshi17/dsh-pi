@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/memory/build/lib
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/memory/shadow/memory_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/memory/shadow/memory.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/memory/memory.ts";
-const FUNCTIONS = ["listMemory", "memoryBudget", "formatMemoryList", "formatMemoryExport", "parseMemoryExport", "parseMemoryTransfer"];
+const FUNCTIONS = ["removeMemory", "editMemory", "clearMemory", "memoryFileUnreadable", "listMemory", "memoryBudget", "formatMemoryList", "formatMemoryExport", "parseMemoryExport", "parseMemoryTransfer", "importMemory", "memoryTransferPath", "exportMemoryToFile", "importMemoryFromFile"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -176,6 +176,54 @@ function $cppan_observe(fn, args, expected) {
   }
 }
 
+export function removeMemory(...args) {
+  let value;
+  try {
+    value = module_exports["removeMemory"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeMemory", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeMemory", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function editMemory(...args) {
+  let value;
+  try {
+    value = module_exports["editMemory"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("editMemory", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("editMemory", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function clearMemory(...args) {
+  let value;
+  try {
+    value = module_exports["clearMemory"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("clearMemory", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("clearMemory", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function memoryFileUnreadable(...args) {
+  let value;
+  try {
+    value = module_exports["memoryFileUnreadable"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("memoryFileUnreadable", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("memoryFileUnreadable", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function listMemory(...args) {
   let value;
   try {
@@ -245,6 +293,54 @@ export function parseMemoryTransfer(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("parseMemoryTransfer", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function importMemory(...args) {
+  let value;
+  try {
+    value = module_exports["importMemory"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("importMemory", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("importMemory", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function memoryTransferPath(...args) {
+  let value;
+  try {
+    value = module_exports["memoryTransferPath"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("memoryTransferPath", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("memoryTransferPath", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function exportMemoryToFile(...args) {
+  let value;
+  try {
+    value = module_exports["exportMemoryToFile"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("exportMemoryToFile", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("exportMemoryToFile", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function importMemoryFromFile(...args) {
+  let value;
+  try {
+    value = module_exports["importMemoryFromFile"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("importMemoryFromFile", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("importMemoryFromFile", args, { ok: $cppan_encode(value) });
   return value;
 }
 

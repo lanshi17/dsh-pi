@@ -18,6 +18,20 @@ export namespace ledger {
 
 using cppan::PortError;
 
+// ledgerPath — Absolute ledger file for one workspace.
+[[nodiscard]] cppan::Result<std::string> ledgerPath(std::string_view cwd, const cppan::Json& dshHome);
+
+// validationRoot — Scratch directory for SkillRegistry validation bundles.
+[[nodiscard]] cppan::Result<std::string> validationRoot(std::string_view cwd, const cppan::Json& dshHome);
+
+// loadLedger — Read one workspace ledger; a missing file is an empty ledger; cwd is workspace directory; returns validated ledger state.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> loadLedger(std::string_view cwd, const cppan::Json& dshHome);
+
+// saveLedger — Persist one ledger atomically; cwd is workspace directory; ledger is complete next state.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> saveLedger(std::string_view cwd, const cppan::Json& ledger, const cppan::Json& dshHome);
+
 // replaceCandidate — Build the next ledger with one candidate appended or replaced by id.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> replaceCandidate(const cppan::Json& ledger, const cppan::Json& candidate);
@@ -25,5 +39,9 @@ using cppan::PortError;
 // nextCandidateId — Next candidate id and sequence number.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> nextCandidateId(const cppan::Json& ledger);
+
+// ensureDir — Ensure a directory exists with recursive creation.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> ensureDir(std::string_view path);
 
 }  // namespace ledger

@@ -133,8 +133,8 @@ struct Ref { std::string alt; std::string path; };
   }
   return "/";
 }
-[[nodiscard]] std::string resolve_image_path(std::string_view path, std::string_view cwd) {
-  if (path.starts_with("~/")) return resolve_path(home_directory(), path.substr(2));
+[[nodiscard]] std::string resolve_image_path(std::string_view path, std::string_view cwd, std::string_view home) {
+  if (path.starts_with("~/")) return resolve_path(home, path.substr(2));
   if (path.starts_with('/')) return std::string(path);
   return resolve_path(cwd, path);
 }
@@ -220,12 +220,12 @@ struct Ref { std::string alt; std::string path; };
   flush();
   return Json::array(std::move(parts));
 }
-[[nodiscard]] cppan::Result<std::string> resolveImagePath(std::string_view path, std::string_view cwd) {
-  return resolve_image_path(path, cwd);
+[[nodiscard]] cppan::Result<std::string> resolveImagePath(std::string_view path, std::string_view cwd, std::string_view home) {
+  return resolve_image_path(path, cwd, home);
 }
 [[nodiscard]] cppan::Result<cppan::Json> readLocalImage(std::string_view path, std::string_view cwd,
                                                        const cppan::Json& maxBytes) {
-  const std::string absolute = resolve_image_path(path, cwd);
+  const std::string absolute = resolve_image_path(path, cwd, home_directory());
   const std::size_t dot = absolute.rfind('.');
   if (dot == std::string::npos || dot + 1 >= absolute.size()) return opaque_undefined();
   std::string extension = absolute.substr(dot + 1);

@@ -14,6 +14,7 @@ module;
 module workspace_default;
 namespace workspace_default {
 namespace {
+using cppan::Json;
 [[nodiscard]] cppan::PortError generic_error(std::string m) { return cppan::PortError{"Error", std::move(m)}; }
 [[nodiscard]] std::string trim_ascii(std::string_view text) {
   std::size_t start = 0, end = text.size();
@@ -51,12 +52,15 @@ namespace {
   const std::string joined = base_cwd() + "/" + std::string(path);
   return normalize_abs(joined);
 }
-[[nodiscard]] std::string user_home_directory() {
-  const char* configured_raw = std::getenv("DSH_PI_HOST_HOME");
-  if (configured_raw != nullptr) {
-    const std::string configured = trim_ascii(configured_raw);
-    if (!configured.empty()) return resolve_path(configured);
+[[nodiscard]] std::string user_home_directory(const cppan::Json& env) {
+  std::optional<std::string> configured_value;
+  if (env.is_object()) {
+    const Json* field = env.find("DSH_PI_HOST_HOME");
+    if (field != nullptr && field->is_string()) configured_value = trim_ascii(field->as_string());
+  } else if (env.is_null()) {
+    // explicit null behaves like an empty environment
   }
+  if (configured_value.has_value() && !configured_value->empty()) return resolve_path(*configured_value);
   if (const struct passwd* entry = ::getpwuid(::getuid()); entry != nullptr && entry->pw_dir != nullptr) {
     return resolve_path(entry->pw_dir);
   }
@@ -77,7 +81,7 @@ namespace {
   return uses_tmp(root, home) ? join_tmp(root) : root;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> userHomeDirectory() { return user_home_directory(); }
+[[nodiscard]] cppan::Result<std::string> userHomeDirectory(const cppan::Json& env) { return user_home_directory(env); }
 [[nodiscard]] cppan::Result<bool> usesTmpWorkspace(std::string_view cwd, std::string_view home) { return uses_tmp(cwd, home); }
 [[nodiscard]] cppan::Result<std::string> defaultSessionWorkspace(std::string_view cwd, std::string_view home) {
   return default_workspace(cwd, home);

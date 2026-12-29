@@ -1,11 +1,17 @@
-{"fn":"promptOverlayDirs","args":[null,"/work"]}
-{"fn":"promptOverlayDirs","args":[{}, "/work"]}
-{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"/abs/u","projectPromptsDir":"/abs/p"},"/work"]}
-{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"user/p","projectPromptsDir":"proj/p"},"/work"]}
-{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"~/u","projectPromptsDir":"~"},"/work"]}
-{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"~","projectPromptsDir":"~\\p"},"/work"]}
-{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"/a/../u","projectPromptsDir":"/x/../p"},"/work"]}
-{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"./u","projectPromptsDir":"rel/p"},""]}
+{"fn":"promptOverlayDirs","args":[null,"","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"setPromptOverlayDirs","args":[null]}
+{"fn":"resolvePromptAsset","args":["",null]}
+{"fn":"loadPrompt","args":["",null]}
+{"fn":"renderPrompt","args":["",null,null]}
+{"fn":"listBuiltinPromptNames","args":[]}
+{"fn":"promptOverlayDirs","args":[null,"/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"promptOverlayDirs","args":[{},"/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"/abs/u","projectPromptsDir":"/abs/p"},"/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"user/p","projectPromptsDir":"proj/p"},"/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"~/u","projectPromptsDir":"~"},"/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"~","projectPromptsDir":"~\\p"},"/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"/a/../u","projectPromptsDir":"/x/../p"},"/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
+{"fn":"promptOverlayDirs","args":[{"userPromptsDir":"./u","projectPromptsDir":"rel/p"},"","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/prompts/fixtures/home"]}
 {"fn":"setPromptOverlayDirs","args":[{}]}
 {"fn":"setPromptOverlayDirs","args":[null]}
 {"fn":"setPromptOverlayDirs","args":[{"project":"p","user":"u"}]}

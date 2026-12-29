@@ -214,12 +214,11 @@ void check_palette_call(const Json& palette, const char* method) {
   }
   return line;
 }
-[[nodiscard]] cppan::Result<std::string> formatCwd(const cppan::Json& cwd) {
+[[nodiscard]] cppan::Result<std::string> formatCwd(const cppan::Json& cwd, std::string_view home) {
   if (cwd.is_null()) return cppan::unexpected(type_error("The \"paths[0]\" argument must be of type string. Received null"));
   if (!cwd.is_string()) return cppan::unexpected(type_error("The \"paths[0]\" argument must be of type string. Received non-string"));
   const std::string& value = cwd.as_string();
-  const std::string home = home_directory();
-  const std::string rel = relative_path(home, value);
+  const std::string rel = relative_path(std::string(home), value);
   if (rel.empty()) return "~";
   if (!rel.empty() && rel.front() == '/') return value;
   if (rel != ".." && !rel.starts_with("../")) return "~/" + rel;

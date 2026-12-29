@@ -4,7 +4,9 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
+#include <sstream>
 #include <iterator>
 #include <optional>
 #include <string>
@@ -13,10 +15,12 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/security_support.hpp"
 module settings_file;
 namespace settings_file {
 namespace {
 using cppan::Json;
+using ::write_atomic;
 [[nodiscard]] cppan::PortError type_error(std::string m) { return cppan::PortError{"TypeError", std::move(m)}; }
 [[nodiscard]] Json opaque_undefined() { return Json::object({{"$opaque", Json::string("undefined")}}); }
 [[nodiscard]] Json js_numbers(Json value) {
@@ -276,4 +280,38 @@ using cppan::Json;
   }
   return Json::array(std::move(out));
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> writeTuiSettings(std::string_view file, const cppan::Json& patch) {
+  Json::Object next;
+  {
+    std::ifstream input(std::string(file), std::ios::binary);
+    if (input) {
+      std::ostringstream buffer;
+      buffer << input.rdbuf();
+      try {
+        const Json parsed = cppan::parse(buffer.str());
+        if (parsed.is_object()) {
+          for (const auto& [key, value] : parsed.as_object()) next.emplace_back(key, value);
+        }
+      } catch (...) {
+      }
+    }
+  }
+  if (patch.is_object()) {
+    for (const auto& [key, value] : patch.as_object()) {
+      bool replaced = false;
+      for (auto& entry : next) {
+        if (entry.first == key) { entry.second = value; replaced = true; break; }
+      }
+      if (!replaced) next.emplace_back(key, value);
+    }
+  }
+  try {
+    write_atomic(std::string(file), cppan::dump(Json::object(std::move(next)), true) + "\n");
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+  return Json::object({{"$opaque", Json::string("undefined")}});
+}
+
 }  // namespace settings_file

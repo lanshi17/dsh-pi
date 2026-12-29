@@ -76,3 +76,5 @@
 {"id":"input:68","fn":"formatSettingsPanelRows","args":[[{"label":"Long Label","value":"v","live":0}],[{"label":"É","value":"u"}]],"expect":{"ok":[{"text":"Long Label  v  (next launch)"},{"text":"É           u"}]}}
 {"id":"input:69","fn":"formatSettingsPanelRows","args":[null,[]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'map')"}}}
 {"id":"input:70","fn":"formatSettingsPanelRows","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'map')"}}}
+{"id":"port:0","fn":"writeTuiSettings","args":["/tmp/dsh-cpp-settings-tui.json",{"fullscreen":true,"lang":"zh"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"port:1","fn":"readTuiSettings","args":["/tmp/dsh-cpp-settings-tui.json"],"expect":{"ok":{"fullscreen":true,"lang":"zh"}}}

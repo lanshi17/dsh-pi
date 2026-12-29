@@ -1,6 +1,7 @@
 // Port of src.orchestration.policy (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <charconv>
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -13,6 +14,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/policy_support.hpp"
 module policy;
 namespace policy {
 namespace {
@@ -239,4 +241,79 @@ using cppan::Json;
     return cppan::unexpected(error);
   }
 }
+
+namespace {
+using cppan::Json;
+[[nodiscard]] bool path_is_absolute(const std::string& value) { return !value.empty() && value.front() == '/'; }
+[[nodiscard]] bool is_plain_record(const Json& value) { return value.is_object(); }
+[[nodiscard]] std::string policy_owned_path(const std::string& cwd, const std::string& path) {
+  const std::string resolved = dshfs::resolve_parts({cwd, path});
+  const std::string key = dshfs::relative_path(dshfs::resolve_path(cwd), resolved);
+  if (key.empty() || key == ".." || key.starts_with("../") || key.starts_with("..\\") || path_is_absolute(key)) {
+    throw cppan::PortError{"Error", "Outside workspace: " + path};
+  }
+  dshfs::checked_data_path(cwd, key, cwd);
+  return key;
+}
+const std::vector<std::string> INSPECTION = {"read", "read_image", "glob", "grep", "web_search", "web_fetch", "skill"};
+const std::vector<std::string> MUTATION = {"write", "edit"};
+[[nodiscard]] bool includes(const std::vector<std::string>& list, const std::string& value) {
+  return std::find(list.begin(), list.end(), value) != list.end();
+}
+[[nodiscard]] std::string join_comma(const std::vector<std::string>& items, const char* fallback) {
+  if (items.empty()) return fallback;
+  std::string out;
+  for (std::size_t i = 0; i < items.size(); ++i) { if (i) out += ", "; out += items[i]; }
+  return out;
+}
+}  // namespace
+
+[[nodiscard]] cppan::Result<std::string> ownedPath(std::string_view cwd, std::string_view path) {
+  try {
+    return policy_owned_path(std::string(cwd), std::string(path));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> workerDenial(const cppan::Json& task, std::string_view cwd, std::string_view tool, const cppan::Json& args) {
+  try {
+    const std::string tool_text(tool);
+    const std::string cwd_text(cwd);
+    if (tool_text == "send_message" && is_plain_record(args)) {
+      const Json* agent = args.find("agent");
+      if (agent != nullptr && agent->is_string() && agent->as_string() == "lead") return Json::object({{"$opaque", Json::string("undefined")}});
+    }
+    const Json* id = task.is_object() ? task.find("id") : nullptr;
+    const std::string task_id = id != nullptr && id->is_string() ? id->as_string() : "";
+    const Json* allowed = task.is_object() ? task.find("allowedTools") : nullptr;
+    std::vector<std::string> allowed_list;
+    if (allowed != nullptr && allowed->is_array()) {
+      for (const Json& item : allowed->as_array()) if (item.is_string()) allowed_list.push_back(item.as_string());
+      if (!allowed->as_array().empty() && allowed_list.size() != allowed->as_array().size()) {
+        // non-string entry: String() representation is rare; treat as not including
+      }
+    }
+    if (!includes(allowed_list, tool_text)) {
+      return Json::string("Tool " + tool_text + " is outside " + task_id + " tool scope (allowed tools: " + join_comma(allowed_list, "none") + "); keep shell and integration with the Main Agent");
+    }
+    if (includes(INSPECTION, tool_text)) return Json::object({{"$opaque", Json::string("undefined")}});
+    const Json* files_field = task.find("files");
+    std::vector<std::string> files;
+    if (files_field != nullptr && files_field->is_array()) for (const Json& f : files_field->as_array()) if (f.is_string()) files.push_back(f.as_string());
+    if (includes(MUTATION, tool_text) && is_plain_record(args)) {
+      const Json* file_path = args.find("file_path");
+      if (file_path != nullptr && file_path->is_string()) {
+        const std::string key = policy_owned_path(cwd_text, file_path->as_string());
+        for (const std::string& file : files) {
+          if (policy_owned_path(cwd_text, file) == key) return Json::object({{"$opaque", Json::string("undefined")}});
+        }
+      }
+    }
+    return Json::string("File access is outside " + task_id + " file scope (assigned files: " + join_comma(files, "none") + ")");
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
 }  // namespace policy

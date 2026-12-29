@@ -234,7 +234,7 @@ void collect_prompt_names(const std::filesystem::path& dir, const std::string& p
   }
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> promptOverlayDirs(const cppan::Json& config, std::string_view cwd) {
+[[nodiscard]] cppan::Result<cppan::Json> promptOverlayDirs(const cppan::Json& config, std::string_view cwd, std::string_view home) {
   if (!config.is_object()) {
     return cppan::unexpected(type_error("Cannot read properties of null (reading 'userPromptsDir')"));
   }
@@ -246,10 +246,15 @@ void collect_prompt_names(const std::filesystem::path& dir, const std::string& p
   if (project_field == nullptr || !project_field->is_string()) {
     return cppan::unexpected(type_error("Cannot read properties of undefined (reading 'startsWith')"));
   }
-  const std::string user = expand_home(user_field->as_string());
-  const std::string project_expanded = expand_home(project_field->as_string());
+  auto expand_with_home = [&](const std::string& value) -> std::string {
+    if (value == "~") return std::string(home);
+    if (value.starts_with("~/") || value.starts_with("~\\")) return resolve_args({home, value.substr(2)});
+    return value;
+  };
+  const std::string user = expand_with_home(user_field->as_string());
+  const std::string project_expanded = expand_with_home(project_field->as_string());
   const std::string project = resolve_args({cwd, project_expanded});
-  const std::string user_dir = user.starts_with('/') ? user : resolve_args({home_directory(), user});
+  const std::string user_dir = user.starts_with('/') ? user : resolve_args({home, user});
   return Json::object({{"project", Json::string(project)}, {"user", Json::string(user_dir)}});
 }
 [[nodiscard]] cppan::Result<cppan::Json> setPromptOverlayDirs(const cppan::Json& dirs) {

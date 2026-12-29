@@ -1,27 +1,27 @@
-{"id":"homeDirectory:0","fn":"homeDirectory","args":[],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data"}}
+{"id":"homeDirectory:0","fn":"homeDirectory","args":[{"HOME":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"}],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"}}
 {"id":"messageOf:0","fn":"messageOf","args":[null],"expect":{"ok":"null"}}
 {"id":"onOff:0","fn":"onOff","args":[true],"expect":{"ok":"on"}}
 {"id":"formatCount:0","fn":"formatCount","args":[0.0,"",null],"expect":{"ok":"0 null"}}
 {"id":"messageContentText:0","fn":"messageContentText","args":[null,null],"expect":{"ok":""}}
-{"id":"expandHomePath:0","fn":"expandHomePath","args":[""],"expect":{"ok":""}}
+{"id":"expandHomePath:0","fn":"expandHomePath","args":["","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":""}}
 {"id":"truncateText:0","fn":"truncateText","args":["",0.0],"expect":{"ok":""}}
 {"id":"escapeClosingTag:0","fn":"escapeClosingTag","args":["",""],"expect":{"ok":""}}
 {"id":"prefixBytes:0","fn":"prefixBytes","args":["",0.0],"expect":{"ok":""}}
 {"id":"isProcessAlive:0","fn":"isProcessAlive","args":[0.0],"expect":{"ok":false}}
 {"id":"input:0","fn":"messageOf","args":[null],"expect":{"ok":"null"}}
 {"id":"input:1","fn":"messageOf","args":["hello"],"expect":{"ok":"hello"}}
-{"id":"input:2","fn":"messageOf","args":[0],"expect":{"ok":"0"}}
+{"id":"input:2","fn":"messageOf","args":[0.0],"expect":{"ok":"0"}}
 {"id":"input:3","fn":"messageOf","args":[1.5],"expect":{"ok":"1.5"}}
-{"id":"input:4","fn":"messageOf","args":[[1,null,"x"]],"expect":{"ok":"1,,x"}}
-{"id":"input:5","fn":"messageOf","args":[{"a":1}],"expect":{"ok":"[object Object]"}}
+{"id":"input:4","fn":"messageOf","args":[[1.0,null,"x"]],"expect":{"ok":"1,,x"}}
+{"id":"input:5","fn":"messageOf","args":[{"a":1.0}],"expect":{"ok":"[object Object]"}}
 {"id":"input:6","fn":"messageOf","args":[true],"expect":{"ok":"true"}}
 {"id":"input:7","fn":"onOff","args":[true],"expect":{"ok":"on"}}
 {"id":"input:8","fn":"onOff","args":[false],"expect":{"ok":"off"}}
-{"id":"input:9","fn":"formatCount","args":[1,"item","items"],"expect":{"ok":"1 item"}}
-{"id":"input:10","fn":"formatCount","args":[0,"item","items"],"expect":{"ok":"0 items"}}
+{"id":"input:9","fn":"formatCount","args":[1.0,"item","items"],"expect":{"ok":"1 item"}}
+{"id":"input:10","fn":"formatCount","args":[0.0,"item","items"],"expect":{"ok":"0 items"}}
 {"id":"input:11","fn":"formatCount","args":[2.5,"item","items"],"expect":{"ok":"2.5 items"}}
-{"id":"input:12","fn":"formatCount","args":[-1,"item","items"],"expect":{"ok":"-1 items"}}
-{"id":"input:13","fn":"formatCount","args":[1,"entry","entries"],"expect":{"ok":"1 entry"}}
+{"id":"input:12","fn":"formatCount","args":[-1.0,"item","items"],"expect":{"ok":"-1 items"}}
+{"id":"input:13","fn":"formatCount","args":[1.0,"entry","entries"],"expect":{"ok":"1 entry"}}
 {"id":"input:14","fn":"messageContentText","args":[null,false],"expect":{"ok":""}}
 {"id":"input:15","fn":"messageContentText","args":["plain",false],"expect":{"ok":"plain"}}
 {"id":"input:16","fn":"messageContentText","args":["plain",true],"expect":{"ok":""}}
@@ -31,47 +31,47 @@
 {"id":"input:20","fn":"messageContentText","args":[["a","",{"type":"text","text":"b"},{"type":"text","text":""}],true],"expect":{"ok":"b"}}
 {"id":"input:21","fn":"messageContentText","args":[[{"type":"text","text":"one"},{"type":"text","text":""}],"truthy"],"expect":{"ok":"one"}}
 {"id":"input:22","fn":"messageContentText","args":[{"type":"text","text":"hi"},false],"expect":{"ok":""}}
-{"id":"input:23","fn":"expandHomePath","args":["~"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data"}}
-{"id":"input:24","fn":"expandHomePath","args":["~/projects/x"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/projects/x"}}
-{"id":"input:25","fn":"expandHomePath","args":["~\\foo\\bar"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/foo\\bar"}}
-{"id":"input:26","fn":"expandHomePath","args":["/abs/path"],"expect":{"ok":"/abs/path"}}
-{"id":"input:27","fn":"expandHomePath","args":["relative/path"],"expect":{"ok":"relative/path"}}
-{"id":"input:28","fn":"expandHomePath","args":["~user/x"],"expect":{"ok":"~user/x"}}
-{"id":"input:29","fn":"expandHomePath","args":["~/../outside"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/outside"}}
-{"id":"input:30","fn":"expandHomePath","args":["~//abs/path"],"expect":{"ok":"/abs/path"}}
-{"id":"input:31","fn":"expandHomePath","args":["~/a/./b/../c"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/data/a/c"}}
-{"id":"input:32","fn":"truncateText","args":["",0],"expect":{"ok":""}}
-{"id":"input:33","fn":"truncateText","args":["abc",5],"expect":{"ok":"abc"}}
-{"id":"input:34","fn":"truncateText","args":["abcdef",3],"expect":{"ok":"abc…"}}
-{"id":"input:35","fn":"truncateText","args":["abcdef",0],"expect":{"ok":"…"}}
+{"id":"input:23","fn":"expandHomePath","args":["~","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"}}
+{"id":"input:24","fn":"expandHomePath","args":["~/projects/x","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home/projects/x"}}
+{"id":"input:25","fn":"expandHomePath","args":["~\\foo\\bar","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home/foo\\bar"}}
+{"id":"input:26","fn":"expandHomePath","args":["/abs/path","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"/abs/path"}}
+{"id":"input:27","fn":"expandHomePath","args":["relative/path","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"relative/path"}}
+{"id":"input:28","fn":"expandHomePath","args":["~user/x","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"~user/x"}}
+{"id":"input:29","fn":"expandHomePath","args":["~/../outside","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/outside"}}
+{"id":"input:30","fn":"expandHomePath","args":["~//abs/path","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"/abs/path"}}
+{"id":"input:31","fn":"expandHomePath","args":["~/a/./b/../c","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home"],"expect":{"ok":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/utils/fixtures/home/a/c"}}
+{"id":"input:32","fn":"truncateText","args":["",0.0],"expect":{"ok":""}}
+{"id":"input:33","fn":"truncateText","args":["abc",5.0],"expect":{"ok":"abc"}}
+{"id":"input:34","fn":"truncateText","args":["abcdef",3.0],"expect":{"ok":"abc…"}}
+{"id":"input:35","fn":"truncateText","args":["abcdef",0.0],"expect":{"ok":"…"}}
 {"id":"input:36","fn":"truncateText","args":["abcdef",1.5],"expect":{"ok":"a…"}}
-{"id":"input:37","fn":"truncateText","args":["abcdef",-1],"expect":{"ok":"abcde…"}}
-{"id":"input:38","fn":"truncateText","args":["café",4],"expect":{"ok":"café"}}
-{"id":"input:39","fn":"truncateText","args":["café",3],"expect":{"ok":"caf…"}}
-{"id":"input:40","fn":"truncateText","args":["a😀b",3],"expect":{"ok":"a😀…"}}
-{"id":"input:41","fn":"truncateText","args":["😀x",2],"expect":{"ok":"😀…"}}
+{"id":"input:37","fn":"truncateText","args":["abcdef",-1.0],"expect":{"ok":"abcde…"}}
+{"id":"input:38","fn":"truncateText","args":["café",4.0],"expect":{"ok":"café"}}
+{"id":"input:39","fn":"truncateText","args":["café",3.0],"expect":{"ok":"caf…"}}
+{"id":"input:40","fn":"truncateText","args":["a😀b",3.0],"expect":{"ok":"a😀…"}}
+{"id":"input:41","fn":"truncateText","args":["😀x",2.0],"expect":{"ok":"😀…"}}
 {"id":"input:42","fn":"escapeClosingTag","args":["hello","tag"],"expect":{"ok":"hello"}}
 {"id":"input:43","fn":"escapeClosingTag","args":["a </tag> b","tag"],"expect":{"ok":"a <\\/tag> b"}}
 {"id":"input:44","fn":"escapeClosingTag","args":["</TAG> x </tag> </tAg>","tag"],"expect":{"ok":"<\\/tag> x <\\/tag> <\\/tag>"}}
 {"id":"input:45","fn":"escapeClosingTag","args":["</div> </span>","div"],"expect":{"ok":"<\\/div> </span>"}}
 {"id":"input:46","fn":"escapeClosingTag","args":["a</.*+?>b",".*+?"],"expect":{"ok":"a<\\/.*+?>b"}}
 {"id":"input:47","fn":"escapeClosingTag","args":["</> x",""],"expect":{"ok":"<\\/> x"}}
-{"id":"input:48","fn":"prefixBytes","args":["",0],"expect":{"ok":""}}
-{"id":"input:49","fn":"prefixBytes","args":["abc",0],"expect":{"ok":""}}
-{"id":"input:50","fn":"prefixBytes","args":["abc",2],"expect":{"ok":"ab"}}
-{"id":"input:51","fn":"prefixBytes","args":["abc",3],"expect":{"ok":"abc"}}
-{"id":"input:52","fn":"prefixBytes","args":["abc",5],"expect":{"ok":"abc"}}
-{"id":"input:53","fn":"prefixBytes","args":["é",1],"expect":{"ok":""}}
-{"id":"input:54","fn":"prefixBytes","args":["éx",2],"expect":{"ok":"é"}}
-{"id":"input:55","fn":"prefixBytes","args":["éx",3],"expect":{"ok":"éx"}}
-{"id":"input:56","fn":"prefixBytes","args":["😀x",4],"expect":{"ok":"😀"}}
-{"id":"input:57","fn":"prefixBytes","args":["😀x",3],"expect":{"ok":""}}
-{"id":"input:58","fn":"prefixBytes","args":["a😀b",5],"expect":{"ok":"a😀"}}
-{"id":"input:59","fn":"prefixBytes","args":["a😀b",4],"expect":{"ok":"a"}}
+{"id":"input:48","fn":"prefixBytes","args":["",0.0],"expect":{"ok":""}}
+{"id":"input:49","fn":"prefixBytes","args":["abc",0.0],"expect":{"ok":""}}
+{"id":"input:50","fn":"prefixBytes","args":["abc",2.0],"expect":{"ok":"ab"}}
+{"id":"input:51","fn":"prefixBytes","args":["abc",3.0],"expect":{"ok":"abc"}}
+{"id":"input:52","fn":"prefixBytes","args":["abc",5.0],"expect":{"ok":"abc"}}
+{"id":"input:53","fn":"prefixBytes","args":["é",1.0],"expect":{"ok":""}}
+{"id":"input:54","fn":"prefixBytes","args":["éx",2.0],"expect":{"ok":"é"}}
+{"id":"input:55","fn":"prefixBytes","args":["éx",3.0],"expect":{"ok":"éx"}}
+{"id":"input:56","fn":"prefixBytes","args":["😀x",4.0],"expect":{"ok":"😀"}}
+{"id":"input:57","fn":"prefixBytes","args":["😀x",3.0],"expect":{"ok":""}}
+{"id":"input:58","fn":"prefixBytes","args":["a😀b",5.0],"expect":{"ok":"a😀"}}
+{"id":"input:59","fn":"prefixBytes","args":["a😀b",4.0],"expect":{"ok":"a"}}
 {"id":"input:60","fn":"prefixBytes","args":["abc",2.5],"expect":{"ok":"ab"}}
-{"id":"input:61","fn":"prefixBytes","args":["abc",-1],"expect":{"ok":""}}
-{"id":"input:62","fn":"isProcessAlive","args":[0],"expect":{"ok":false}}
-{"id":"input:63","fn":"isProcessAlive","args":[-1],"expect":{"ok":false}}
+{"id":"input:61","fn":"prefixBytes","args":["abc",-1.0],"expect":{"ok":""}}
+{"id":"input:62","fn":"isProcessAlive","args":[0.0],"expect":{"ok":false}}
+{"id":"input:63","fn":"isProcessAlive","args":[-1.0],"expect":{"ok":false}}
 {"id":"input:64","fn":"isProcessAlive","args":[1.5],"expect":{"ok":false}}
-{"id":"input:65","fn":"isProcessAlive","args":[9007199254740992],"expect":{"ok":false}}
-{"id":"input:66","fn":"isProcessAlive","args":[1],"expect":{"ok":true}}
+{"id":"input:65","fn":"isProcessAlive","args":[9007199254740992.0],"expect":{"ok":false}}
+{"id":"input:66","fn":"isProcessAlive","args":[1.0],"expect":{"ok":true}}

@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/build/li
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/shadow/browser_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/shadow/browser.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/browser/browser.ts";
-const FUNCTIONS = ["browserConfigPath", "parseBrowserConfig"];
+const FUNCTIONS = ["browserConfigPath", "parseBrowserConfig", "readBrowserConfig"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -197,6 +197,18 @@ export function parseBrowserConfig(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("parseBrowserConfig", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readBrowserConfig(...args) {
+  let value;
+  try {
+    value = module_exports["readBrowserConfig"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readBrowserConfig", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readBrowserConfig", args, { ok: $cppan_encode(value) });
   return value;
 }
 

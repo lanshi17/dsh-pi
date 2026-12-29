@@ -9,6 +9,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/rules_support.hpp"
 module rules;
 namespace rules {
 namespace {
@@ -294,6 +295,167 @@ struct RuleEntry {
   }
   return 0;
 }
+
+[[nodiscard]] Json rule_json(const std::string& scope, const RuleEntry& entry,
+                             const std::string& file) {
+  Json::Object fields;
+  fields.emplace_back("scope", Json::string(scope));
+  fields.emplace_back("text", Json::string(entry.text));
+  fields.emplace_back("body", Json::string(entry.body));
+  if (entry.conditional) {
+    Json::Array terms;
+    for (const std::string& term : entry.when) terms.push_back(Json::string(term));
+    fields.emplace_back("when", Json::array(std::move(terms)));
+  }
+  fields.emplace_back("file", Json::string(file));
+  return Json::object(std::move(fields));
+}
+
+[[nodiscard]] RuleEntry make_rule_entry(const std::string& text) {
+  return parse_rule_entry_text(text);
+}
+
+[[nodiscard]] Json rule_object(const std::string& scope, const std::string& text,
+                               const std::string& file) {
+  return rule_json(scope, make_rule_entry(text), file);
+}
+
+[[nodiscard]] std::string read_safely(const std::string& file) {
+  try {
+    std::error_code ec;
+    if (!std::filesystem::exists(file, ec)) return "";
+    std::ifstream input(file, std::ios::binary);
+    if (!input) return "";
+    std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    return content;
+  } catch (...) {
+    return "";
+  }
+}
+
+[[nodiscard]] std::string join_lines(const std::vector<std::string>& lines) {
+  std::string out;
+  for (std::size_t i = 0; i < lines.size(); ++i) {
+    if (i != 0) out.push_back('\n');
+    out += lines[i];
+  }
+  return out;
+}
+
+[[nodiscard]] std::string collapse_blank_runs(const std::string& text) {
+  std::string out;
+  std::size_t run = 0;
+  for (char ch : text) {
+    if (ch == '\n') {
+      ++run;
+      if (run <= 2) out.push_back(ch);
+    } else {
+      run = 0;
+      out.push_back(ch);
+    }
+  }
+  return out;
+}
+
+[[nodiscard]] std::string trim_end_ws(std::string value) {
+  while (!value.empty()) {
+    const char last = value.back();
+    if (last == ' ' || last == '\t' || last == '\n' || last == '\r' || last == '\f' || last == '\v') value.pop_back();
+    else break;
+  }
+  return value;
+}
+
+void write_remaining(const std::string& file, const std::string& remaining) {
+  if (remaining.empty() || remaining == "# dsh-pi rules") {
+    std::error_code ec;
+    std::filesystem::remove(file, ec);
+    return;
+  }
+  dshfs::write_atomic(file, remaining + "\n");
+}
+
+[[nodiscard]] std::string escape_closing_tag_ci(const std::string& text, const std::string& tag) {
+  std::string needle = "</" + tag + ">";
+  std::string lower = text;
+  for (char& ch : lower) if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 32);
+  std::string needle_lower = needle;
+  for (char& ch : needle_lower) if (ch >= 'A' && ch <= 'Z') ch = static_cast<char>(ch + 32);
+  std::string out;
+  std::size_t cursor = 0;
+  while (cursor < text.size()) {
+    const std::size_t at = lower.find(needle_lower, cursor);
+    if (at == std::string::npos) { out.append(text, cursor, text.size() - cursor); break; }
+    out.append(text, cursor, at - cursor);
+    out += "<\\/" + tag + ">";
+    cursor = at + needle.size();
+  }
+  return out;
+}
+
+[[nodiscard]] std::string rule_scope_string(const Json& scope) {
+  if (!scope.is_string()) throw cppan::PortError{"TypeError", "scope must be a string"};
+  return scope.as_string();
+}
+
+[[nodiscard]] std::optional<std::string> rule_dsh_home(const Json& value) {
+  if (value.is_string()) return value.as_string();
+  if (value.is_null()) return std::string("");
+  if (value.is_object() && value.find("$opaque") != nullptr) {
+    const char* env = std::getenv("DSH_HOME");
+    return std::string(env != nullptr ? env : "");
+  }
+  return std::nullopt;
+}
+[[nodiscard]] std::string rule_file_path(const std::string& scope, const Json& config,
+                                         const std::string& cwd, const Json& dsh_home_json,
+                                         std::string_view home) {
+  const Json* configured = nullptr;
+  if (config.is_object()) {
+    configured = config.find(scope == "project" ? "projectRulesPath" : "userRulesPath");
+  }
+  if (configured == nullptr || !configured->is_string()) {
+    throw cppan::PortError{"TypeError", "The \"path\" argument must be of type string. Received undefined"};
+  }
+  const std::string expanded = dshfs::expand_home_path_for(configured->as_string(), home);
+  const auto dsh_value = rule_dsh_home(dsh_home_json);
+  std::optional<std::string_view> dsh_opt;
+  if (dsh_value.has_value()) dsh_opt = std::string_view(*dsh_value);
+  return dshfs::store_path_for(scope, cwd, expanded, dsh_opt, home);
+}
+
+[[nodiscard]] Json rule_set_from(const std::string& scope, const std::string& file) {
+  Json::Array out;
+  const std::string content = read_safely(file);
+  for (const RuleEntry& entry : parse_entries(content)) out.push_back(rule_json(scope, entry, file));
+  return Json::array(std::move(out));
+}
+
+[[nodiscard]] Json rule_file_read(const std::string& file, const std::string& scope) {
+  return rule_set_from(scope, file);
+}
+
+[[nodiscard]] bool rule_file_unreadable_impl(const std::string& file) {
+  std::error_code ec;
+  const auto status = std::filesystem::status(file, ec);
+  if (ec || status.type() == std::filesystem::file_type::not_found) return false;
+  try {
+    std::ifstream input(file, std::ios::binary);
+    if (!input) return true;
+    std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    (void)content;
+    return false;
+  } catch (...) {
+    return true;
+  }
+}
+
+[[nodiscard]] std::vector<std::string> parse_rule_line_texts(std::string_view content) {
+  std::vector<std::string> out;
+  for (const RuleEntry& entry : parse_entries(content)) out.push_back(entry.text);
+  return out;
+}
+
 }  // namespace
 [[nodiscard]] cppan::Result<std::vector<std::string>> parseRuleLines(std::string_view content) {
   std::vector<std::string> out;
@@ -399,4 +561,275 @@ struct RuleEntry {
   }
   return out;
 }
+
+[[nodiscard]] cppan::Result<std::string> ruleFilePath(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    return rule_file_path(rule_scope_string(scope), config, std::string(cwd), dshHome, home);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> readRuleFile(std::string_view file, const cppan::Json& scope) {
+  try {
+    return rule_file_read(std::string(file), rule_scope_string(scope));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<bool> ruleFileUnreadable(std::string_view file) {
+  return rule_file_unreadable_impl(std::string(file));
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> loadRules(const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const std::string cwd_text(cwd);
+    const std::string project_file = rule_file_path("project", config, cwd_text, dshHome, home);
+    const std::string user_file = rule_file_path("user", config, cwd_text, dshHome, home);
+    Json project = rule_set_from("project", project_file);
+    Json user = rule_set_from("user", user_file);
+    Json::Array all;
+    for (const Json& entry : project.as_array()) all.push_back(entry);
+    for (const Json& entry : user.as_array()) all.push_back(entry);
+    Json::Object out;
+    out.emplace_back("project", std::move(project));
+    out.emplace_back("user", std::move(user));
+    out.emplace_back("all", Json::array(std::move(all)));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> addRule(const cppan::Json& scope_json, std::string_view raw_text, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const std::string scope = rule_scope_string(scope_json);
+    const std::string text = sanitize_rule_text(raw_text);
+    if (text.empty()) return cppan::unexpected(type_error("rule text is empty"));
+    if (dshfs::utf16_length(text) > 500) return cppan::unexpected(type_error("rule text is longer than 500 characters"));
+    const std::string file = rule_file_path(scope, config, std::string(cwd), dshHome, home);
+    const std::string raw = read_safely(file);
+    const std::vector<std::string> existing = parse_rule_line_texts(raw);
+    for (std::size_t i = 0; i < existing.size(); ++i) {
+      if (existing[i] == text) {
+        Json::Object out;
+        out.emplace_back("added", Json::boolean(false));
+        out.emplace_back("rule", rule_object(scope, text, file));
+        out.emplace_back("index", Json::real(static_cast<double>(i + 1)));
+        return Json::object(std::move(out));
+      }
+    }
+    std::vector<std::string> next = existing;
+    next.push_back(text);
+    std::string content;
+    if (trim_ws(raw).empty()) {
+      content = "# dsh-pi rules\n\n";
+      for (std::size_t i = 0; i < next.size(); ++i) {
+        if (i != 0) content.push_back('\n');
+        content += "- " + next[i];
+      }
+      content.push_back('\n');
+    } else {
+      const bool ends_nl = !raw.empty() && raw.back() == '\n';
+      content = raw + (ends_nl ? "" : "\n") + "- " + text + "\n";
+    }
+    dshfs::write_atomic(file, content);
+    Json::Object out;
+    out.emplace_back("added", Json::boolean(true));
+    out.emplace_back("rule", rule_object(scope, text, file));
+    out.emplace_back("index", Json::real(static_cast<double>(next.size())));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<double> clearRules(const cppan::Json& scope_json, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const std::string scope = rule_scope_string(scope_json);
+    const std::string file = rule_file_path(scope, config, std::string(cwd), dshHome, home);
+    const std::string raw = read_safely(file);
+    if (raw.empty()) return 0.0;
+    const std::vector<std::string> lines = split_lines(raw);
+    std::vector<std::string> kept;
+    for (const std::string& line : lines) if (!match_rule_line(line).has_value()) kept.push_back(line);
+    const std::size_t removed = lines.size() - kept.size();
+    if (removed == 0) return 0.0;
+    const std::string remaining = trim_end_ws(collapse_blank_runs(join_lines(kept)));
+    write_remaining(file, remaining);
+    return static_cast<double>(removed);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> removeRule(const cppan::Json& scope_json, double index_value, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const std::string scope = rule_scope_string(scope_json);
+    const bool is_int = std::isfinite(index_value) && std::trunc(index_value) == index_value;
+    if (!is_int || index_value < 1) return cppan::unexpected(type_error("rule index must be a positive integer"));
+    const std::string file = rule_file_path(scope, config, std::string(cwd), dshHome, home);
+    const std::string raw = read_safely(file);
+    Json::Object out;
+    if (raw.empty()) {
+      out.emplace_back("removed", Json::boolean(false));
+      out.emplace_back("index", Json::real(index_value));
+      return Json::object(std::move(out));
+    }
+    std::vector<std::string> lines = split_lines(raw);
+    int seen = 0;
+    int target = -1;
+    for (std::size_t line = 0; line < lines.size(); ++line) {
+      if (!match_rule_line(lines[line]).has_value()) continue;
+      ++seen;
+      if (static_cast<double>(seen) == index_value) { target = static_cast<int>(line); break; }
+    }
+    if (target == -1) {
+      out.emplace_back("removed", Json::boolean(false));
+      out.emplace_back("index", Json::real(index_value));
+      return Json::object(std::move(out));
+    }
+    const std::optional<std::string> captured = match_rule_line(lines[static_cast<std::size_t>(target)]);
+    const std::string text = sanitize_rule_text(captured.value_or(""));
+    lines.erase(lines.begin() + target);
+    const std::string remaining = trim_end_ws(collapse_blank_runs(join_lines(lines)));
+    write_remaining(file, remaining);
+    out.emplace_back("removed", Json::boolean(true));
+    out.emplace_back("rule", rule_object(scope, text, file));
+    out.emplace_back("index", Json::real(index_value));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> editRule(const cppan::Json& scope_json, double index_value, std::string_view raw_text, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const std::string scope = rule_scope_string(scope_json);
+    const bool is_int = std::isfinite(index_value) && std::trunc(index_value) == index_value;
+    if (!is_int || index_value < 1) return cppan::unexpected(type_error("rule index must be a positive integer"));
+    const std::string text = sanitize_rule_text(raw_text);
+    if (text.empty()) return cppan::unexpected(type_error("rule text is empty"));
+    if (dshfs::utf16_length(text) > 500) return cppan::unexpected(type_error("rule text is longer than 500 characters"));
+    const std::string file = rule_file_path(scope, config, std::string(cwd), dshHome, home);
+    const std::string raw = read_safely(file);
+    Json::Object out;
+    if (raw.empty()) {
+      out.emplace_back("updated", Json::boolean(false));
+      out.emplace_back("index", Json::real(index_value));
+      return Json::object(std::move(out));
+    }
+    std::vector<std::string> lines = split_lines(raw);
+    int seen = 0;
+    int target = -1;
+    for (std::size_t line = 0; line < lines.size(); ++line) {
+      if (!match_rule_line(lines[line]).has_value()) continue;
+      ++seen;
+      if (static_cast<double>(seen) == index_value) { target = static_cast<int>(line); break; }
+    }
+    if (target == -1) {
+      out.emplace_back("updated", Json::boolean(false));
+      out.emplace_back("index", Json::real(index_value));
+      return Json::object(std::move(out));
+    }
+    const std::optional<std::string> captured = match_rule_line(lines[static_cast<std::size_t>(target)]);
+    const std::string previous_text = sanitize_rule_text(captured.value_or(""));
+    if (previous_text == text) {
+      out.emplace_back("updated", Json::boolean(false));
+      out.emplace_back("previous", rule_object(scope, previous_text, file));
+      out.emplace_back("index", Json::real(index_value));
+      return Json::object(std::move(out));
+    }
+    std::vector<std::string> others;
+    for (std::size_t line = 0; line < lines.size(); ++line) {
+      if (static_cast<int>(line) == target) continue;
+      const std::optional<std::string> found = match_rule_line(lines[line]);
+      if (!found.has_value()) continue;
+      const std::string candidate = sanitize_rule_text(*found);
+      if (!candidate.empty()) others.push_back(candidate);
+    }
+    if (std::find(others.begin(), others.end(), text) != others.end()) {
+      return cppan::unexpected(type_error("rule already exists: " + text));
+    }
+    lines[static_cast<std::size_t>(target)] = "- " + text;
+    dshfs::write_atomic(file, trim_end_ws(collapse_blank_runs(join_lines(lines))) + "\n");
+    out.emplace_back("updated", Json::boolean(true));
+    out.emplace_back("previous", rule_object(scope, previous_text, file));
+    out.emplace_back("rule", rule_object(scope, text, file));
+    out.emplace_back("index", Json::real(index_value));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<std::string> formatRulesSection(const cppan::Json& set) {
+  if (!set.is_object()) {
+    if (set.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'all')"));
+    return cppan::unexpected(type_error("Cannot read properties of undefined (reading 'all')"));
+  }
+  const Json* all = get(set, "all");
+  if (all == nullptr || !all->is_array()) return cppan::unexpected(type_error("Cannot read properties of undefined (reading 'every')"));
+  bool any_unconditional = false;
+  for (const Json& rule : all->as_array()) {
+    if (get(rule, "when") == nullptr) any_unconditional = true;
+  }
+  if (!any_unconditional) return std::string("");
+  std::vector<std::string> body;
+  std::vector<std::string> sections;
+  int accepted = 0;
+  std::size_t bytes = 0;
+  int omitted = 0;
+  auto emit = [&](const Json& rule) -> bool {
+    const Json* when = get(rule, "when");
+    if (when != nullptr) return false;
+    const Json* body_field = get(rule, "body");
+    std::string rule_body = body_field != nullptr && body_field->is_string() ? body_field->as_string() : "";
+    const std::string line = "- " + escape_closing_tag_ci(rule_body, "dsh-pi-rules");
+    const std::size_t size = line.size() + 1;
+    if (accepted >= 200 || (accepted > 0 && bytes + size > 24000)) {
+      ++omitted;
+      return false;
+    }
+    sections.push_back(line);
+    ++accepted;
+    bytes += size;
+    return true;
+  };
+  const Json* project = get(set, "project");
+  const Json* user = get(set, "user");
+  auto has_unconditional = [](const Json* list) {
+    if (list == nullptr || !list->is_array()) return false;
+    for (const Json& rule : list->as_array()) if (get(rule, "when") == nullptr) return true;
+    return false;
+  };
+  if (has_unconditional(project)) {
+    body.push_back("");
+    body.push_back("Project rules (this workspace):");
+    for (const Json& rule : project->as_array()) emit(rule);
+    for (const std::string& section : sections) body.push_back(section);
+    sections.clear();
+  }
+  if (has_unconditional(user)) {
+    body.push_back("");
+    body.push_back("User rules (everywhere):");
+    for (const Json& rule : user->as_array()) emit(rule);
+    for (const std::string& section : sections) body.push_back(section);
+    sections.clear();
+  }
+  if (omitted > 0) {
+    body.push_back("");
+    body.push_back("- " + std::to_string(omitted) + " more rule" + (omitted == 1 ? "" : "s") + " omitted from this prompt; show them with /dsh rules.");
+  }
+  std::string sections_joined;
+  for (std::size_t i = 0; i < body.size(); ++i) {
+    if (i != 0) sections_joined.push_back('\n');
+    sections_joined += body[i];
+  }
+  const auto tmpl = dshfs::read_prompt_template("rules");
+  if (!tmpl.has_value()) return cppan::unexpected(cppan::PortError{"Error", "dsh-pi: packaged prompt prompts/rules.md is missing"});
+  return dshfs::replace_all_text(*tmpl, "{{sections}}", sections_joined);
+}
+
 }  // namespace rules

@@ -1,6 +1,6 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T19:58:30Z",
+  "created_at": "2026-12-29T02:20:56Z",
   "unit": {
     "name": "prompts",
     "module": "src.shared.text.prompts",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/shared/text/prompts.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -34,6 +34,13 @@
         },
         {
           "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
           "annotation": "str",
           "default": null,
           "has_default": true,
@@ -163,7 +170,35 @@
       "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "safePromptName",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "readPromptFile",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "packagedPrompt",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "collectPromptNames",
+      "reason": "not exported from the module"
+    }
+  ],
+  "imports": [
+    "node:fs",
+    "node:path",
+    "../config/config.js",
+    "../config/package-files.js",
+    "./utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

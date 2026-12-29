@@ -1,6 +1,6 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-28T00:02:36Z",
+  "created_at": "2026-12-28T09:57:55Z",
   "unit": {
     "name": "i18n",
     "module": "src.terminal.core.i18n",
@@ -90,6 +90,17 @@
       "risks": []
     },
     {
+      "name": "messages",
+      "line": 1477,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The active language's strings."
+      ],
+      "risks": []
+    },
+    {
       "name": "panelName",
       "line": 1482,
       "params": [
@@ -128,12 +139,7 @@
       "risks": []
     }
   ],
-  "skipped": [
-    {
-      "name": "messages",
-      "reason": "kept in TypeScript: returns full localized message catalog"
-    }
-  ],
+  "skipped": [],
   "imports": [],
   "risks": [
     "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",

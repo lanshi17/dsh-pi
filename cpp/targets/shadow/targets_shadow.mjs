@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/build/li
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/shadow/targets_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/shadow/targets.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/evolution/targets.ts";
-const FUNCTIONS = ["fileLimits", "isSafeRelativeFile", "validateCandidateFiles", "skillFilePath"];
+const FUNCTIONS = ["fileLimits", "skillRoots", "listEvolutionTargets", "resolveEvolutionTarget", "readSkillFiles", "readTargetBaseFiles", "isSafeRelativeFile", "validateCandidateFiles", "hashFileMap", "hashText", "promptApplyPath", "writeTextFile", "removeTextFile", "readTextFileIfPresent", "assertRealSkillDirectory", "skillFilePath", "readEffectivePrompt"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -188,6 +188,66 @@ export function fileLimits(...args) {
   return value;
 }
 
+export function skillRoots(...args) {
+  let value;
+  try {
+    value = module_exports["skillRoots"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("skillRoots", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("skillRoots", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function listEvolutionTargets(...args) {
+  let value;
+  try {
+    value = module_exports["listEvolutionTargets"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listEvolutionTargets", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listEvolutionTargets", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function resolveEvolutionTarget(...args) {
+  let value;
+  try {
+    value = module_exports["resolveEvolutionTarget"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("resolveEvolutionTarget", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("resolveEvolutionTarget", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readSkillFiles(...args) {
+  let value;
+  try {
+    value = module_exports["readSkillFiles"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readSkillFiles", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readSkillFiles", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readTargetBaseFiles(...args) {
+  let value;
+  try {
+    value = module_exports["readTargetBaseFiles"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readTargetBaseFiles", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readTargetBaseFiles", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function isSafeRelativeFile(...args) {
   let value;
   try {
@@ -212,6 +272,90 @@ export function validateCandidateFiles(...args) {
   return value;
 }
 
+export function hashFileMap(...args) {
+  let value;
+  try {
+    value = module_exports["hashFileMap"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hashFileMap", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hashFileMap", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function hashText(...args) {
+  let value;
+  try {
+    value = module_exports["hashText"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hashText", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hashText", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function promptApplyPath(...args) {
+  let value;
+  try {
+    value = module_exports["promptApplyPath"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("promptApplyPath", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("promptApplyPath", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function writeTextFile(...args) {
+  let value;
+  try {
+    value = module_exports["writeTextFile"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("writeTextFile", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("writeTextFile", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function removeTextFile(...args) {
+  let value;
+  try {
+    value = module_exports["removeTextFile"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeTextFile", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeTextFile", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readTextFileIfPresent(...args) {
+  let value;
+  try {
+    value = module_exports["readTextFileIfPresent"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readTextFileIfPresent", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readTextFileIfPresent", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function assertRealSkillDirectory(...args) {
+  let value;
+  try {
+    value = module_exports["assertRealSkillDirectory"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("assertRealSkillDirectory", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("assertRealSkillDirectory", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function skillFilePath(...args) {
   let value;
   try {
@@ -221,6 +365,18 @@ export function skillFilePath(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("skillFilePath", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readEffectivePrompt(...args) {
+  let value;
+  try {
+    value = module_exports["readEffectivePrompt"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readEffectivePrompt", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readEffectivePrompt", args, { ok: $cppan_encode(value) });
   return value;
 }
 

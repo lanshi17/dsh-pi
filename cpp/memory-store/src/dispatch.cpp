@@ -36,11 +36,13 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("memoryFilePath", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 3) bad_arity("memoryFilePath", args.size(), 3, 3);
+    if (args.size() != 5) bad_arity("memoryFilePath", args.size(), 5, 5);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "memoryFilePath", 0);
     const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "memoryFilePath", 1);
     const auto arg2 = cppan::decode<std::string_view>(args.at(2), "memoryFilePath", 2);
-    return cppan::encode_result(memory_store::memoryFilePath(arg0, arg1, arg2));
+    const auto arg3 = cppan::decode<cppan::Json>(args.at(3), "memoryFilePath", 3);
+    const auto arg4 = cppan::decode<std::string_view>(args.at(4), "memoryFilePath", 4);
+    return cppan::encode_result(memory_store::memoryFilePath(arg0, arg1, arg2, arg3, arg4));
   });
 
   registry.add("readMemoryFile", [](const std::vector<cppan::Json>& args) -> cppan::Json {
@@ -51,10 +53,12 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("loadMemory", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 2) bad_arity("loadMemory", args.size(), 2, 2);
+    if (args.size() != 4) bad_arity("loadMemory", args.size(), 4, 4);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "loadMemory", 0);
     const auto arg1 = cppan::decode<std::string_view>(args.at(1), "loadMemory", 1);
-    return cppan::encode_result(memory_store::loadMemory(arg0, arg1));
+    const auto arg2 = cppan::decode<cppan::Json>(args.at(2), "loadMemory", 2);
+    const auto arg3 = cppan::decode<std::string_view>(args.at(3), "loadMemory", 3);
+    return cppan::encode_result(memory_store::loadMemory(arg0, arg1, arg2, arg3));
   });
 
   registry.add("formatMemorySection", [](const std::vector<cppan::Json>& args) -> cppan::Json {

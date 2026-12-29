@@ -40,6 +40,6 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<cppan::Json> resolveWorktreeTarget(const cppan::Json& entries, std::string_view target);
 
 // worktreesHome — The default home used by {@link worktreePathFor}.
-[[nodiscard]] cppan::Result<std::string> worktreesHome();
+[[nodiscard]] cppan::Result<std::string> worktreesHome(std::string_view home);
 
 }  // namespace worktree

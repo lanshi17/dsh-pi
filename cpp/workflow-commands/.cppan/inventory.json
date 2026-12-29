@@ -25,6 +25,46 @@
       "risks": []
     },
     {
+      "name": "workflowPrompt",
+      "line": 35,
+      "params": [
+        {
+          "name": "command",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Build the user turn for one workflow command."
+      ],
+      "risks": []
+    },
+    {
       "name": "workflowPreflight",
       "line": 91,
       "params": [

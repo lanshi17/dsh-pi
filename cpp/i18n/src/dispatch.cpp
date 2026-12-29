@@ -46,6 +46,11 @@ void cppan_register(cppan::Registry& registry) {
     return cppan::encode_result(i18n::setLocale(arg0));
   });
 
+  registry.add("messages", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (!args.empty()) bad_arity("messages", args.size(), 0, 0);
+    return cppan::encode_result(i18n::messages());
+  });
+
   registry.add("panelName", [](const std::vector<cppan::Json>& args) -> cppan::Json {
     if (args.size() != 1) bad_arity("panelName", args.size(), 1, 1);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "panelName", 0);

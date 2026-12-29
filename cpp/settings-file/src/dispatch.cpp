@@ -42,6 +42,13 @@ void cppan_register(cppan::Registry& registry) {
     return cppan::encode_result(settings_file::mergeTuiSettings(arg0, arg1));
   });
 
+  registry.add("writeTuiSettings", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (args.size() != 2) bad_arity("writeTuiSettings", args.size(), 2, 2);
+    const auto arg0 = cppan::decode<std::string_view>(args.at(0), "writeTuiSettings", 0);
+    const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "writeTuiSettings", 1);
+    return cppan::encode_result(settings_file::writeTuiSettings(arg0, arg1));
+  });
+
   registry.add("settingsSnapshot", [](const std::vector<cppan::Json>& args) -> cppan::Json {
     if (args.size() != 1) bad_arity("settingsSnapshot", args.size(), 1, 1);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "settingsSnapshot", 0);

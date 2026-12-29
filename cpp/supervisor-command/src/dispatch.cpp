@@ -29,6 +29,13 @@ void cppan_register(cppan::Registry& registry) {
     return cppan::encode_result(supervisor_command::parseSupervisorArgs(arg0));
   });
 
+  registry.add("planPrompt", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (args.size() != 2) bad_arity("planPrompt", args.size(), 2, 2);
+    const auto arg0 = cppan::decode<std::string_view>(args.at(0), "planPrompt", 0);
+    const auto arg1 = cppan::decode<double>(args.at(1), "planPrompt", 1);
+    return cppan::encode_result(supervisor_command::planPrompt(arg0, arg1));
+  });
+
   registry.add("parseSupervisorPlan", [](const std::vector<cppan::Json>& args) -> cppan::Json {
     if (args.size() != 2) bad_arity("parseSupervisorPlan", args.size(), 2, 2);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "parseSupervisorPlan", 0);
@@ -40,6 +47,13 @@ void cppan_register(cppan::Registry& registry) {
     if (args.size() != 1) bad_arity("sanitizeWorkerName", args.size(), 1, 1);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "sanitizeWorkerName", 0);
     return cppan::encode_result(supervisor_command::sanitizeWorkerName(arg0));
+  });
+
+  registry.add("workerBrief", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (args.size() != 2) bad_arity("workerBrief", args.size(), 2, 2);
+    const auto arg0 = cppan::decode<std::string_view>(args.at(0), "workerBrief", 0);
+    const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "workerBrief", 1);
+    return cppan::encode_result(supervisor_command::workerBrief(arg0, arg1));
   });
 
   registry.add("resultText", [](const std::vector<cppan::Json>& args) -> cppan::Json {

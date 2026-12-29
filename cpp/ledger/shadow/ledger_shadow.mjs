@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/build/lib
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/shadow/ledger_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/ledger/shadow/ledger.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/evolution/ledger.ts";
-const FUNCTIONS = ["replaceCandidate", "nextCandidateId"];
+const FUNCTIONS = ["ledgerPath", "validationRoot", "loadLedger", "saveLedger", "replaceCandidate", "nextCandidateId", "ensureDir"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -176,6 +176,54 @@ function $cppan_observe(fn, args, expected) {
   }
 }
 
+export function ledgerPath(...args) {
+  let value;
+  try {
+    value = module_exports["ledgerPath"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ledgerPath", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ledgerPath", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function validationRoot(...args) {
+  let value;
+  try {
+    value = module_exports["validationRoot"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("validationRoot", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("validationRoot", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function loadLedger(...args) {
+  let value;
+  try {
+    value = module_exports["loadLedger"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadLedger", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadLedger", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function saveLedger(...args) {
+  let value;
+  try {
+    value = module_exports["saveLedger"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("saveLedger", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("saveLedger", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function replaceCandidate(...args) {
   let value;
   try {
@@ -197,6 +245,18 @@ export function nextCandidateId(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("nextCandidateId", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function ensureDir(...args) {
+  let value;
+  try {
+    value = module_exports["ensureDir"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ensureDir", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ensureDir", args, { ok: $cppan_encode(value) });
   return value;
 }
 

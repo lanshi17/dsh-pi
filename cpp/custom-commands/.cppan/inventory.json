@@ -3,7 +3,7 @@
   "module": "src.tools.custom-commands",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/custom-commands.ts",
-  "lines": 300,
+  "lines": 278,
   "functions": [
     {
       "name": "commandRoots",
@@ -22,6 +22,13 @@
           "default": null,
           "has_default": true,
           "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "Any",
@@ -32,8 +39,114 @@
       "risks": []
     },
     {
+      "name": "loadPromptCommandsDetailed",
+      "line": 95,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Discover prompt-command files from both roots with full provenance. A missing or unreadable directory contributes nothing; a duplicate name keeps the project file and the loser stays visible in `all` as shadowed. The historical file cap applies across the merged survivors, preserving the pre-capability registration order exactly."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadPromptCommands",
+      "line": 122,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Discover prompt-command files from both roots. A missing or unreadable directory contributes nothing; a duplicate name keeps the project file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readCommandFile",
+      "line": 131,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one Markdown command file."
+      ],
+      "risks": []
+    },
+    {
       "name": "expandCommandBody",
-      "line": 204,
+      "line": 182,
       "params": [
         {
           "name": "body",

@@ -1,6 +1,6 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T23:29:37Z",
+  "created_at": "2026-12-28T09:33:12Z",
   "unit": {
     "name": "supervisor-command",
     "module": "src.commands.supervisor-command",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/commands/supervisor-command.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -37,6 +37,32 @@
       "raises": false,
       "doc": [
         "Parse `/supervisor` arguments; raw is text after the command name; returns the parsed invocation, or a user-facing error string."
+      ],
+      "risks": []
+    },
+    {
+      "name": "planPrompt",
+      "line": 152,
+      "params": [
+        {
+          "name": "task",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "workers",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The user message of the planning call."
       ],
       "risks": []
     },
@@ -86,6 +112,32 @@
       "risks": []
     },
     {
+      "name": "workerBrief",
+      "line": 227,
+      "params": [
+        {
+          "name": "task",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "worker",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The user message one worker receives."
+      ],
+      "risks": []
+    },
+    {
       "name": "resultText",
       "line": 237,
       "params": [
@@ -124,7 +176,52 @@
       "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "firstLine",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "clip",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "planWorkers",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "trackWorker",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "runSupervisorCommand",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "createSupervisorCommand",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "registerSupervisorCommand",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    }
+  ],
+  "imports": [
+    "@deepseek-ai/dsh-agent",
+    "@deepseek-ai/cordis",
+    "./command-progress.js",
+    "@deepseek-ai/dsh-llm",
+    "@deepseek-ai/dsh-session",
+    "@deepseek-ai/dsh-subagent",
+    "../shared/contracts/contracts.js",
+    "../shared/text/prompts.js",
+    "../shared/contracts/services.js",
+    "../shared/text/utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

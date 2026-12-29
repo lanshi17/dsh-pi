@@ -228,13 +228,13 @@ bool same_step(const Json& event, const Json& position) {
   return out;
 }
 [[nodiscard]] std::string pad2(int value) { char buf[16]; std::snprintf(buf, sizeof(buf), "%02d", value); return buf; }
-[[nodiscard]] std::string format_completion(double time) {
+[[nodiscard]] std::string format_completion(double time, double now) {
   const double seconds_floor = std::floor(time / 1000.0);
   const std::time_t when = static_cast<std::time_t>(seconds_floor);
   std::tm local{};
   ::localtime_r(&when, &local);
   const std::string clock = pad2(local.tm_hour) + ":" + pad2(local.tm_min) + ":" + pad2(local.tm_sec);
-  const std::time_t now_time = std::time(nullptr);
+  const std::time_t now_time = static_cast<std::time_t>(std::floor(now / 1000.0));
   std::tm today{};
   ::localtime_r(&now_time, &today);
   if (local.tm_year == today.tm_year && local.tm_mon == today.tm_mon && local.tm_mday == today.tm_mday) return clock;
@@ -332,5 +332,5 @@ bool same_step(const Json& event, const Json& position) {
   if (queued > 0.0) return Json::string(number_text(queued) + " queued");
   return opaque_undefined();
 }
-[[nodiscard]] cppan::Result<std::string> formatCompletionTime(double time) { return format_completion(time); }
+[[nodiscard]] cppan::Result<std::string> formatCompletionTime(double time, double now) { return format_completion(time, now); }
 }  // namespace timing

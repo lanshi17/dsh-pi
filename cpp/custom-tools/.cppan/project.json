@@ -1,13 +1,13 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T23:22:04Z",
+  "created_at": "2026-12-28T09:30:49Z",
   "unit": {
     "name": "custom-tools",
     "module": "src.tools.custom-tools",
     "file": "../../src/tools/custom-tools.ts",
     "package_root": "../..",
     "lang": "ts",
-    "lines": 389
+    "lines": 380
   },
   "target": {
     "toolchain": "gcc",
@@ -18,12 +18,38 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/tools/custom-tools.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
+      "name": "listToolFiles",
+      "line": 71,
+      "params": [
+        {
+          "name": "dir",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limits",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List loadable tool modules under one directory."
+      ],
+      "risks": []
+    },
+    {
       "name": "parseToolModule",
-      "line": 110,
+      "line": 106,
       "params": [
         {
           "name": "value",
@@ -41,8 +67,72 @@
       "risks": []
     },
     {
+      "name": "readToolsTrust",
+      "line": 160,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Read the tools trust record."
+      ],
+      "risks": []
+    },
+    {
+      "name": "trustCustomTools",
+      "line": 165,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Record the current hash of every tool file under both roots."
+      ],
+      "risks": []
+    },
+    {
+      "name": "untrustCustomTools",
+      "line": 189,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clear every recorded tool trust hash."
+      ],
+      "risks": []
+    },
+    {
       "name": "customToolsEnabled",
-      "line": 220,
+      "line": 216,
       "params": [],
       "returns": "bool",
       "raises": false,
@@ -52,8 +142,41 @@
       "risks": []
     },
     {
+      "name": "customToolsStatus",
+      "line": 221,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "enabledOverride",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The `/tools` status for one workspace."
+      ],
+      "risks": []
+    },
+    {
       "name": "customToolsStatusText",
-      "line": 250,
+      "line": 246,
       "params": [
         {
           "name": "status",
@@ -71,7 +194,41 @@
       "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "disposeAll",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "runReloadCustomTools",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "registerCustomTools",
+      "reason": "a function declaration without a body"
+    },
+    {
+      "name": "reloadCustomTools",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    }
+  ],
+  "imports": [
+    "node:fs",
+    "node:module",
+    "node:path",
+    "node:url",
+    "@deepseek-ai/cordis",
+    "../shared/config/config.js",
+    "../shared/contracts/contracts.js",
+    "../shared/contracts/services.js",
+    "../shared/runtime/session-cwd.js",
+    "../security/trust-store.js",
+    "../shared/text/utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

@@ -1,3 +1,7 @@
+{"fn":"imageLine","args":[""]}
+{"fn":"splitImages","args":[""]}
+{"fn":"resolveImagePath","args":["","","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"readLocalImage","args":["","",null]}
 {"fn":"imageLine","args":["![alt](path.png)"]}
 {"fn":"imageLine","args":["![](x)"]}
 {"fn":"imageLine","args":["  ![hello world](dir/file%20name.png)  "]}
@@ -30,20 +34,20 @@
 {"fn":"splitImages","args":["\n![one](1.png)"]}
 {"fn":"splitImages","args":["text\nnot ![img](x.png) line\nmore"]}
 {"fn":"splitImages","args":["![one](1.png)\nmid\n![two](2.png \"t\")\nend"]}
-{"fn":"resolveImagePath","args":["/a/b.png","/work"]}
-{"fn":"resolveImagePath","args":["/a/../b.png","/work"]}
-{"fn":"resolveImagePath","args":["//a//b.png","/work"]}
-{"fn":"resolveImagePath","args":["a/b.png","/work"]}
-{"fn":"resolveImagePath","args":["../x.png","/work/sub"]}
-{"fn":"resolveImagePath","args":["","/work"]}
-{"fn":"resolveImagePath","args":["~/x.png","/work"]}
-{"fn":"resolveImagePath","args":["~/","/work"]}
-{"fn":"resolveImagePath","args":["~","/work"]}
-{"fn":"resolveImagePath","args":["~x/y.png","/work"]}
-{"fn":"resolveImagePath","args":["x.png",""]}
-{"fn":"resolveImagePath","args":["x.png","src"]}
-{"fn":"resolveImagePath","args":["x.png","/"]}
-{"fn":"resolveImagePath","args":["C:\\x.png","/work"]}
+{"fn":"resolveImagePath","args":["/a/b.png","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["/a/../b.png","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["//a//b.png","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["a/b.png","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["../x.png","/work/sub","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["~/x.png","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["~/","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["~","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["~x/y.png","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["x.png","","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["x.png","src","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["x.png","/","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
+{"fn":"resolveImagePath","args":["C:\\x.png","/work","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/images/fixtures/home"]}
 {"fn":"readLocalImage","args":["foo.txt","/work",8388608]}
 {"fn":"readLocalImage","args":["/nonexistent/file.png","/work",8388608]}
 {"fn":"readLocalImage","args":["x","/work",8388608]}

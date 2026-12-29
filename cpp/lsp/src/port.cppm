@@ -25,6 +25,10 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseLspConfig(std::string_view text);
 
+// readLspConfig — Read the user configuration and merge it over the built-in defaults.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> readLspConfig(std::string_view home);
+
 // languageIdFor — LSP languageId for one extension.
 [[nodiscard]] cppan::Result<std::string> languageIdFor(std::string_view extension);
 

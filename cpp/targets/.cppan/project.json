@@ -1,13 +1,13 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-28T00:17:21Z",
+  "created_at": "2026-12-29T02:20:57Z",
   "unit": {
     "name": "targets",
     "module": "src.evolution.targets",
     "file": "../../src/evolution/targets.ts",
     "package_root": "../..",
     "lang": "ts",
-    "lines": 406
+    "lines": 400
   },
   "target": {
     "toolchain": "gcc",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/evolution/targets.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -41,8 +41,194 @@
       "risks": []
     },
     {
+      "name": "skillRoots",
+      "line": 50,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Skill roots with precedence order: workspace first, then shared."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listEvolutionTargets",
+      "line": 130,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List every target the service can evolve."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveEvolutionTarget",
+      "line": 170,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve one target id."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readSkillFiles",
+      "line": 201,
+      "params": [
+        {
+          "name": "directory",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limits",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Read a skill directory's text bundle within limits."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readTargetBaseFiles",
+      "line": 250,
+      "params": [
+        {
+          "name": "target",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Snapshot the base content for one target."
+      ],
+      "risks": []
+    },
+    {
       "name": "isSafeRelativeFile",
-      "line": 272,
+      "line": 266,
       "params": [
         {
           "name": "path",
@@ -61,7 +247,7 @@
     },
     {
       "name": "validateCandidateFiles",
-      "line": 280,
+      "line": 274,
       "params": [
         {
           "name": "kind",
@@ -93,8 +279,169 @@
       "risks": []
     },
     {
+      "name": "hashFileMap",
+      "line": 316,
+      "params": [
+        {
+          "name": "files",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "SHA-256 over a complete file map."
+      ],
+      "risks": []
+    },
+    {
+      "name": "hashText",
+      "line": 328,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "SHA-256 over one text value."
+      ],
+      "risks": []
+    },
+    {
+      "name": "promptApplyPath",
+      "line": 333,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "target",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Safe absolute path for applying a prompt or command override."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeTextFile",
+      "line": 360,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "content",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Write one prompt or command file atomically."
+      ],
+      "risks": []
+    },
+    {
+      "name": "removeTextFile",
+      "line": 366,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Remove one prompt or command file if present."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readTextFileIfPresent",
+      "line": 374,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one prompt or command file; undefined when absent."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assertRealSkillDirectory",
+      "line": 381,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Check whether a skill directory is a real directory (not a symlink)."
+      ],
+      "risks": []
+    },
+    {
       "name": "skillFilePath",
-      "line": 394,
+      "line": 388,
       "params": [
         {
           "name": "directory",
@@ -117,9 +464,82 @@
         "Resolve a skill file path inside its directory; throws on escapes."
       ],
       "risks": []
+    },
+    {
+      "name": "readEffectivePrompt",
+      "line": 398,
+      "params": [
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Load one packaged prompt with the active overlay context (for tests/tools)."
+      ],
+      "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "sharedSkillsRoot",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "safeStat",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "readSkillDescription",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "listSkillTargets",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "readTextFile",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "skillBundleDirectory",
+      "reason": "not exported from the module"
+    }
+  ],
+  "imports": [
+    "node:crypto",
+    "node:fs",
+    "node:path",
+    "../shared/config/config.js",
+    "../tools/custom-commands.js",
+    "../shared/config/data-paths.js",
+    "../shared/text/prompts.js",
+    "../shared/text/utils.js",
+    "./types.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

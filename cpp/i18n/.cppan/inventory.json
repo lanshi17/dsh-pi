@@ -74,6 +74,17 @@
       "risks": []
     },
     {
+      "name": "messages",
+      "line": 1477,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The active language's strings."
+      ],
+      "risks": []
+    },
+    {
       "name": "panelName",
       "line": 1482,
       "params": [

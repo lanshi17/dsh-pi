@@ -1,6 +1,6 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T23:58:30Z",
+  "created_at": "2026-12-28T09:32:30Z",
   "unit": {
     "name": "policy",
     "module": "src.orchestration.policy",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/orchestration/policy.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -63,9 +63,107 @@
         "Only change a selected route when both token prices are known and no higher."
       ],
       "risks": []
+    },
+    {
+      "name": "ownedPath",
+      "line": 72,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "workerDenial",
+      "line": 78,
+      "params": [
+        {
+          "name": "task",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "tool",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "args",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "availableEvidence",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "workerTools",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "validatePlan",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "prerequisite",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "ready",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "verify",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    }
+  ],
+  "imports": [
+    "node:path",
+    "../shared/config/data-paths.js",
+    "../shared/runtime/cost.js",
+    "@deepseek-ai/dsh-tools",
+    "./contracts.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

@@ -332,9 +332,8 @@ export function actionHints(width: number, palette: Palette, actions: readonly [
 }
 
 /** Format the session working directory as a prompt label: `~` for home, `~/rel` for a home-relative path, the raw path otherwise; cwd is operational working directory from the session header; returns unescaped prompt label. */
-export function formatCwd(cwd: string | undefined): string {
+export function formatCwd(cwd: string | undefined, home: string = homeDirectory()): string {
   if (cwd === undefined) return 'cwd unset'
-  const home = homeDirectory()
   const rel = relative(resolve(home), resolve(cwd))
   if (rel === '') return '~'
   /* v8 ignore next -- Windows cross-drive coverage; POSIX relative() cannot return an absolute path. */

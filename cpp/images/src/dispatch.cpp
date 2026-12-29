@@ -36,10 +36,11 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("resolveImagePath", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 2) bad_arity("resolveImagePath", args.size(), 2, 2);
+    if (args.size() != 3) bad_arity("resolveImagePath", args.size(), 3, 3);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "resolveImagePath", 0);
     const auto arg1 = cppan::decode<std::string_view>(args.at(1), "resolveImagePath", 1);
-    return cppan::encode_result(images::resolveImagePath(arg0, arg1));
+    const auto arg2 = cppan::decode<std::string_view>(args.at(2), "resolveImagePath", 2);
+    return cppan::encode_result(images::resolveImagePath(arg0, arg1, arg2));
   });
 
   registry.add("readLocalImage", [](const std::vector<cppan::Json>& args) -> cppan::Json {

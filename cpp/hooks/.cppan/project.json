@@ -1,13 +1,13 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T22:52:51Z",
+  "created_at": "2026-12-28T09:26:38Z",
   "unit": {
     "name": "hooks",
     "module": "src.security.hooks",
     "file": "../../src/security/hooks.ts",
     "package_root": "../..",
     "lang": "ts",
-    "lines": 555
+    "lines": 543
   },
   "target": {
     "toolchain": "gcc",
@@ -98,8 +98,46 @@
       "risks": []
     },
     {
+      "name": "loadHooksFile",
+      "line": 194,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Load one hooks file, tolerating absence and corruption."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readTrust",
+      "line": 206,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Read the trust record."
+      ],
+      "risks": []
+    },
+    {
       "name": "isFileTrusted",
-      "line": 215,
+      "line": 211,
       "params": [
         {
           "name": "state",
@@ -124,8 +162,86 @@
       "risks": []
     },
     {
+      "name": "trustHooks",
+      "line": 217,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Record the current hashes of both hook files."
+      ],
+      "risks": []
+    },
+    {
+      "name": "untrustHooks",
+      "line": 235,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clear every recorded trust hash."
+      ],
+      "risks": []
+    },
+    {
+      "name": "hooksStatus",
+      "line": 251,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "enabled",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Gather the `/hooks` status."
+      ],
+      "risks": []
+    },
+    {
       "name": "hooksStatusText",
-      "line": 269,
+      "line": 265,
       "params": [
         {
           "name": "status",
@@ -144,7 +260,7 @@
     },
     {
       "name": "setHooksEnabled",
-      "line": 357,
+      "line": 345,
       "params": [
         {
           "name": "enabled",
@@ -163,7 +279,7 @@
     },
     {
       "name": "isHooksEnabled",
-      "line": 362,
+      "line": 350,
       "params": [],
       "returns": "bool",
       "raises": false,
@@ -179,40 +295,20 @@
       "reason": "not exported from the module"
     },
     {
-      "name": "loadHooksFile",
-      "reason": "kept in TypeScript: reads filesystem"
-    },
-    {
-      "name": "readTrust",
-      "reason": "kept in TypeScript: reads filesystem"
-    },
-    {
-      "name": "trustHooks",
-      "reason": "kept in TypeScript: writes trust file"
-    },
-    {
-      "name": "untrustHooks",
-      "reason": "kept in TypeScript: writes trust file"
-    },
-    {
-      "name": "hooksStatus",
-      "reason": "kept in TypeScript: reads filesystem"
-    },
-    {
       "name": "hookPayload",
-      "reason": "kept in TypeScript: current timestamp"
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
     },
     {
       "name": "runHookCommand",
-      "reason": "kept in TypeScript: spawns shell"
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
     },
     {
       "name": "registerHooks",
-      "reason": "kept in TypeScript: needs host ctx events"
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
     },
     {
       "name": "registerHooksSettings",
-      "reason": "kept in TypeScript: needs host ctx settings"
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
     }
   ],
   "imports": [

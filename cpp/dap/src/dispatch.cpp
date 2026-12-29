@@ -35,11 +35,18 @@ void cppan_register(cppan::Registry& registry) {
     return cppan::encode_result(dap::parseDapConfig(arg0));
   });
 
+  registry.add("readDapConfig", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (args.size() != 1) bad_arity("readDapConfig", args.size(), 1, 1);
+    const auto arg0 = cppan::decode<std::string_view>(args.at(0), "readDapConfig", 0);
+    return cppan::encode_result(dap::readDapConfig(arg0));
+  });
+
   registry.add("resolveAdapter", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 2) bad_arity("resolveAdapter", args.size(), 2, 2);
+    if (args.size() != 3) bad_arity("resolveAdapter", args.size(), 3, 3);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "resolveAdapter", 0);
     const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "resolveAdapter", 1);
-    return cppan::encode_result(dap::resolveAdapter(arg0, arg1));
+    const auto arg2 = cppan::decode<std::string_view>(args.at(2), "resolveAdapter", 2);
+    return cppan::encode_result(dap::resolveAdapter(arg0, arg1, arg2));
   });
 
   registry.add("formatThreads", [](const std::vector<cppan::Json>& args) -> cppan::Json {

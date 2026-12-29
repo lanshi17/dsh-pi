@@ -29,10 +29,10 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<std::string> checkedDataPath(std::string_view root, std::string_view name, const cppan::Json& anchor);
 
 // workspaceDataPath — Resolve both named outputs and generated names inside one workspace's data.
-[[nodiscard]] cppan::Result<std::string> workspaceDataPath(std::string_view cwd, std::string_view name);
+[[nodiscard]] cppan::Result<std::string> workspaceDataPath(std::string_view cwd, std::string_view name, const cppan::Json& dshHome);
 
 // storePath — Configurable rule and memory stores; user paths are rooted in the launcher's private HOME.
-[[nodiscard]] cppan::Result<std::string> storePath(const cppan::Json& scope, std::string_view cwd, std::string_view path);
+[[nodiscard]] cppan::Result<std::string> storePath(const cppan::Json& scope, std::string_view cwd, std::string_view path, const cppan::Json& dshHome, std::string_view home);
 
 // writeAtomic — Replace a data file without following a link at the destination or temporary file.
 // no return annotation: this returns cppan::Json; give it a real type in the port

@@ -6,6 +6,117 @@
   "lines": 87,
   "functions": [
     {
+      "name": "ledgerPath",
+      "line": 15,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Absolute ledger file for one workspace."
+      ],
+      "risks": []
+    },
+    {
+      "name": "validationRoot",
+      "line": 20,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Scratch directory for SkillRegistry validation bundles."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadLedger",
+      "line": 25,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one workspace ledger; a missing file is an empty ledger; cwd is workspace directory; returns validated ledger state."
+      ],
+      "risks": []
+    },
+    {
+      "name": "saveLedger",
+      "line": 55,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "ledger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Persist one ledger atomically; cwd is workspace directory; ledger is complete next state."
+      ],
+      "risks": []
+    },
+    {
       "name": "replaceCandidate",
       "line": 61,
       "params": [
@@ -47,6 +158,25 @@
       "raises": false,
       "doc": [
         "Next candidate id and sequence number."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ensureDir",
+      "line": 85,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Ensure a directory exists with recursive creation."
       ],
       "risks": []
     }

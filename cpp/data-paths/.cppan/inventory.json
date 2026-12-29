@@ -3,7 +3,7 @@
   "module": "src.shared.config.data-paths",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/config/data-paths.ts",
-  "lines": 71,
+  "lines": 77,
   "functions": [
     {
       "name": "workspaceDataDir",
@@ -100,6 +100,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -111,7 +118,7 @@
     },
     {
       "name": "storePath",
-      "line": 52,
+      "line": 53,
       "params": [
         {
           "name": "scope",
@@ -133,6 +140,20 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -144,7 +165,7 @@
     },
     {
       "name": "writeAtomic",
-      "line": 60,
+      "line": 66,
       "params": [
         {
           "name": "file",

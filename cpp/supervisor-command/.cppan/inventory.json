@@ -25,6 +25,32 @@
       "risks": []
     },
     {
+      "name": "planPrompt",
+      "line": 152,
+      "params": [
+        {
+          "name": "task",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "workers",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The user message of the planning call."
+      ],
+      "risks": []
+    },
+    {
       "name": "parseSupervisorPlan",
       "line": 161,
       "params": [
@@ -66,6 +92,32 @@
       "raises": false,
       "doc": [
         "Coerce one label into the subagent name grammar; value is planner-provided name or title; returns a valid, non-reserved sibling name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "workerBrief",
+      "line": 227,
+      "params": [
+        {
+          "name": "task",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "worker",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "The user message one worker receives."
       ],
       "risks": []
     },

@@ -306,8 +306,8 @@ export async function runScanner(
 }
 
 /** Stored scans directory. */
-export function securityDir(cwd: string): string {
-  return workspaceDataPath(cwd, 'security')
+export function securityDir(cwd: string, dshHome: string | undefined = process.env['DSH_HOME']): string {
+  return workspaceDataPath(cwd, 'security', dshHome)
 }
 
 /** Persist one scan and return its record. */
@@ -329,9 +329,9 @@ export function saveScan(cwd: string, findings: readonly Finding[], errors: read
 }
 
 /** List stored scan ids, newest first. */
-export function listScans(cwd: string): string[] {
+export function listScans(cwd: string, dshHome: string | undefined = process.env['DSH_HOME']): string[] {
   try {
-    return readdirSync(securityDir(cwd))
+    return readdirSync(securityDir(cwd, dshHome))
       .filter(entry => entry.endsWith('.json'))
       .map(entry => entry.slice(0, -'.json'.length))
       .sort()
@@ -342,9 +342,10 @@ export function listScans(cwd: string): string[] {
 }
 
 /** Read one stored scan. */
-export function readScan(cwd: string, id: string): SecurityScan | undefined {
+export function readScan(cwd: string, id: string, dshHome: string | undefined = process.env['DSH_HOME']): SecurityScan | undefined {
   try {
-    const parsed = JSON.parse(readFileSync(checkedDataPath(securityDir(cwd), `${id}.json`), 'utf8')) as SecurityScan
+    const dir = securityDir(cwd, dshHome)
+    const parsed = JSON.parse(readFileSync(checkedDataPath(dir, `${id}.json`, dshHome || dir), 'utf8')) as SecurityScan
     return Array.isArray(parsed.findings) ? parsed : undefined
   } catch {
     return undefined

@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/bu
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/shadow/settings_file_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/settings-file/shadow/settings_file.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/settings-file.ts";
-const FUNCTIONS = ["settingsFilePath", "readTuiSettings", "mergeTuiSettings", "settingsSnapshot", "toggleSetting", "settingsRows", "formatSettingsPanelRows"];
+const FUNCTIONS = ["settingsFilePath", "readTuiSettings", "mergeTuiSettings", "writeTuiSettings", "settingsSnapshot", "toggleSetting", "settingsRows", "formatSettingsPanelRows"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -209,6 +209,18 @@ export function mergeTuiSettings(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("mergeTuiSettings", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function writeTuiSettings(...args) {
+  let value;
+  try {
+    value = module_exports["writeTuiSettings"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("writeTuiSettings", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("writeTuiSettings", args, { ok: $cppan_encode(value) });
   return value;
 }
 

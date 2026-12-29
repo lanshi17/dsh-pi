@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/supervisor-comma
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/supervisor-command/shadow/supervisor_command_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/supervisor-command/shadow/supervisor_command.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/commands/supervisor-command.ts";
-const FUNCTIONS = ["parseSupervisorArgs", "parseSupervisorPlan", "sanitizeWorkerName", "resultText", "formatSupervisorReport"];
+const FUNCTIONS = ["parseSupervisorArgs", "planPrompt", "parseSupervisorPlan", "sanitizeWorkerName", "workerBrief", "resultText", "formatSupervisorReport"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -188,6 +188,18 @@ export function parseSupervisorArgs(...args) {
   return value;
 }
 
+export function planPrompt(...args) {
+  let value;
+  try {
+    value = module_exports["planPrompt"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("planPrompt", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("planPrompt", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function parseSupervisorPlan(...args) {
   let value;
   try {
@@ -209,6 +221,18 @@ export function sanitizeWorkerName(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("sanitizeWorkerName", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function workerBrief(...args) {
+  let value;
+  try {
+    value = module_exports["workerBrief"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("workerBrief", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("workerBrief", args, { ok: $cppan_encode(value) });
   return value;
 }
 

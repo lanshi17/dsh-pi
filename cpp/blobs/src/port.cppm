@@ -22,4 +22,30 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> isBlobRef(const cppan::Json& value);
 
+// writeBlobText — Store one text as a blob and return its reference. Identical content is written once; an existing valid file is reused.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> writeBlobText(std::string_view text, const cppan::Json& home);
+
+// readBlobText — Validate a stored reference and return its exact text.
+[[nodiscard]] cppan::Result<std::string> readBlobText(const cppan::Json& ref, const cppan::Json& home);
+
+// listBlobs — Every valid blob file currently stored, sorted by hash.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> listBlobs(const cppan::Json& home);
+
+// blobStats — Total number and bytes of stored blobs.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> blobStats(const cppan::Json& home);
+
+// removeBlob — Remove one blob file; missing files are a no-op.
+[[nodiscard]] cppan::Result<bool> removeBlob(std::string_view hash, const cppan::Json& home);
+
+// externalizeJsonStrings — Replace every long string leaf in a JSON value with a blob reference. Short strings, numbers, booleans, null and unpaired-surrogate strings stay inline. The caller chooses the subtree; model-visible conversation text that history search reads stays inline through {@link JsonStringEncodingOptions.inline}. Objects already shaped like references or escape wrappers are escaped so they round-trip as literal data.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> externalizeJsonStrings(const cppan::Json& value, const cppan::Json& home, const cppan::Json& options);
+
+// hydrateBlobRefs — Restore every blob reference in a decoded JSON value with its exact text.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> hydrateBlobRefs(const cppan::Json& value, const cppan::Json& home);
+
 }  // namespace blobs

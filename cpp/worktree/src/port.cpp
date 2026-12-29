@@ -304,5 +304,5 @@ struct Partition {
   }
   return undefined_marker();
 }
-[[nodiscard]] cppan::Result<std::string> worktreesHome() { return home_directory(); }
+[[nodiscard]] cppan::Result<std::string> worktreesHome(std::string_view home) { return std::string(home); }
 }  // namespace worktree

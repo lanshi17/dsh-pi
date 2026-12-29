@@ -64,8 +64,9 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("worktreesHome", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (!args.empty()) bad_arity("worktreesHome", args.size(), 0, 0);
-    return cppan::encode_result(worktree::worktreesHome());
+    if (args.size() != 1) bad_arity("worktreesHome", args.size(), 1, 1);
+    const auto arg0 = cppan::decode<std::string_view>(args.at(0), "worktreesHome", 0);
+    return cppan::encode_result(worktree::worktreesHome(arg0));
   });
 
 }

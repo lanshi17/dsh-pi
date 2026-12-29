@@ -185,8 +185,14 @@ using cppan::Json;
   const std::string home = env_string("DSH_HOME");
   return checked_impl(root, name, home.empty() ? std::string(root) : home);
 }
-[[nodiscard]] std::string workspace_data_dir(std::string_view cwd) {
-  const std::string resolved = resolve_args({cwd}), home = env_string("DSH_HOME");
+[[nodiscard]] std::string dsh_home_value(const Json& value) {
+  if (value.is_string()) return value.as_string();
+  if (value.is_null()) return "";
+  if (value.is_object() && value.find("$opaque") != nullptr) return env_string("DSH_HOME");
+  return env_string("DSH_HOME");
+}
+[[nodiscard]] std::string workspace_data_dir(std::string_view cwd, const std::string& home) {
+  const std::string resolved = resolve_args({cwd});
   if (home.empty()) return resolve_args({resolved, ".dsh-pi"});
   return resolve_args({home, "workspaces", sha256(resolved)});
 }
@@ -265,24 +271,27 @@ struct EditorCommand { std::string command; std::vector<std::string> args; };
   return result;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> localRoot(std::string_view cwd) { return workspace_data_dir(cwd); }
-[[nodiscard]] cppan::Result<cppan::Json> resolveLocalTarget(std::string_view root, std::string_view rawName) {
+[[nodiscard]] cppan::Result<std::string> localRoot(std::string_view cwd, const cppan::Json& dshHome) {
+  return workspace_data_dir(cwd, dsh_home_value(dshHome));
+}
+[[nodiscard]] cppan::Result<cppan::Json> resolveLocalTarget(std::string_view root, std::string_view rawName, std::string_view anchor) {
   const std::string name = trim_ws(rawName);
   if (name.empty()) return Json::object({{"error", Json::string("Name a file, for example /local notes.")}});
   if (utf16_length(name) > 200) return Json::object({{"error", Json::string("File name is longer than 200 characters.")}});
   if (has_control(name)) return Json::object({{"error", Json::string("File name contains control characters.")}});
   if (!name.empty() && name.front() == '/') return Json::object({{"error", Json::string("Name a workspace data file, not an absolute path.")}});
   const std::string with_extension = has_extension(name) ? name : name + ".md";
-  const auto checked = checked_default(root, with_extension);
+  const auto checked = checked_impl(root, with_extension, std::string(anchor));
   if (!checked.has_value()) return Json::object({{"error", Json::string(checked.error().message)}});
   const std::string relative = relative_path(root, *checked);
   return Json::object({{"target", Json::object({{"path", Json::string(*checked)}, {"name", Json::string(relative)}})}});
 }
-[[nodiscard]] cppan::Result<std::vector<std::string>> listLocalFiles(std::string_view root) {
+[[nodiscard]] cppan::Result<std::vector<std::string>> listLocalFiles(std::string_view root, std::string_view anchor) {
   const std::string root_text(root);
+  const std::string anchor_text(anchor);
   std::vector<std::string> files;
   const std::function<void(const std::string&)> walk = [&](const std::string& directory) -> void {
-    const auto checked = checked_default(dirname_node(root_text), directory);
+    const auto checked = checked_impl(dirname_node(root_text), directory, anchor_text);
     if (!checked.has_value()) return;
     std::error_code ec;
     std::filesystem::directory_iterator iterator(*checked, ec);
@@ -306,9 +315,9 @@ struct EditorCommand { std::string command; std::vector<std::string> args; };
   std::sort(files.begin(), files.end());
   return files;
 }
-[[nodiscard]] cppan::Result<cppan::Json> createLocalFile(std::string_view path) {
+[[nodiscard]] cppan::Result<cppan::Json> createLocalFile(std::string_view path, std::string_view anchor) {
   const std::string path_text(path);
-  const auto checked = checked_default(dirname_node(path_text), path_text);
+  const auto checked = checked_impl(dirname_node(path_text), path_text, std::string(anchor));
   if (!checked.has_value()) return cppan::unexpected(checked.error());
   const std::filesystem::path target(*checked);
   std::error_code ec;

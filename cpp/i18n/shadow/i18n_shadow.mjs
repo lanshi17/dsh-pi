@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/i18n/build/libcp
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/i18n/shadow/i18n_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/i18n/shadow/i18n.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/i18n.ts";
-const FUNCTIONS = ["isLocale", "resolveLocale", "currentLocale", "setLocale", "panelName", "sectionTitle"];
+const FUNCTIONS = ["isLocale", "resolveLocale", "currentLocale", "setLocale", "messages", "panelName", "sectionTitle"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -221,6 +221,18 @@ export function setLocale(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("setLocale", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function messages(...args) {
+  let value;
+  try {
+    value = module_exports["messages"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("messages", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("messages", args, { ok: $cppan_encode(value) });
   return value;
 }
 

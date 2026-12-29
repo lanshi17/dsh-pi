@@ -24,8 +24,9 @@ template <typename... Args>
 
 void cppan_register(cppan::Registry& registry) {
   registry.add("userHomeDirectory", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (!args.empty()) bad_arity("userHomeDirectory", args.size(), 0, 0);
-    return cppan::encode_result(workspace_default::userHomeDirectory());
+    if (args.size() != 1) bad_arity("userHomeDirectory", args.size(), 1, 1);
+    const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "userHomeDirectory", 0);
+    return cppan::encode_result(workspace_default::userHomeDirectory(arg0));
   });
 
   registry.add("usesTmpWorkspace", [](const std::vector<cppan::Json>& args) -> cppan::Json {

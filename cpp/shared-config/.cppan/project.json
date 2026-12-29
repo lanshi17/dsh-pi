@@ -1,13 +1,13 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-28T00:40:02Z",
+  "created_at": "2026-12-28T10:05:57Z",
   "unit": {
     "name": "config",
     "module": "src.shared.config.config",
     "file": "../../src/shared/config/config.ts",
     "package_root": "../..",
     "lang": "ts",
-    "lines": 731
+    "lines": 724
   },
   "target": {
     "toolchain": "gcc",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/shared/config/config.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -58,9 +58,90 @@
         "Throw before the first dispatch when a resolved policy cannot be enforced."
       ],
       "risks": []
+    },
+    {
+      "name": "resolveConfig",
+      "line": 695,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve a row config into a live view. Volatile fields are read through getters so in-place DSH settings updates take effect live; non-volatile fields are validated once at resolution time."
+      ],
+      "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "bool",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "str",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "trimmed",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "pathSpec",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "oneOf",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "pos",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "nonNeg",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "ratio",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "buildFieldSchema",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "parseField",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "positive",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "parseSwarmConfig",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "unwrap",
+      "reason": "not exported from the module"
+    }
+  ],
+  "imports": [
+    "@deepseek-ai/schemastery",
+    "../contracts/guards.js",
+    "../contracts/hook-events.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

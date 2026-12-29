@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-tools/bui
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-tools/shadow/custom_tools_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-tools/shadow/custom_tools.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/custom-tools.ts";
-const FUNCTIONS = ["parseToolModule", "customToolsEnabled", "customToolsStatusText"];
+const FUNCTIONS = ["listToolFiles", "parseToolModule", "readToolsTrust", "trustCustomTools", "untrustCustomTools", "customToolsEnabled", "customToolsStatus", "customToolsStatusText"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -176,6 +176,18 @@ function $cppan_observe(fn, args, expected) {
   }
 }
 
+export function listToolFiles(...args) {
+  let value;
+  try {
+    value = module_exports["listToolFiles"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listToolFiles", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listToolFiles", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function parseToolModule(...args) {
   let value;
   try {
@@ -188,6 +200,42 @@ export function parseToolModule(...args) {
   return value;
 }
 
+export function readToolsTrust(...args) {
+  let value;
+  try {
+    value = module_exports["readToolsTrust"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readToolsTrust", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readToolsTrust", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function trustCustomTools(...args) {
+  let value;
+  try {
+    value = module_exports["trustCustomTools"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("trustCustomTools", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("trustCustomTools", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function untrustCustomTools(...args) {
+  let value;
+  try {
+    value = module_exports["untrustCustomTools"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("untrustCustomTools", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("untrustCustomTools", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function customToolsEnabled(...args) {
   let value;
   try {
@@ -197,6 +245,18 @@ export function customToolsEnabled(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("customToolsEnabled", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function customToolsStatus(...args) {
+  let value;
+  try {
+    value = module_exports["customToolsStatus"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("customToolsStatus", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("customToolsStatus", args, { ok: $cppan_encode(value) });
   return value;
 }
 

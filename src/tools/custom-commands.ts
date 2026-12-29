@@ -44,11 +44,12 @@ export interface PromptCommand {
 export function commandRoots(
   config: ResolvedConfig,
   cwd: string = process.cwd(),
+  home: string = homeDirectory(),
 ): readonly { readonly scope: 'project' | 'user'; readonly dir: string }[] {
-  const user = expandHomePath(config.userCommandsDir)
+  const user = expandHomePath(config.userCommandsDir, home)
   return [
-    { scope: 'project' as const, dir: resolve(cwd, expandHomePath(config.projectCommandsDir)) },
-    { scope: 'user' as const, dir: isAbsolute(user) ? user : resolve(homeDirectory(), user) },
+    { scope: 'project' as const, dir: resolve(cwd, expandHomePath(config.projectCommandsDir, home)) },
+    { scope: 'user' as const, dir: isAbsolute(user) ? user : resolve(home, user) },
   ]
 }
 
@@ -90,17 +91,7 @@ function commandProvider(
   }
 }
 
-/**
- * Discover prompt-command files from both roots with full provenance. A
- * missing or unreadable directory contributes nothing; a duplicate name
- * keeps the project file and the loser stays visible in `all` as shadowed.
- * The historical file cap applies across the merged survivors, preserving
- * the pre-capability registration order exactly.
- * @param config - resolved plugin config.
- * @param logger - host logger for skip warnings.
- * @param cwd - boot directory for the relative project path.
- * @returns the capability merge result; `items` are the surviving commands.
- */
+/** Discover prompt-command files from both roots with full provenance. A missing or unreadable directory contributes nothing; a duplicate name keeps the project file and the loser stays visible in `all` as shadowed. The historical file cap applies across the merged survivors, preserving the pre-capability registration order exactly. */
 export function loadPromptCommandsDetailed(
   config: ResolvedConfig,
   logger: LoggerLike,
@@ -127,14 +118,7 @@ export function loadPromptCommandsDetailed(
   })
 }
 
-/**
- * Discover prompt-command files from both roots. A missing or unreadable
- * directory contributes nothing; a duplicate name keeps the project file.
- * @param config - resolved plugin config.
- * @param logger - host logger for skip warnings.
- * @param cwd - boot directory for the relative project path.
- * @returns the commands in registration order.
- */
+/** Discover prompt-command files from both roots. A missing or unreadable directory contributes nothing; a duplicate name keeps the project file. */
 export function loadPromptCommands(
   config: ResolvedConfig,
   logger: LoggerLike,
@@ -143,13 +127,7 @@ export function loadPromptCommands(
   return [...loadPromptCommandsDetailed(config, logger, cwd).items]
 }
 
-/**
- * Read one Markdown command file.
- * @param file - absolute path.
- * @param scope - source root.
- * @param logger - host logger for skip warnings.
- * @returns the parsed command, or undefined when the file is not a usable command.
- */
+/** Read one Markdown command file. */
 export function readCommandFile(
   file: string,
   scope: 'project' | 'user',

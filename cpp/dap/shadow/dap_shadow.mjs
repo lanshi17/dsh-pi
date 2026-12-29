@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/build/libcpp
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/shadow/dap_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/dap/shadow/dap.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/dap/dap.ts";
-const FUNCTIONS = ["dapConfigPath", "parseDapConfig", "resolveAdapter", "formatThreads", "formatStack", "formatVariables", "formatEvaluate", "formatBreakpoints", "formatStop"];
+const FUNCTIONS = ["dapConfigPath", "parseDapConfig", "readDapConfig", "resolveAdapter", "formatThreads", "formatStack", "formatVariables", "formatEvaluate", "formatBreakpoints", "formatStop"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -197,6 +197,18 @@ export function parseDapConfig(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("parseDapConfig", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readDapConfig(...args) {
+  let value;
+  try {
+    value = module_exports["readDapConfig"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readDapConfig", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readDapConfig", args, { ok: $cppan_encode(value) });
   return value;
 }
 

@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/buil
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/shadow/self_update_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/shadow/self_update.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/app/self-update.ts";
-const FUNCTIONS = ["isValidVersion", "compareVersions", "defaultUpdateTag", "isValidUpdateTag", "selfUpdateInstallArgs"];
+const FUNCTIONS = ["isValidVersion", "compareVersions", "defaultUpdateTag", "isValidUpdateTag", "isSourceCheckout", "installedVersion", "selfUpdateInstallArgs"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -221,6 +221,30 @@ export function isValidUpdateTag(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("isValidUpdateTag", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function isSourceCheckout(...args) {
+  let value;
+  try {
+    value = module_exports["isSourceCheckout"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("isSourceCheckout", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("isSourceCheckout", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function installedVersion(...args) {
+  let value;
+  try {
+    value = module_exports["installedVersion"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("installedVersion", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("installedVersion", args, { ok: $cppan_encode(value) });
   return value;
 }
 

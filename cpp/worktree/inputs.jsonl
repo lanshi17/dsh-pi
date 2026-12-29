@@ -1,4 +1,11 @@
 {"fn":"defaultWorktreeBranch","args":[null]}
+{"fn":"isValidWorktreeBranch","args":[""]}
+{"fn":"parseWorktreeList","args":[""]}
+{"fn":"worktreePathFor","args":["","",""]}
+{"fn":"worktreeRows","args":[[],""]}
+{"fn":"resolveWorktreeTarget","args":[[],""]}
+{"fn":"worktreesHome","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/worktree/fixtures/home"]}
+{"fn":"defaultWorktreeBranch","args":[null]}
 {"fn":"defaultWorktreeBranch","args":[0]}
 {"fn":"defaultWorktreeBranch","args":[1700000000000]}
 {"fn":"defaultWorktreeBranch","args":[4102444800000]}
@@ -22,7 +29,7 @@
 {"fn":"isValidWorktreeBranch","args":["back\\slash"]}
 {"fn":"isValidWorktreeBranch","args":["ctrl\u0001"]}
 {"fn":"isValidWorktreeBranch","args":["café"]}
-{"fn":"isValidWorktreeBranch","args":["a\u00a0b"]}
+{"fn":"isValidWorktreeBranch","args":["a b"]}
 {"fn":"isValidWorktreeBranch","args":["a/b"]}
 {"fn":"parseWorktreeList","args":[""]}
 {"fn":"parseWorktreeList","args":["worktree /repo\nHEAD 123\nbranch refs/heads/main\n\nworktree /wt/a\nHEAD 456\nbranch refs/heads/wt/feature\nlocked\n\nworktree /wt/b\nHEAD 789\ndetached\nlocked reason here\n"]}

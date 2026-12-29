@@ -1,6 +1,9 @@
 // Port of src.tools.lsp.lsp (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -416,4 +419,55 @@ using cppan::Json;
   }
   return out;
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> readLspConfig(std::string_view home) {
+  Json::Object servers;
+  servers.emplace_back("typescript", Json::object({
+      {"command", Json::string("typescript-language-server")},
+      {"args", Json::array({Json::string("--stdio")})},
+      {"extensions", Json::array({Json::string(".ts"), Json::string(".tsx"), Json::string(".mts"), Json::string(".cts"), Json::string(".js"), Json::string(".jsx")})},
+  }));
+  servers.emplace_back("python", Json::object({
+      {"command", Json::string("pyright-langserver")},
+      {"args", Json::array({Json::string("--stdio")})},
+      {"extensions", Json::array({Json::string(".py"), Json::string(".pyi")})},
+  }));
+  servers.emplace_back("rust", Json::object({
+      {"command", Json::string("rust-analyzer")},
+      {"args", Json::array()},
+      {"extensions", Json::array({Json::string(".rs")})},
+  }));
+  servers.emplace_back("go", Json::object({
+      {"command", Json::string("gopls")},
+      {"args", Json::array()},
+      {"extensions", Json::array({Json::string(".go")})},
+  }));
+  const std::string path = lspConfigPath(home).value();
+  std::error_code ec;
+  if (std::filesystem::exists(path, ec)) {
+    std::ifstream input(path, std::ios::binary);
+    if (input) {
+      std::ostringstream buffer;
+      buffer << input.rdbuf();
+      const auto parsed = parseLspConfig(buffer.str());
+      if (parsed.has_value() && parsed->is_object()) {
+        const Json* config = parsed->find("config");
+        const Json* parsed_servers = config != nullptr && config->is_object() ? config->find("servers") : nullptr;
+        if (parsed_servers != nullptr && parsed_servers->is_object()) {
+          for (const auto& [name, value] : parsed_servers->as_object()) {
+            bool replaced = false;
+            for (auto& entry : servers) {
+              if (entry.first == name) { entry.second = value; replaced = true; break; }
+            }
+            if (!replaced) servers.emplace_back(name, value);
+          }
+        }
+      }
+    }
+  }
+  Json::Object out;
+  out.emplace_back("servers", Json::object(std::move(servers)));
+  return Json::object(std::move(out));
+}
+
 }  // namespace lsp

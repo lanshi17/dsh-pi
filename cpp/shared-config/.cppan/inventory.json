@@ -3,7 +3,7 @@
   "module": "src.shared.config.config",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/config/config.ts",
-  "lines": 731,
+  "lines": 724,
   "functions": [
     {
       "name": "swarmConfigIssues",
@@ -40,6 +40,25 @@
       "raises": false,
       "doc": [
         "Throw before the first dispatch when a resolved policy cannot be enforced."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveConfig",
+      "line": 695,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve a row config into a live view. Volatile fields are read through getters so in-place DSH settings updates take effect live; non-volatile fields are validated once at resolution time."
       ],
       "risks": []
     }

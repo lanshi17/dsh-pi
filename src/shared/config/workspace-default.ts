@@ -17,8 +17,8 @@ import { join, resolve } from 'node:path'
 export const TMP_WORKSPACE_DIR = 'tmp'
 
 /** Host home directory; the launcher records it before isolating HOME. */
-export function userHomeDirectory(): string {
-  const configured = process.env.DSH_PI_HOST_HOME?.trim()
+export function userHomeDirectory(env: NodeJS.ProcessEnv = process.env): string {
+  const configured = env.DSH_PI_HOST_HOME?.trim()
   if (configured) return resolve(configured)
   try {
     return resolve(userInfo().homedir)

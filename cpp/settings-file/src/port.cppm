@@ -29,6 +29,10 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> mergeTuiSettings(const cppan::Json& config, const cppan::Json& settings);
 
+// writeTuiSettings — Persist one patch, merged with whatever is already on disk; file is settings path; patch is keys to replace; throws when the directory or file cannot be written.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> writeTuiSettings(std::string_view file, const cppan::Json& patch);
+
 // settingsSnapshot — Read the values the picker shows; config is effective configuration; returns the current values.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> settingsSnapshot(const cppan::Json& config);

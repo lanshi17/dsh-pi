@@ -25,7 +25,7 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<std::string> normalizeMemoryText(std::string_view raw);
 
 // memoryFilePath — Resolve the file backing one scope; scope is project or user; config is resolved plugin config; cwd is session directory used for a relative project path; returns an absolute path.
-[[nodiscard]] cppan::Result<std::string> memoryFilePath(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd);
+[[nodiscard]] cppan::Result<std::string> memoryFilePath(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
 
 // readMemoryFile — Read one memory file; a missing, unreadable or malformed file contributes nothing: a broken store must never take down prompt assembly; file is absolute memory path; scope is scope label attached to every parsed entry; returns parsed entries in file order (oldest first).
 // no return annotation: this returns cppan::Json; give it a real type in the port
@@ -33,7 +33,7 @@ using cppan::PortError;
 
 // loadMemory — Load project and user memory for one session directory; config is resolved plugin config; cwd is session directory, defaults to the process directory; returns the grouped memory set.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> loadMemory(const cppan::Json& config, std::string_view cwd);
+[[nodiscard]] cppan::Result<cppan::Json> loadMemory(const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home);
 
 // formatMemorySection — Render memory as one system-prompt section; empty memory produces an empty string so the registry contributes nothing; newest entries win the budget; omitted entries are named so a large store cannot silently crowd the prompt; set is loaded memory; returns the complete `<dsh-pi-memory>` block or `''`.
 [[nodiscard]] cppan::Result<std::string> formatMemorySection(const cppan::Json& set);

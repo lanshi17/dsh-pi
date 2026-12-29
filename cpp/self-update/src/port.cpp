@@ -3,6 +3,9 @@ module;
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -165,4 +168,28 @@ struct ParsedVersion {
   }
   return std::vector<std::string>{"install", "-g", "--ignore-scripts", spec};
 }
+
+[[nodiscard]] cppan::Result<bool> isSourceCheckout(std::string_view root) {
+  std::error_code ec;
+  const std::string path = std::string(root) + (root.empty() || root.back() == '/' ? "" : "/") + "src";
+  return std::filesystem::exists(path, ec);
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> installedVersion(std::string_view root) {
+  const std::string path = std::string(root) + (root.empty() || root.back() == '/' ? "" : "/") + "package.json";
+  Json::Object undefined;
+  undefined.emplace_back("$opaque", Json::string("undefined"));
+  try {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) return Json::object(std::move(undefined));
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    const Json parsed = cppan::parse(buffer.str());
+    const Json* version = parsed.is_object() ? parsed.find("version") : nullptr;
+    if (version != nullptr && version->is_string()) return Json::string(version->as_string());
+  } catch (...) {
+  }
+  return Json::object(std::move(undefined));
+}
+
 }  // namespace self_update

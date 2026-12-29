@@ -11,7 +11,7 @@ import type { ResolvedConfig } from '../shared/config/config.js'
 import { sanitizeRuleText } from '../shared/text/rule-text.js'
 import { storePath, writeAtomic } from '../shared/config/data-paths.js'
 import { renderPrompt } from '../shared/text/prompts.js'
-import { escapeClosingTag, expandHomePath } from '../shared/text/utils.js'
+import { escapeClosingTag, expandHomePath, homeDirectory } from '../shared/text/utils.js'
 
 /** Which rule file a rule belongs to. */
 export type RuleScope = 'project' | 'user'
@@ -100,25 +100,19 @@ const RULES_TAG = 'dsh-pi-rules'
 /** One Markdown bullet line, the only line that counts as a rule. */
 const RULE_LINE = /^\s*(?:[-*+]|\d+[.)])\s+(.+)$/u
 
-/**
- * Resolve the file backing one scope.
- * @param scope - project or user.
- * @param config - resolved plugin config.
- * @param cwd - session directory used for a relative project path.
- * @returns an absolute path.
- */
-export function ruleFilePath(scope: RuleScope, config: ResolvedConfig, cwd: string): string {
+/** Resolve the file backing one scope. */
+export function ruleFilePath(
+  scope: RuleScope,
+  config: ResolvedConfig,
+  cwd: string,
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
+): string {
   const configured = scope === 'project' ? config.projectRulesPath : config.userRulesPath
-  return storePath(scope, cwd, expandHomePath(configured))
+  return storePath(scope, cwd, expandHomePath(configured, home), dshHome, home)
 }
 
-/**
- * Read one rules file. Missing and unreadable files are empty sets: a broken
- * rule file must never take down prompt assembly.
- * @param file - absolute rules path.
- * @param scope - scope label attached to every parsed rule.
- * @returns parsed rules in file order.
- */
+/** Read one rules file. Missing and unreadable files are empty sets: a broken rule file must never take down prompt assembly. */
 export function readRuleFile(file: string, scope: RuleScope): Rule[] {
   let content: string
   try {
@@ -135,11 +129,7 @@ export function readRuleFile(file: string, scope: RuleScope): Rule[] {
   }))
 }
 
-/**
- * Whether a rule path exists but cannot be read as a file.
- * @param file - absolute rules path.
- * @returns true for a directory or an unreadable file; false when absent or readable.
- */
+/** Whether a rule path exists but cannot be read as a file. */
 export function ruleFileUnreadable(file: string): boolean {
   try {
     statSync(file)
@@ -186,15 +176,15 @@ export function parseRuleEntries(content: string): ParsedRuleLine[] {
   return rules
 }
 
-/**
- * Load project and user rules for one session directory.
- * @param config - resolved plugin config.
- * @param cwd - session directory; defaults to the process directory.
- * @returns the grouped rule set.
- */
-export function loadRules(config: ResolvedConfig, cwd: string = process.cwd()): RuleSet {
-  const project = readRuleFile(ruleFilePath('project', config, cwd), 'project')
-  const user = readRuleFile(ruleFilePath('user', config, cwd), 'user')
+/** Load project and user rules for one session directory. */
+export function loadRules(
+  config: ResolvedConfig,
+  cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
+): RuleSet {
+  const project = readRuleFile(ruleFilePath('project', config, cwd, dshHome, home), 'project')
+  const user = readRuleFile(ruleFilePath('user', config, cwd, dshHome, home), 'user')
   return Object.freeze({
     project: Object.freeze(project),
     user: Object.freeze(user),
@@ -202,27 +192,21 @@ export function loadRules(config: ResolvedConfig, cwd: string = process.cwd()): 
   })
 }
 
-/**
- * Append one rule. Duplicate text in the same file is a no-op.
- * @param scope - project or user file.
- * @param rawText - human input; leading bullets and surrounding space are stripped.
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @returns whether the rule was added, the normalized rule, and its 1-based index.
- * @throws TypeError when the rule is empty or too long.
- */
+/** Append one rule. Duplicate text in the same file is a no-op. */
 export function addRule(
   scope: RuleScope,
   rawText: string,
   config: ResolvedConfig,
   cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): AddRuleResult {
   const text = sanitizeRuleText(rawText)
   if (text === '') throw new TypeError('rule text is empty')
   if (text.length > MAX_RULE_LENGTH) {
     throw new TypeError(`rule text is longer than ${String(MAX_RULE_LENGTH)} characters`)
   }
-  const file = ruleFilePath(scope, config, cwd)
+  const file = ruleFilePath(scope, config, cwd, dshHome, home)
   const raw = readSafely(file)
   const existing = parseRuleLines(raw)
   const index = existing.indexOf(text)
@@ -239,19 +223,15 @@ export function addRule(
   return { added: true, rule: makeRule(scope, text, file), index: next.length }
 }
 
-/**
- * Delete one scope's rule file.
- * @param scope - project or user file.
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @returns how many rules the file held before deletion.
- */
+/** Delete one scope's rule file. */
 export function clearRules(
   scope: RuleScope,
   config: ResolvedConfig,
   cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): number {
-  const file = ruleFilePath(scope, config, cwd)
+  const file = ruleFilePath(scope, config, cwd, dshHome, home)
   const raw = readSafely(file)
   if (raw === '') return 0
   const lines = raw.split(/\r?\n/u)
@@ -263,25 +243,19 @@ export function clearRules(
   return removed
 }
 
-/**
- * Delete one rule by its 1-based index, preserving every non-rule line and
- * the relative order of the remaining rules.
- * @param scope - project or user file.
- * @param index - 1-based rule index as shown by `/dsh rules`.
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @returns whether the index matched, the deleted rule, and the index tried.
- */
+/** Delete one rule by its 1-based index, preserving every non-rule line and the relative order of the remaining rules. */
 export function removeRule(
   scope: RuleScope,
   index: number,
   config: ResolvedConfig,
   cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): RemoveRuleResult {
   if (!Number.isInteger(index) || index < 1) {
     throw new TypeError('rule index must be a positive integer')
   }
-  const file = ruleFilePath(scope, config, cwd)
+  const file = ruleFilePath(scope, config, cwd, dshHome, home)
   const raw = readSafely(file)
   if (raw === '') return { removed: false, index }
   const lines = raw.split(/\r?\n/u)
@@ -305,23 +279,15 @@ export function removeRule(
 }
 
 
-/**
- * Replace one rule by its 1-based index, preserving every non-rule line, the
- * order of the other rules, and the file's prose.
- * @param scope - project or user file.
- * @param index - 1-based rule index as shown by `/dsh rules`.
- * @param rawText - replacement text; normalized like an added rule.
- * @param config - resolved plugin config.
- * @param cwd - session directory for a relative project path.
- * @returns whether the index matched, the previous rule, and the new rule.
- * @throws TypeError when the text is empty, oversized, or duplicates another rule.
- */
+/** Replace one rule by its 1-based index, preserving every non-rule line, the order of the other rules, and the file's prose. */
 export function editRule(
   scope: RuleScope,
   index: number,
   rawText: string,
   config: ResolvedConfig,
   cwd: string = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
 ): EditRuleResult {
   if (!Number.isInteger(index) || index < 1) {
     throw new TypeError('rule index must be a positive integer')
@@ -331,7 +297,7 @@ export function editRule(
   if (text.length > MAX_RULE_LENGTH) {
     throw new TypeError(`rule text is longer than ${String(MAX_RULE_LENGTH)} characters`)
   }
-  const file = ruleFilePath(scope, config, cwd)
+  const file = ruleFilePath(scope, config, cwd, dshHome, home)
   const raw = readSafely(file)
   if (raw === '') return { updated: false, index }
   const lines = raw.split(/\r?\n/u)
@@ -407,15 +373,7 @@ export function formatRuleList(set: RuleSet): string {
   return lines.join('\n')
 }
 
-/**
- * Render rules as one system-prompt section. Empty rules produce an empty
- * string so the registry contributes nothing (no token cost, no cache churn).
- * The block stops at {@link MAX_PROMPT_RULES} rules or {@link MAX_PROMPT_BYTES}
- * bytes and names what it left out, so a hand-edited file cannot balloon the
- * prompt unnoticed.
- * @param set - loaded rules.
- * @returns the complete `<dsh-pi-rules>` block or `''`.
- */
+/** Render rules as one system-prompt section. Empty rules produce an empty string so the registry contributes nothing (no token cost, no cache churn). The block stops at {@link MAX_PROMPT_RULES} rules or {@link MAX_PROMPT_BYTES} bytes and names what it left out, so a hand-edited file cannot balloon the prompt unnoticed. */
 export function formatRulesSection(set: RuleSet): string {
   if (set.all.every(rule => rule.when !== undefined)) return ''
   const sections: string[] = []

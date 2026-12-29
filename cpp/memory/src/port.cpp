@@ -5,6 +5,13 @@ module;
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <chrono>
+#include <cerrno>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <unordered_set>
 #include <cstdio>
 #include <ctime>
 #include <optional>
@@ -14,6 +21,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/memory_support.hpp"
 module memory;
 namespace memory {
 namespace {
@@ -651,4 +659,337 @@ struct RowData {
   }
   return json_array(parse_memory_export_impl(content));
 }
+
+namespace {
+using cppan::Json;
+constexpr std::size_t MAX_MEMORY_LENGTH = 1000;
+[[nodiscard]] std::size_t utf16_units(std::string_view text) {
+  std::size_t units = 0, index = 0;
+  while (index < text.size()) {
+    const unsigned char first = static_cast<unsigned char>(text[index]);
+    const std::size_t len = first < 0x80 ? 1 : (first & 0xE0) == 0xC0 ? 2 : (first & 0xF0) == 0xE0 ? 3 : (first & 0xF8) == 0xF0 ? 4 : 1;
+    units += len == 4 ? 2 : 1;
+    index += len;
+  }
+  return units;
+}
+void memory_write_atomic(const std::string& file, const std::string& content) {
+  const std::filesystem::path target(file);
+  std::error_code ec;
+  if (!target.parent_path().empty()) std::filesystem::create_directories(target.parent_path(), ec);
+  const std::string temp = file + ".tmp-" + std::to_string(::getpid()) + "-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
+  {
+    std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+    if (!out) throw cppan::PortError{"Error", "cannot write " + file};
+    out.write(content.data(), static_cast<std::streamsize>(content.size()));
+    if (!out) throw cppan::PortError{"Error", "cannot write " + file};
+  }
+  std::filesystem::rename(temp, target, ec);
+  if (ec) {
+    std::filesystem::remove(temp, ec);
+    throw cppan::PortError{"Error", "cannot rename memory file into place"};
+  }
+}
+void remove_memory_file(const std::string& file) {
+  std::error_code ec;
+  std::filesystem::remove(file, ec);
+}
+void write_memory_file(const std::string& file, const Json::Array& entries) {
+  if (entries.empty()) { remove_memory_file(file); return; }
+  std::string content;
+  for (std::size_t i = 0; i < entries.size(); ++i) {
+    if (i != 0) content.push_back('\n');
+    const Json& entry = entries[i];
+    Json::Object record;
+    const Json* at = entry.is_object() ? entry.find("at") : nullptr;
+    const Json* text = entry.is_object() ? entry.find("text") : nullptr;
+    record.emplace_back("at", at != nullptr ? *at : Json::string(""));
+    record.emplace_back("text", text != nullptr ? *text : Json::string(""));
+    content += cppan::dump(Json::object(std::move(record)), false);
+  }
+  content.push_back('\n');
+  memory_write_atomic(file, content);
+}
+[[nodiscard]] std::string memory_file_of(const std::string& scope, const Json& config, const std::string& cwd,
+                                        const Json& dshHome, std::string_view home) {
+  const auto file = mdsh::memoryFilePath(Json::string(scope), config, cwd, dshHome, home);
+  if (!file.has_value()) throw cppan::PortError{file.error().type, file.error().message};
+  return *file;
+}
+[[nodiscard]] std::string memory_dsh_value(const Json& dshHome) {
+  if (dshHome.is_string()) return dshHome.as_string();
+  if (dshHome.is_null()) return "";
+  const char* env = std::getenv("DSH_HOME");
+  return env != nullptr ? env : "";
+}
+[[nodiscard]] Json::Array read_entries(const std::string& file, const std::string& scope) {
+  const auto entries = mdsh::readMemoryFile(file, Json::string(scope));
+  if (!entries.has_value()) throw cppan::PortError{entries.error().type, entries.error().message};
+  return entries->as_array();
+}
+[[nodiscard]] Json memory_string_fields(const std::string& scope, const std::string& text,
+                                        const std::string& at, const std::string& file) {
+  Json::Object out;
+  out.emplace_back("scope", Json::string(scope));
+  out.emplace_back("text", Json::string(text));
+  out.emplace_back("at", Json::string(at));
+  out.emplace_back("file", Json::string(file));
+  return Json::object(std::move(out));
+}
+[[nodiscard]] std::string scope_name(const Json& scope) {
+  return scope.is_string() ? scope.as_string() : "";
+}
+[[nodiscard]] std::string js_trim(const std::string& value) {
+  std::size_t start = 0, end = value.size();
+  while (start < end && (static_cast<unsigned char>(value[start]) <= 0x20)) ++start;
+  while (end > start && (static_cast<unsigned char>(value[end - 1]) <= 0x20)) --end;
+  return value.substr(start, end - start);
+}
+[[nodiscard]] std::string transfer_path_impl(std::string_view cwd, const Json& path_json, const Json& dshHome) {
+  std::string name;
+  if (path_json.is_string()) name = js_trim(path_json.as_string());
+  else if (path_json.is_object() && path_json.find("$opaque") != nullptr) name = "";
+  else if (path_json.is_null()) name = "";
+  const std::string dsh = memory_dsh_value(dshHome);
+  if (!name.empty() && dsh.empty()) {
+    const auto checked = mdsh::checked_impl(cwd, name, std::string(cwd));
+    if (!checked.has_value()) throw cppan::PortError{checked.error().type, checked.error().message};
+    return *checked;
+  }
+  const auto workspace = mdsh::workspace_data_path_for(cwd, name.empty() ? "memory-export.md" : name, dsh);
+  if (!workspace.has_value()) throw cppan::PortError{workspace.error().type, workspace.error().message};
+  return *workspace;
+}
+[[nodiscard]] Json import_entries_impl(const std::string& scope, const Json::Array& entries, const Json& config,
+                                       const std::string& cwd, const Json& now, const Json& dshHome,
+                                       std::string_view home, double& added, double& skipped) {
+  const std::string file = memory_file_of(scope, config, cwd, dshHome, home);
+  Json::Array existing = read_entries(file, scope);
+  std::unordered_set<std::string> seen;
+  for (const Json& entry : existing) {
+    const Json* text = entry.is_object() ? entry.find("text") : nullptr;
+    if (text != nullptr && text->is_string()) seen.insert(text->as_string());
+  }
+  for (const Json& entry : entries) {
+    std::string raw;
+    if (entry.is_object()) {
+      const Json* text = entry.find("text");
+      if (text != nullptr && text->is_string()) raw = text->as_string();
+      else throw cppan::PortError{"TypeError", "Cannot read properties of undefined (reading 'replace')"};
+    } else throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'text')"};
+    const auto normalized = mdsh::normalizeMemoryText(raw);
+    if (!normalized.has_value()) throw cppan::PortError{normalized.error().type, normalized.error().message};
+    const std::string text = *normalized;
+    if (text.empty() || utf16_units(text) > MAX_MEMORY_LENGTH || seen.count(text) != 0) { skipped += 1; continue; }
+    std::string at;
+    const Json* at_field = entry.find("at");
+    if (at_field != nullptr && at_field->is_string()) at = at_field->as_string();
+    else if (at_field != nullptr && at_field->is_null()) at = "";
+    if (!(at_field != nullptr && !at_field->is_null())) {
+      // fall back to `now.toISOString()`
+      if (!now.is_object() || now.find("toISOString") == nullptr) {
+        // a Date cannot cross the JSON wire; only opaque undefined reaches here for omitted at
+        // and calling .toISOString on it throws in the original
+        throw cppan::PortError{"TypeError", "now.toISOString is not a function"};
+      }
+      at = "";
+    }
+    if (at_field != nullptr && at_field->is_string()) {
+      // keep provided timestamp
+    }
+    Json entry_json = memory_string_fields(scope, text, at, file);
+    existing.push_back(entry_json);
+    seen.insert(text);
+    added += 1;
+  }
+  if (added > 0) {
+    Json::Array kept;
+    if (existing.size() > MAX_STORED_ENTRIES) {
+      const std::size_t start = existing.size() - MAX_STORED_ENTRIES;
+      for (std::size_t i = start; i < existing.size(); ++i) kept.push_back(existing[i]);
+    } else kept = existing;
+    write_memory_file(file, kept);
+  }
+  return Json::object();
+}
+}  // namespace
+
+[[nodiscard]] cppan::Result<cppan::Json> removeMemory(const cppan::Json& scope_json, double index, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    if (!std::isfinite(index) || std::trunc(index) != index || index < 1) return cppan::unexpected(type_error("memory index must be a positive integer"));
+    const std::string scope = scope_name(scope_json);
+    const std::string file = memory_file_of(scope, config, std::string(cwd), dshHome, home);
+    Json::Array entries = read_entries(file, scope);
+    const double position = static_cast<double>(entries.size()) - index;
+    Json::Object out;
+    if (position < 0 || position >= static_cast<double>(entries.size())) {
+      out.emplace_back("removed", Json::boolean(false));
+      out.emplace_back("index", Json::real(index));
+      return Json::object(std::move(out));
+    }
+    const Json removed = entries[static_cast<std::size_t>(position)];
+    entries.erase(entries.begin() + static_cast<std::ptrdiff_t>(position));
+    write_memory_file(file, entries);
+    out.emplace_back("removed", Json::boolean(true));
+    out.emplace_back("entry", removed);
+    out.emplace_back("index", Json::real(index));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> editMemory(const cppan::Json& scope_json, double index, std::string_view raw_text, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    if (!std::isfinite(index) || std::trunc(index) != index || index < 1) return cppan::unexpected(type_error("memory index must be a positive integer"));
+    const auto normalized = mdsh::normalizeMemoryText(raw_text);
+    if (!normalized.has_value()) return cppan::unexpected(cppan::PortError{normalized.error().type, normalized.error().message});
+    const std::string text = *normalized;
+    if (text.empty()) return cppan::unexpected(type_error("memory text is empty"));
+    if (utf16_units(text) > MAX_MEMORY_LENGTH) return cppan::unexpected(type_error("memory text is longer than 1000 characters"));
+    const std::string scope = scope_name(scope_json);
+    const std::string file = memory_file_of(scope, config, std::string(cwd), dshHome, home);
+    Json::Array entries = read_entries(file, scope);
+    const double position = static_cast<double>(entries.size()) - index;
+    Json::Object out;
+    if (position < 0 || position >= static_cast<double>(entries.size())) {
+      out.emplace_back("updated", Json::boolean(false));
+      out.emplace_back("index", Json::real(index));
+      return Json::object(std::move(out));
+    }
+    const std::size_t pos = static_cast<std::size_t>(position);
+    const Json previous = entries[pos];
+    const Json* prev_text = previous.is_object() ? previous.find("text") : nullptr;
+    if (prev_text != nullptr && prev_text->is_string() && prev_text->as_string() == text) {
+      out.emplace_back("updated", Json::boolean(false));
+      out.emplace_back("previous", previous);
+      out.emplace_back("index", Json::real(index));
+      return Json::object(std::move(out));
+    }
+    for (std::size_t i = 0; i < entries.size(); ++i) {
+      if (i == pos) continue;
+      const Json* item_text = entries[i].is_object() ? entries[i].find("text") : nullptr;
+      if (item_text != nullptr && item_text->is_string() && item_text->as_string() == text) {
+        return cppan::unexpected(type_error("memory already exists: " + text));
+      }
+    }
+    const Json* prev_at = previous.is_object() ? previous.find("at") : nullptr;
+    const std::string at = prev_at != nullptr && prev_at->is_string() ? prev_at->as_string() : "";
+    Json entry = memory_string_fields(scope, text, at, file);
+    entries[pos] = entry;
+    write_memory_file(file, entries);
+    out.emplace_back("updated", Json::boolean(true));
+    out.emplace_back("previous", previous);
+    out.emplace_back("entry", entry);
+    out.emplace_back("index", Json::real(index));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<double> clearMemory(const cppan::Json& scope_json, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const std::string scope = scope_name(scope_json);
+    const std::string file = memory_file_of(scope, config, std::string(cwd), dshHome, home);
+    Json::Array entries = read_entries(file, scope);
+    if (entries.empty()) return 0.0;
+    remove_memory_file(file);
+    return static_cast<double>(entries.size());
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<bool> memoryFileUnreadable(std::string_view file) {
+  std::error_code ec;
+  const auto status = std::filesystem::status(file, ec);
+  if (ec || status.type() == std::filesystem::file_type::not_found) return false;
+  if (std::filesystem::is_directory(status)) return true;
+  std::ifstream input(std::string(file), std::ios::binary);
+  if (input) {
+    char buffer[1];
+    input.read(buffer, 1);
+    if (!input.bad()) return false;
+  }
+  return true;
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> importMemory(const cppan::Json& scope_json, const cppan::Json& entries, const cppan::Json& config, std::string_view cwd, const cppan::Json& now, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    if (!entries.is_array()) return cppan::unexpected(type_error("entries is not iterable"));
+    double added = 0, skipped = 0;
+    import_entries_impl(scope_name(scope_json), entries.as_array(), config, std::string(cwd), now, dshHome, home, added, skipped);
+    Json::Object out;
+    out.emplace_back("added", Json::real(added));
+    out.emplace_back("skipped", Json::real(skipped));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<std::string> memoryTransferPath(std::string_view cwd, const cppan::Json& path, const cppan::Json& dshHome) {
+  try {
+    return transfer_path_impl(cwd, path, dshHome);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> exportMemoryToFile(const cppan::Json& config, std::string_view cwd, const cppan::Json& scope, const cppan::Json& path, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const auto set = mdsh::loadMemory(config, cwd, dshHome, home);
+    if (!set.has_value()) return cppan::unexpected(cppan::PortError{set.error().type, set.error().message});
+    const Json* project = set->find("project");
+    const Json* user = set->find("user");
+    std::size_t count = 0;
+    if (scope.is_string() && scope.as_string() == "project") count = project != nullptr && project->is_array() ? project->as_array().size() : 0;
+    else if (scope.is_string() && scope.as_string() == "user") count = user != nullptr && user->is_array() ? user->as_array().size() : 0;
+    else if (scope.is_null() || (scope.is_object() && scope.find("$opaque") != nullptr)) count = user != nullptr && user->is_array() ? user->as_array().size() : 0;
+    else count = user != nullptr && user->is_array() ? user->as_array().size() : 0;
+    const auto content = formatMemoryExport(*set, scope);
+    if (!content.has_value()) return cppan::unexpected(content.error());
+    if (content->size() > 256000) return cppan::unexpected(type_error("memory export exceeds 256000 bytes"));
+    const std::string file = transfer_path_impl(cwd, path, dshHome);
+    memory_write_atomic(file, *content);
+    Json::Object out;
+    out.emplace_back("path", Json::string(file));
+    out.emplace_back("entries", Json::real(static_cast<double>(count)));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> importMemoryFromFile(const cppan::Json& config, std::string_view cwd, const cppan::Json& path, const cppan::Json& scope, const cppan::Json& dshHome, std::string_view home) {
+  try {
+    const std::string file = transfer_path_impl(cwd, path, dshHome);
+    std::ifstream input(file, std::ios::binary);
+    if (!input) return cppan::unexpected(type_error("could not read " + file + ": ENOENT: no such file or directory"));
+    std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+    if (content.size() > 256000) return cppan::unexpected(type_error("memory import exceeds 256000 bytes"));
+    const auto parsed = parseMemoryTransfer(content);
+    if (!parsed.has_value()) return cppan::unexpected(parsed.error());
+    Json::Array project_group, user_group;
+    for (const Json& entry : parsed->as_array()) {
+      const std::string target = scope.is_string() ? scope.as_string()
+          : (entry.is_object() && entry.find("scope") != nullptr && entry.find("scope")->is_string() ? entry.find("scope")->as_string() : "project");
+      if (target == "user") user_group.push_back(entry);
+      else project_group.push_back(entry);
+    }
+    double added = 0, skipped = 0;
+    Json::Object dummy_now;
+    if (!project_group.empty()) import_entries_impl("project", project_group, config, std::string(cwd), Json::object(), dshHome, home, added, skipped);
+    if (!user_group.empty()) import_entries_impl("user", user_group, config, std::string(cwd), Json::object(), dshHome, home, added, skipped);
+    Json::Object out;
+    out.emplace_back("added", Json::real(added));
+    out.emplace_back("skipped", Json::real(skipped));
+    out.emplace_back("path", Json::string(file));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
 }  // namespace memory

@@ -451,12 +451,12 @@ export function formatQueuedStatus(queued: number): string | undefined {
 }
 
 /** Format a completion timestamp for the step footer; same-day completions read as a bare clock, older steps keep full `YYYY-MM-DD HH:MM:SS`; time is epoch milliseconds; returns the formatted local timestamp. */
-export function formatCompletionTime(time: number): string {
+export function formatCompletionTime(time: number, now: number = Date.now()): string {
   const date = new Date(time)
   const clock = [date.getHours(), date.getMinutes(), date.getSeconds()]
     .map(value => value.toString().padStart(2, '0'))
     .join(':')
-  const today = new Date()
+  const today = new Date(now)
   if (date.getFullYear() === today.getFullYear()
     && date.getMonth() === today.getMonth()
     && date.getDate() === today.getDate()) {

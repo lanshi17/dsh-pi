@@ -44,6 +44,25 @@
       "risks": []
     },
     {
+      "name": "readDapConfig",
+      "line": 124,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the user DAP configuration."
+      ],
+      "risks": []
+    },
+    {
       "name": "resolveAdapter",
       "line": 135,
       "params": [
@@ -59,6 +78,13 @@
           "annotation": "Any",
           "default": null,
           "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
           "keyword_only": false
         }
       ],

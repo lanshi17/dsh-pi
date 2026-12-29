@@ -44,15 +44,21 @@ export function checkedDataPath(root: string, name: string, anchor = process.env
 }
 
 /** Resolve both named outputs and generated names inside one workspace's data. */
-export function workspaceDataPath(cwd: string, name: string): string {
-  return checkedDataPath(workspaceDataDir(cwd), name)
+export function workspaceDataPath(cwd: string, name: string, dshHome: string | undefined = process.env['DSH_HOME']): string {
+  const base = workspaceDataDir(cwd, dshHome)
+  return checkedDataPath(base, name, dshHome || base)
 }
 
 /** Configurable rule and memory stores; user paths are rooted in the launcher's private HOME. */
-export function storePath(scope: 'project' | 'user', cwd: string, path: string): string {
-  if (!process.env['DSH_HOME'] && isAbsolute(path)) return checkedDataPath(dirname(path), path)
-  if (scope === 'project') return workspaceDataPath(cwd, path)
-  const home = homeDirectory()
+export function storePath(
+  scope: 'project' | 'user',
+  cwd: string,
+  path: string,
+  dshHome: string | undefined = process.env['DSH_HOME'],
+  home: string = homeDirectory(),
+): string {
+  if (!dshHome && isAbsolute(path)) return checkedDataPath(dirname(path), path)
+  if (scope === 'project') return workspaceDataPath(cwd, path, dshHome)
   return checkedDataPath(home, path, home)
 }
 

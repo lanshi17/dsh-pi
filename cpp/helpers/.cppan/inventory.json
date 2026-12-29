@@ -3,7 +3,7 @@
   "module": "src.terminal.core.helpers",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/helpers.ts",
-  "lines": 417,
+  "lines": 416,
   "functions": [
     {
       "name": "nextInCycle",
@@ -93,6 +93,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -104,7 +111,7 @@
     },
     {
       "name": "shortenCwd",
-      "line": 347,
+      "line": 346,
       "params": [
         {
           "name": "formatted",
@@ -130,7 +137,7 @@
     },
     {
       "name": "transcriptToolCallIdsFrom",
-      "line": 369,
+      "line": 368,
       "params": [
         {
           "name": "events",
@@ -149,7 +156,7 @@
     },
     {
       "name": "transcriptToolCallIds",
-      "line": 381,
+      "line": 380,
       "params": [
         {
           "name": "session",
@@ -168,7 +175,7 @@
     },
     {
       "name": "isCompactCheckpoint",
-      "line": 389,
+      "line": 388,
       "params": [
         {
           "name": "event",
@@ -187,7 +194,7 @@
     },
     {
       "name": "sessionReferenceCard",
-      "line": 396,
+      "line": 395,
       "params": [
         {
           "name": "source",

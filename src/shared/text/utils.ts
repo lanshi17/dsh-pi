@@ -5,8 +5,8 @@ import { isRecord } from '../contracts/guards.js'
 /** Minimal shared core utilities (single source of truth for error formatting and OS process-liveness checks). @module dsh-pi/utils */
 
 /** Current home directory, read from the environment on every call; Bun caches `os.homedir()` at process start, while the launcher swaps HOME to its private data directory before importing compiled modules; reading the environment keeps one process and the test suite on the active home. */
-export function homeDirectory(): string {
-  const home = process.env.HOME?.trim() || process.env.USERPROFILE?.trim()
+export function homeDirectory(env: NodeJS.ProcessEnv = process.env): string {
+  const home = env.HOME?.trim() || env.USERPROFILE?.trim()
   return home !== undefined && home !== '' ? home : homedir()
 }
 
@@ -43,9 +43,9 @@ export function messageContentText(content: unknown, strict = false): string {
 }
 
 /** Expand a leading `~` or `~/` to the current home directory; path is a configured filesystem path; returns an absolute path when the input starts with `~`. */
-export function expandHomePath(path: string): string {
-  if (path === '~') return homeDirectory()
-  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(homeDirectory(), path.slice(2))
+export function expandHomePath(path: string, home: string = homeDirectory()): string {
+  if (path === '~') return home
+  if (path.startsWith('~/') || path.startsWith('~\\')) return resolve(home, path.slice(2))
   return path
 }
 

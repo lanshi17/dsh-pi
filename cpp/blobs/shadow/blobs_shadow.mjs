@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/blobs/build/libc
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/blobs/shadow/blobs_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/blobs/shadow/blobs.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/storage/blobs.ts";
-const FUNCTIONS = ["isBlobRef"];
+const FUNCTIONS = ["isBlobRef", "writeBlobText", "readBlobText", "listBlobs", "blobStats", "removeBlob", "externalizeJsonStrings", "hydrateBlobRefs"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -185,6 +185,90 @@ export function isBlobRef(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("isBlobRef", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function writeBlobText(...args) {
+  let value;
+  try {
+    value = module_exports["writeBlobText"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("writeBlobText", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("writeBlobText", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readBlobText(...args) {
+  let value;
+  try {
+    value = module_exports["readBlobText"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readBlobText", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readBlobText", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function listBlobs(...args) {
+  let value;
+  try {
+    value = module_exports["listBlobs"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listBlobs", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listBlobs", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function blobStats(...args) {
+  let value;
+  try {
+    value = module_exports["blobStats"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("blobStats", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("blobStats", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function removeBlob(...args) {
+  let value;
+  try {
+    value = module_exports["removeBlob"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeBlob", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeBlob", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function externalizeJsonStrings(...args) {
+  let value;
+  try {
+    value = module_exports["externalizeJsonStrings"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("externalizeJsonStrings", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("externalizeJsonStrings", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function hydrateBlobRefs(...args) {
+  let value;
+  try {
+    value = module_exports["hydrateBlobRefs"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hydrateBlobRefs", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hydrateBlobRefs", args, { ok: $cppan_encode(value) });
   return value;
 }
 

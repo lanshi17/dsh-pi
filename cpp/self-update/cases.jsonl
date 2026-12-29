@@ -247,3 +247,12 @@
 {"id":"input:241","fn":"selfUpdateInstallArgs","args":[[],"1.2.3-beta.1+build"],"expect":{"ok":["install","-g","--ignore-scripts","@deepseek-harness-pi/dsh-pi@1.2.3-beta.1+build"]}}
 {"id":"input:242","fn":"selfUpdateInstallArgs","args":[[],"9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"],"expect":{"ok":["install","-g","--ignore-scripts","@deepseek-harness-pi/dsh-pi@9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999"]}}
 {"id":"input:243","fn":"selfUpdateInstallArgs","args":[[],""],"expect":{"ok":["install","-g","--ignore-scripts","@deepseek-harness-pi/dsh-pi@"]}}
+{"id":"port:0","fn":"isSourceCheckout","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/repo-src"],"expect":{"ok":true}}
+{"id":"port:1","fn":"isSourceCheckout","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/repo-empty"],"expect":{"ok":false}}
+{"id":"port:2","fn":"isSourceCheckout","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/nonexistent"],"expect":{"ok":false}}
+{"id":"port:3","fn":"isSourceCheckout","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/repo-src-file"],"expect":{"ok":true}}
+{"id":"port:4","fn":"installedVersion","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/pkg"],"expect":{"ok":"1.2.3"}}
+{"id":"port:5","fn":"installedVersion","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/pkg-bad"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"port:6","fn":"installedVersion","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/pkg-noversion"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"port:7","fn":"installedVersion","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"port:8","fn":"installedVersion","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/self-update/fixtures/pkg/"],"expect":{"ok":"1.2.3"}}

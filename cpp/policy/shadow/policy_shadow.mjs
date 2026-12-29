@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/policy/build/lib
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/policy/shadow/policy_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/policy/shadow/policy.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/orchestration/policy.ts";
-const FUNCTIONS = ["capability", "economicalRoute"];
+const FUNCTIONS = ["capability", "economicalRoute", "ownedPath", "workerDenial"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -197,6 +197,30 @@ export function economicalRoute(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("economicalRoute", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function ownedPath(...args) {
+  let value;
+  try {
+    value = module_exports["ownedPath"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ownedPath", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ownedPath", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function workerDenial(...args) {
+  let value;
+  try {
+    value = module_exports["workerDenial"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("workerDenial", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("workerDenial", args, { ok: $cppan_encode(value) });
   return value;
 }
 

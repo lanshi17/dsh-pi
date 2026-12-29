@@ -1,37 +1,58 @@
-{"fn": "commandRoots", "args": [{"userCommandsDir": "/u/cmd", "projectCommandsDir": "/p/cmd"}, "/w"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "ucmds", "projectCommandsDir": "cmds"}, "/w/proj"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "../x", "projectCommandsDir": "./a/../b//"}, "/w/proj"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "~/uc", "projectCommandsDir": "~/cmds"}, "/w/proj"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "", "projectCommandsDir": ""}, "/w/proj/"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "~", "projectCommandsDir": "~"}, "/w"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "", "projectCommandsDir": "."}, "/w"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "u", "projectCommandsDir": "a//b/../c"}, "/w/./p//"]}
-{"fn": "commandRoots", "args": [null, "/w"]}
-{"fn": "commandRoots", "args": [{"projectCommandsDir": "x"}, "/w"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": 5, "projectCommandsDir": "x"}, "/w"]}
-{"fn": "commandRoots", "args": [{"userCommandsDir": "/u", "projectCommandsDir": null}, "/w"]}
-{"fn": "expandCommandBody", "args": ["Hello $1 and $2", " world  friend ", {}]}
-{"fn": "expandCommandBody", "args": ["{{args}} / {{ arguments }} / $ARGUMENTS", "a b c", {}]}
-{"fn": "expandCommandBody", "args": ["{{ args }} {{arguments}} {{other}}", "x", {}]}
-{"fn": "expandCommandBody", "args": ["no placeholders", "arg1 arg2", {}]}
-{"fn": "expandCommandBody", "args": ["no placeholders", "   ", {}]}
-{"fn": "expandCommandBody", "args": ["  padded body  ", "", {}]}
-{"fn": "expandCommandBody", "args": ["$9", "only-a", {}]}
-{"fn": "expandCommandBody", "args": ["$12", "first second", {}]}
-{"fn": "expandCommandBody", "args": ["$$1", "x", {}]}
-{"fn": "expandCommandBody", "args": ["$ARGUMENTS extra", "hello", {}]}
-{"fn": "expandCommandBody", "args": ["a\n$1\nb", "X", {}]}
-{"fn": "expandCommandBody", "args": ["$1", "", {}]}
-{"fn": "expandCommandBody", "args": ["$1-$ARGUMENTS", "abcdef", {"maxArgChars": 3}]}
-{"fn": "expandCommandBody", "args": ["no ph", "x", {"maxArgChars": 0}]}
-{"fn": "expandCommandBody", "args": ["abcdefgh", "", {"maxBodyChars": 5}]}
-{"fn": "expandCommandBody", "args": ["abcdefgh", "", {"maxBodyChars": 0}]}
-{"fn": "expandCommandBody", "args": ["$ARGUMENTS {{args}}", " hello ", {"maxArgChars": null, "maxBodyChars": null}]}
-{"fn": "expandCommandBody", "args": ["{{  arguments  }} and {{args}}", "y", {}]}
-{"fn": "expandCommandBody", "args": ["$1|$2|$3", "a \t b\nc", {}]}
-{"fn": "expandCommandBody", "args": ["$1/$ARGUMENTS", "x y　z", {}]}
-{"fn": "expandCommandBody", "args": ["$0 hi", "x", {}]}
-{"fn": "expandCommandBody", "args": ["$ARGUMENTS", "", {}]}
-{"fn": "expandCommandBody", "args": ["x $1 y $2 z $3", "one two", {}]}
-{"fn": "expandCommandBody", "args": ["{{args}}", "a $& b", {}]}
-{"fn": "expandCommandBody", "args": ["body", "raw", null]}
+{"fn":"commandRoots","args":[null,"","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"expandCommandBody","args":["","",null]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"/u/cmd","projectCommandsDir":"/p/cmd"},"/w","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"ucmds","projectCommandsDir":"cmds"},"/w/proj","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"../x","projectCommandsDir":"./a/../b//"},"/w/proj","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"~/uc","projectCommandsDir":"~/cmds"},"/w/proj","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"","projectCommandsDir":""},"/w/proj/","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"~","projectCommandsDir":"~"},"/w","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"","projectCommandsDir":"."},"/w","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"u","projectCommandsDir":"a//b/../c"},"/w/./p//","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[null,"/w","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"projectCommandsDir":"x"},"/w","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":5,"projectCommandsDir":"x"},"/w","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"commandRoots","args":[{"userCommandsDir":"/u","projectCommandsDir":null},"/w","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/home"]}
+{"fn":"expandCommandBody","args":["Hello $1 and $2"," world  friend ",{}]}
+{"fn":"expandCommandBody","args":["{{args}} / {{ arguments }} / $ARGUMENTS","a b c",{}]}
+{"fn":"expandCommandBody","args":["{{ args }} {{arguments}} {{other}}","x",{}]}
+{"fn":"expandCommandBody","args":["no placeholders","arg1 arg2",{}]}
+{"fn":"expandCommandBody","args":["no placeholders","   ",{}]}
+{"fn":"expandCommandBody","args":["  padded body  ","",{}]}
+{"fn":"expandCommandBody","args":["$9","only-a",{}]}
+{"fn":"expandCommandBody","args":["$12","first second",{}]}
+{"fn":"expandCommandBody","args":["$$1","x",{}]}
+{"fn":"expandCommandBody","args":["$ARGUMENTS extra","hello",{}]}
+{"fn":"expandCommandBody","args":["a\n$1\nb","X",{}]}
+{"fn":"expandCommandBody","args":["$1","",{}]}
+{"fn":"expandCommandBody","args":["$1-$ARGUMENTS","abcdef",{"maxArgChars":3}]}
+{"fn":"expandCommandBody","args":["no ph","x",{"maxArgChars":0}]}
+{"fn":"expandCommandBody","args":["abcdefgh","",{"maxBodyChars":5}]}
+{"fn":"expandCommandBody","args":["abcdefgh","",{"maxBodyChars":0}]}
+{"fn":"expandCommandBody","args":["$ARGUMENTS {{args}}"," hello ",{"maxArgChars":null,"maxBodyChars":null}]}
+{"fn":"expandCommandBody","args":["{{  arguments  }} and {{args}}","y",{}]}
+{"fn":"expandCommandBody","args":["$1|$2|$3","a \t b\nc",{}]}
+{"fn":"expandCommandBody","args":["$1/$ARGUMENTS","x y　z",{}]}
+{"fn":"expandCommandBody","args":["$0 hi","x",{}]}
+{"fn":"expandCommandBody","args":["$ARGUMENTS","",{}]}
+{"fn":"expandCommandBody","args":["x $1 y $2 z $3","one two",{}]}
+{"fn":"expandCommandBody","args":["{{args}}","a $& b",{}]}
+{"fn":"expandCommandBody","args":["body","raw",null]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/review.md","project",{},{}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/plain.md","user",{},{}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/bad-name.md","project",{},{}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/empty.md","project",{},{}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/crlf.md","project",{},{}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/nohead.md","user",{},{}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/longname.md","project",{},{"prefix":"x-","maxBytes":9}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/longname.md","project",{},{"prefix":"x-"}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/longname.md","project",{},{"maxBytes":5}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/longname.md","project",{},{"maxBodyChars":3}]}
+{"fn":"readCommandFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/missing.md","project",{},{}]}
+{"fn":"loadPromptCommandsDetailed","args":[{"projectCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/project-cmds","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/user-cmds","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32},{},"/tmp/cpp-cmd-cwd"]}
+{"fn":"loadPromptCommands","args":[{"projectCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/project-cmds","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/user-cmds","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32},{},"/tmp/cpp-cmd-cwd"]}
+{"fn":"loadPromptCommandsDetailed","args":[{"projectCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/project-cmds","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/user-cmds","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":1},{},"/tmp/cpp-cmd-cwd"]}
+{"fn":"loadPromptCommandsDetailed","args":[{"projectCommandsDir":"/tmp/no-such-project-cmds","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/user-cmds","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32},{},"/tmp/cpp-cmd-cwd"]}
+{"fn":"loadPromptCommandsDetailed","args":[{"projectCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/project-cmds","userCommandsDir":"/tmp/no-such-user-cmds","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":2},{},"/tmp/cpp-cmd-cwd"]}
+{"fn":"loadPromptCommandsDetailed","args":[{"projectCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/project-cmds","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/user-cmds","promptCommandPrefix":"x-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32},{},"/tmp/cpp-cmd-cwd"]}
+{"fn":"loadPromptCommands","args":[{"projectCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/project-cmds","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/user-cmds","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":1},{},"/tmp/cpp-cmd-cwd"]}
+{"fn":"loadPromptCommandsDetailed","args":[{"projectCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/project-cmds","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/custom-commands/fixtures/user-cmds","promptCommandPrefix":"dsh-","customCommandMaxBytes":5,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32},{},"/tmp/cpp-cmd-cwd"]}

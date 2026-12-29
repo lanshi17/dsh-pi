@@ -253,15 +253,19 @@ constexpr std::string_view P_LABEL = R"SEC(((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|
   }
   return file;
 }
-[[nodiscard]] cppan::Result<std::string> workspace_data_path(std::string_view cwd, std::string_view name) {
-  const std::string resolved = resolve_args({cwd}), home = env_string("DSH_HOME");
-  const std::string root = home.empty() ? resolve_args({resolved, ".dsh-pi"}) : resolve_args({home, "workspaces", sha256(resolved)});
-  return checked_impl(root, name, home.empty() ? root : home);
+[[nodiscard]] cppan::Result<std::string> workspace_data_path_for(std::string_view cwd, std::string_view name,
+                                                                  const std::string& dsh_home) {
+  const std::string resolved = resolve_args({cwd});
+  const std::string root = dsh_home.empty() ? resolve_args({resolved, ".dsh-pi"})
+                                            : resolve_args({dsh_home, "workspaces", sha256(resolved)});
+  return checked_impl(root, name, dsh_home.empty() ? root : dsh_home);
 }
-[[nodiscard]] cppan::Result<std::string> store_path(const Json& scope, std::string_view cwd, std::string_view path) {
-  if (env_string("DSH_HOME").empty() && path.starts_with('/')) return checked_impl(dirname_node(path), path, dirname_node(path));
-  if (scope.is_string() && scope.as_string() == "project") return workspace_data_path(cwd, path);
-  const std::string home = home_directory(); return checked_impl(home, path, home);
+[[nodiscard]] cppan::Result<std::string> store_path_for(const Json& scope, std::string_view cwd,
+                                                        std::string_view path, const std::string& dsh_home,
+                                                        const std::string& home) {
+  if (dsh_home.empty() && path.starts_with('/')) return checked_impl(dirname_node(path), path, dirname_node(path));
+  if (scope.is_string() && scope.as_string() == "project") return workspace_data_path_for(cwd, path, dsh_home);
+  return checked_impl(home, path, home);
 }
 [[nodiscard]] std::string resolve_home_path(std::string_view home, std::string_view rest) {
   std::vector<std::string_view> parts;
@@ -277,14 +281,14 @@ constexpr std::string_view P_LABEL = R"SEC(((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|
   std::string out; for (const std::string_view seg : parts) { out.push_back('/'); out.append(seg); }
   return out.empty() ? std::string("/") : out;
 }
-[[nodiscard]] cppan::Result<std::string> expand_home_path(const Json* value) {
+[[nodiscard]] cppan::Result<std::string> expand_home_path(const Json* value, std::string_view home) {
   if (value == nullptr) return cppan::unexpected(type_error("Cannot read properties of undefined (reading 'startsWith')"));
   if (value->is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'startsWith')"));
   if (!value->is_string()) return cppan::unexpected(type_error("path.startsWith is not a function"));
   const std::string& path = value->as_string();
-  if (path == "~") return home_directory();
+  if (path == "~") return std::string(home);
   if (path.size() >= 2 && path[0] == '~' && (path[1] == '/' || path[1] == '\\'))
-    return resolve_home_path(home_directory(), std::string_view(path).substr(2));
+    return resolve_home_path(home, std::string_view(path).substr(2));
   return path;
 }
 [[nodiscard]] bool all_digits(std::string_view text) {
@@ -381,13 +385,17 @@ constexpr std::string_view P_LABEL = R"SEC(((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|
 }  // namespace
 [[nodiscard]] cppan::Result<std::string> sanitizeMemoryText(std::string_view raw) { return sanitize_rule_text(raw); }
 [[nodiscard]] cppan::Result<std::string> normalizeMemoryText(std::string_view raw) { return sanitize_rule_text(redact_secrets(raw)); }
-[[nodiscard]] cppan::Result<std::string> memoryFilePath(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd) {
+[[nodiscard]] cppan::Result<std::string> memoryFilePath(const cppan::Json& scope, const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
   const bool project = scope.is_string() && scope.as_string() == "project";
   const char* key = project ? "projectMemoryPath" : "userMemoryPath";
   if (config.is_null()) return cppan::unexpected(type_error(std::string("Cannot read properties of null (reading '") + key + "')"));
-  const auto expanded = expand_home_path(config.is_object() ? config.find(key) : nullptr);
+  const auto expanded = expand_home_path(config.is_object() ? config.find(key) : nullptr, home);
   if (!expanded.has_value()) return cppan::unexpected(expanded.error());
-  const auto path = store_path(scope, cwd, *expanded); if (!path.has_value()) return cppan::unexpected(path.error());
+  std::string dsh_value;
+  if (dshHome.is_string()) dsh_value = dshHome.as_string();
+  else if (dshHome.is_null()) dsh_value = "";
+  else dsh_value = env_string("DSH_HOME");
+  const auto path = store_path_for(scope, cwd, *expanded, dsh_value, std::string(home)); if (!path.has_value()) return cppan::unexpected(path.error());
   return *path;
 }
 [[nodiscard]] cppan::Result<cppan::Json> readMemoryFile(std::string_view file, const cppan::Json& scope) {
@@ -415,11 +423,11 @@ constexpr std::string_view P_LABEL = R"SEC(((?:\b(?:[\w-]+[_-])?(?:api[ _-]?key|
   }
   return Json::array(std::move(entries));
 }
-[[nodiscard]] cppan::Result<cppan::Json> loadMemory(const cppan::Json& config, std::string_view cwd) {
-  const auto project_path = memoryFilePath(Json::string("project"), config, cwd); if (!project_path.has_value()) return cppan::unexpected(project_path.error());
+[[nodiscard]] cppan::Result<cppan::Json> loadMemory(const cppan::Json& config, std::string_view cwd, const cppan::Json& dshHome, std::string_view home) {
+  const auto project_path = memoryFilePath(Json::string("project"), config, cwd, dshHome, home); if (!project_path.has_value()) return cppan::unexpected(project_path.error());
   const auto project = readMemoryFile(*project_path, Json::string("project"));
   if (!project.has_value()) return cppan::unexpected(project.error());
-  const auto user_path = memoryFilePath(Json::string("user"), config, cwd);
+  const auto user_path = memoryFilePath(Json::string("user"), config, cwd, dshHome, home);
   if (!user_path.has_value()) return cppan::unexpected(user_path.error());
   const auto user = readMemoryFile(*user_path, Json::string("user"));
   if (!user.has_value()) return cppan::unexpected(user.error());

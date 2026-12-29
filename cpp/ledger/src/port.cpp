@@ -9,6 +9,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/ledger_support.hpp"
 module ledger;
 namespace ledger {
 namespace {
@@ -108,7 +109,9 @@ using cppan::Json;
   if (value.is_null()) throw type_error("Cannot read properties of null (reading 'id')");
   return field(value, "id");
 }
+
 }  // namespace
+
 [[nodiscard]] cppan::Result<cppan::Json> replaceCandidate(const cppan::Json& ledger, const cppan::Json& candidate) {
   try {
     if (ledger.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'candidates')"));
@@ -179,4 +182,103 @@ using cppan::Json;
   out.emplace_back("sequence", std::move(value));
   return js_numbers(Json::object(std::move(out)));
 }
+
+namespace {
+using cppan::Json;
+[[nodiscard]] std::optional<std::string> ledger_dsh_home(const Json& value) {
+  if (value.is_string()) return value.as_string();
+  if (value.is_null()) return std::string("");
+  if (value.is_object() && value.find("$opaque") != nullptr) return std::nullopt;
+  return std::nullopt;
+}
+[[nodiscard]] std::string ledger_data_path(std::string_view cwd, std::string_view name, const Json& dshHome) {
+  const auto value = ledger_dsh_home(dshHome);
+  std::optional<std::string_view> opt;
+  if (value.has_value()) opt = std::string_view(*value);
+  return workspace_data_path_for(cwd, name, opt);
+}
+}  // namespace
+
+[[nodiscard]] cppan::Result<std::string> ledgerPath(std::string_view cwd, const cppan::Json& dshHome) {
+  try {
+    return ledger_data_path(cwd, "evolution/state.json", dshHome);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<std::string> validationRoot(std::string_view cwd, const cppan::Json& dshHome) {
+  try {
+    return ledger_data_path(cwd, "evolution/tmp", dshHome);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> loadLedger(std::string_view cwd, const cppan::Json& dshHome) {
+  std::string path;
+  try {
+    path = ledger_data_path(cwd, "evolution/state.json", dshHome);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+  bool missing = false, failed = false;
+  std::string reason;
+  const std::string raw = read_text_file(path, missing, failed, reason);
+  if (missing) {
+    Json::Object empty;
+    empty.emplace_back("version", Json::real(1.0));
+    empty.emplace_back("sequence", Json::real(0.0));
+    empty.emplace_back("candidates", Json::array());
+    return Json::object(std::move(empty));
+  }
+  if (failed) return cppan::unexpected(cppan::PortError{"Error", "could not read evolution ledger " + path + ": " + reason});
+  Json parsed;
+  try {
+    parsed = cppan::parse(raw);
+  } catch (const cppan::JsonError&) {
+    return cppan::unexpected(cppan::PortError{"Error", "evolution ledger " + path + " is not valid JSON"});
+  }
+  if (!parsed.is_object()) {
+    return cppan::unexpected(cppan::PortError{"Error", "evolution ledger " + path + " must be a JSON object"});
+  }
+  const Json* version = parsed.find("version");
+  const Json* sequence = parsed.find("sequence");
+  const Json* candidates = parsed.find("candidates");
+  bool valid = version != nullptr && version->is_number() && version->as_number() == 1.0;
+  if (sequence == nullptr || !sequence->is_number()) valid = false;
+  else {
+    const double value = sequence->as_number();
+    if (!(value == std::floor(value)) || std::fabs(value) > 9007199254740991.0) valid = false;
+  }
+  if (candidates == nullptr || !candidates->is_array()) valid = false;
+  if (!valid) {
+    return cppan::unexpected(cppan::PortError{"Error", "evolution ledger " + path + " has an unsupported shape"});
+  }
+  Json::Object out;
+  out.emplace_back("version", Json::real(1.0));
+  out.emplace_back("sequence", json_numbers(*sequence));
+  out.emplace_back("candidates", json_numbers(*candidates));
+  return Json::object(std::move(out));
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> saveLedger(std::string_view cwd, const cppan::Json& ledger, const cppan::Json& dshHome) {
+  std::string path;
+  try {
+    path = ledger_data_path(cwd, "evolution/state.json", dshHome);
+    const std::string content = dump(ledger, true) + "\n";
+    write_atomic(path, content);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+  return opaque_undefined();
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> ensureDir(std::string_view path) {
+  std::error_code ec;
+  std::filesystem::create_directories(path, ec);
+  if (ec) return cppan::unexpected(cppan::PortError{"Error", ec.message()});
+  return opaque_undefined();
+}
+
 }  // namespace ledger

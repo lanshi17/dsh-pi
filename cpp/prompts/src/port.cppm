@@ -20,7 +20,7 @@ using cppan::PortError;
 
 // promptOverlayDirs — Resolve the workspace and user prompt override directories; config is resolved plugin config; cwd is session workspace for the relative project directory; returns absolute overlay directories in precedence order.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> promptOverlayDirs(const cppan::Json& config, std::string_view cwd);
+[[nodiscard]] cppan::Result<cppan::Json> promptOverlayDirs(const cppan::Json& config, std::string_view cwd, std::string_view home);
 
 // setPromptOverlayDirs — Update the overlay directories consulted by {@link loadPrompt}; dirs is overlay directories; an undefined lane is skipped.
 // no return annotation: this returns cppan::Json; give it a real type in the port

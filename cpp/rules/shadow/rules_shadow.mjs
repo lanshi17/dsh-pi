@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/rules/build/libc
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/rules/shadow/rules_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/rules/shadow/rules.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/rules.ts";
-const FUNCTIONS = ["parseRuleLines", "parseRuleEntries", "ruleBudget", "formatRuleList"];
+const FUNCTIONS = ["ruleFilePath", "readRuleFile", "ruleFileUnreadable", "parseRuleLines", "parseRuleEntries", "loadRules", "addRule", "clearRules", "removeRule", "editRule", "ruleBudget", "formatRuleList", "formatRulesSection"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -176,6 +176,42 @@ function $cppan_observe(fn, args, expected) {
   }
 }
 
+export function ruleFilePath(...args) {
+  let value;
+  try {
+    value = module_exports["ruleFilePath"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ruleFilePath", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ruleFilePath", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readRuleFile(...args) {
+  let value;
+  try {
+    value = module_exports["readRuleFile"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readRuleFile", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readRuleFile", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function ruleFileUnreadable(...args) {
+  let value;
+  try {
+    value = module_exports["ruleFileUnreadable"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ruleFileUnreadable", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("ruleFileUnreadable", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function parseRuleLines(...args) {
   let value;
   try {
@@ -200,6 +236,66 @@ export function parseRuleEntries(...args) {
   return value;
 }
 
+export function loadRules(...args) {
+  let value;
+  try {
+    value = module_exports["loadRules"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadRules", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadRules", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function addRule(...args) {
+  let value;
+  try {
+    value = module_exports["addRule"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("addRule", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("addRule", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function clearRules(...args) {
+  let value;
+  try {
+    value = module_exports["clearRules"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("clearRules", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("clearRules", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function removeRule(...args) {
+  let value;
+  try {
+    value = module_exports["removeRule"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeRule", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("removeRule", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function editRule(...args) {
+  let value;
+  try {
+    value = module_exports["editRule"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("editRule", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("editRule", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function ruleBudget(...args) {
   let value;
   try {
@@ -221,6 +317,18 @@ export function formatRuleList(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("formatRuleList", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function formatRulesSection(...args) {
+  let value;
+  try {
+    value = module_exports["formatRulesSection"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("formatRulesSection", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("formatRulesSection", args, { ok: $cppan_encode(value) });
   return value;
 }
 

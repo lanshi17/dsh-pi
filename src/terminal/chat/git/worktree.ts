@@ -153,6 +153,6 @@ export async function removeWorktree(runner: GitRunner, cwd: string, path: strin
 }
 
 /** The default home used by {@link worktreePathFor}. */
-export function worktreesHome(): string {
-  return homeDirectory()
+export function worktreesHome(home: string = homeDirectory()): string {
+  return home
 }

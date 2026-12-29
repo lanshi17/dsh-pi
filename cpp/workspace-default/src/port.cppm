@@ -19,7 +19,7 @@ export namespace workspace_default {
 using cppan::PortError;
 
 // userHomeDirectory — Host home directory; the launcher records it before isolating HOME.
-[[nodiscard]] cppan::Result<std::string> userHomeDirectory();
+[[nodiscard]] cppan::Result<std::string> userHomeDirectory(const cppan::Json& env);
 
 // usesTmpWorkspace — Whether `cwd` is the user's home directory, `/root`, or the filesystem root.
 [[nodiscard]] cppan::Result<bool> usesTmpWorkspace(std::string_view cwd, std::string_view home);

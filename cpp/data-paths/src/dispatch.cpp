@@ -45,18 +45,21 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("workspaceDataPath", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 2) bad_arity("workspaceDataPath", args.size(), 2, 2);
+    if (args.size() != 3) bad_arity("workspaceDataPath", args.size(), 3, 3);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "workspaceDataPath", 0);
     const auto arg1 = cppan::decode<std::string_view>(args.at(1), "workspaceDataPath", 1);
-    return cppan::encode_result(data_paths::workspaceDataPath(arg0, arg1));
+    const auto arg2 = cppan::decode<cppan::Json>(args.at(2), "workspaceDataPath", 2);
+    return cppan::encode_result(data_paths::workspaceDataPath(arg0, arg1, arg2));
   });
 
   registry.add("storePath", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 3) bad_arity("storePath", args.size(), 3, 3);
+    if (args.size() != 5) bad_arity("storePath", args.size(), 5, 5);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "storePath", 0);
     const auto arg1 = cppan::decode<std::string_view>(args.at(1), "storePath", 1);
     const auto arg2 = cppan::decode<std::string_view>(args.at(2), "storePath", 2);
-    return cppan::encode_result(data_paths::storePath(arg0, arg1, arg2));
+    const auto arg3 = cppan::decode<cppan::Json>(args.at(3), "storePath", 3);
+    const auto arg4 = cppan::decode<std::string_view>(args.at(4), "storePath", 4);
+    return cppan::encode_result(data_paths::storePath(arg0, arg1, arg2, arg3, arg4));
   });
 
   registry.add("writeAtomic", [](const std::vector<cppan::Json>& args) -> cppan::Json {

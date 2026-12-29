@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/devlex/build/lib
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/devlex/shadow/devlex_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/devlex/shadow/devlex.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/devlex/devlex.ts";
-const FUNCTIONS = ["devlexConfigPath", "parseDevlexConfig"];
+const FUNCTIONS = ["devlexConfigPath", "parseDevlexConfig", "readDevlexConfig"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -197,6 +197,18 @@ export function parseDevlexConfig(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("parseDevlexConfig", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readDevlexConfig(...args) {
+  let value;
+  try {
+    value = module_exports["readDevlexConfig"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readDevlexConfig", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readDevlexConfig", args, { ok: $cppan_encode(value) });
   return value;
 }
 

@@ -123,11 +123,7 @@ export function parseLspConfig(text: string): { readonly config: LspConfig; read
   return { config: { servers }, errors }
 }
 
-/**
- * Read the user configuration and merge it over the built-in defaults.
- * @param home - home directory (tests override it).
- * @returns the effective servers.
- */
+/** Read the user configuration and merge it over the built-in defaults. */
 export function readLspConfig(home: string = homeDirectory()): LspConfig {
   const path = lspConfigPath(home)
   const servers: Record<string, LspServerConfig> = { ...DEFAULT_LSP_SERVERS }

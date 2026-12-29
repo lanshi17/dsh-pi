@@ -23,12 +23,18 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSupervisorArgs(std::string_view raw);
 
+// planPrompt — The user message of the planning call.
+[[nodiscard]] cppan::Result<std::string> planPrompt(std::string_view task, double workers);
+
 // parseSupervisorPlan — Turn the planner's answer into worker briefs; only a `tasks` array with at least one usable entry is accepted and anything else throws; names are sanitized to the subagent grammar and made unique; text is raw planner output, possibly fenced or padded with prose; workers is maximum number of briefs to keep; returns usable worker briefs in the planner's order; throws when the answer holds no usable task.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSupervisorPlan(std::string_view text, double workers);
 
 // sanitizeWorkerName — Coerce one label into the subagent name grammar; value is planner-provided name or title; returns a valid, non-reserved sibling name.
 [[nodiscard]] cppan::Result<std::string> sanitizeWorkerName(std::string_view value);
+
+// workerBrief — The user message one worker receives.
+[[nodiscard]] cppan::Result<std::string> workerBrief(std::string_view task, const cppan::Json& worker);
 
 // resultText — Block text of one subagent result, joined.
 [[nodiscard]] cppan::Result<std::string> resultText(const cppan::Json& content);

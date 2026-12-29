@@ -24,10 +24,11 @@ template <typename... Args>
 
 void cppan_register(cppan::Registry& registry) {
   registry.add("promptOverlayDirs", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 2) bad_arity("promptOverlayDirs", args.size(), 2, 2);
+    if (args.size() != 3) bad_arity("promptOverlayDirs", args.size(), 3, 3);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "promptOverlayDirs", 0);
     const auto arg1 = cppan::decode<std::string_view>(args.at(1), "promptOverlayDirs", 1);
-    return cppan::encode_result(prompts::promptOverlayDirs(arg0, arg1));
+    const auto arg2 = cppan::decode<std::string_view>(args.at(2), "promptOverlayDirs", 2);
+    return cppan::encode_result(prompts::promptOverlayDirs(arg0, arg1, arg2));
   });
 
   registry.add("setPromptOverlayDirs", [](const std::vector<cppan::Json>& args) -> cppan::Json {

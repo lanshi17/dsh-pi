@@ -1,6 +1,6 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T21:43:44Z",
+  "created_at": "2026-12-29T02:38:03Z",
   "unit": {
     "name": "timing",
     "module": "src.terminal.core.timing",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/terminal/core/timing.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -286,6 +286,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "now",
+          "annotation": "float",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -296,7 +303,63 @@
       "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "emptyTimingTotals",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "timingState",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "sameStep",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "closeTimingBucket",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "enterTimingBucket",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "advanceChunkTiming",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "advanceCommittedStream",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "advanceStepTiming",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "timingTotalsAt",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "stepKey",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "StepTimingTracker",
+      "reason": "a class: its methods are not module exports"
+    }
+  ],
+  "imports": [
+    "@deepseek-ai/dsh-llm",
+    "@deepseek-ai/dsh-llm",
+    "@deepseek-ai/dsh-session",
+    "./theme.ts",
+    "./i18n.ts"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

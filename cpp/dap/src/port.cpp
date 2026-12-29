@@ -1,6 +1,9 @@
 // Port of src.tools.dap.dap (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -238,7 +241,7 @@ using cppan::Json;
   out.emplace_back("errors", Json::array(std::move(errors)));
   return Json::object(std::move(out));
 }
-[[nodiscard]] cppan::Result<cppan::Json> resolveAdapter(const cppan::Json& config, const cppan::Json& requested) {
+[[nodiscard]] cppan::Result<cppan::Json> resolveAdapter(const cppan::Json& config, const cppan::Json& requested, std::string_view home) {
   std::string name;
   bool has_name = false;
   if (requested.is_string()) {
@@ -272,7 +275,7 @@ using cppan::Json;
       }
     }
   }
-  const std::string path = config_path(home_directory());
+  const std::string path = config_path(std::string(home));
   if (!has_name || name.empty()) {
     return cppan::unexpected(dap_error("No debug adapter is configured. Add one to " + path + "."));
   }
@@ -374,4 +377,25 @@ using cppan::Json;
   if (thread != nullptr && thread->is_number()) out += " · thread " + js_number(thread->as_number());
   return out;
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> readDapConfig(std::string_view home) {
+  const std::string path = dapConfigPath(home).value();
+  std::error_code ec;
+  const auto empty = [] {
+    Json::Object out;
+    out.emplace_back("adapters", Json::object());
+    return Json::object(std::move(out));
+  };
+  if (!std::filesystem::exists(path, ec)) return empty();
+  std::ifstream input(path, std::ios::binary);
+  if (!input) return empty();
+  std::ostringstream buffer;
+  buffer << input.rdbuf();
+  const auto parsed = parseDapConfig(buffer.str());
+  if (!parsed.has_value()) return empty();
+  const Json* config = parsed->is_object() ? parsed->find("config") : nullptr;
+  if (config == nullptr || !config->is_object()) return empty();
+  return *config;
+}
+
 }  // namespace dap

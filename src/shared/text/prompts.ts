@@ -36,11 +36,11 @@ export interface PromptAsset {
 let activeOverlays: PromptOverlayDirs = {}
 
 /** Resolve the workspace and user prompt override directories; config is resolved plugin config; cwd is session workspace for the relative project directory; returns absolute overlay directories in precedence order. */
-export function promptOverlayDirs(config: ResolvedConfig, cwd: string = process.cwd()): Required<PromptOverlayDirs> {
-  const user = expandHomePath(config.userPromptsDir)
+export function promptOverlayDirs(config: ResolvedConfig, cwd: string = process.cwd(), home: string = homeDirectory()): Required<PromptOverlayDirs> {
+  const user = expandHomePath(config.userPromptsDir, home)
   return {
-    project: resolve(cwd, expandHomePath(config.projectPromptsDir)),
-    user: isAbsolute(user) ? user : resolve(homeDirectory(), user),
+    project: resolve(cwd, expandHomePath(config.projectPromptsDir, home)),
+    user: isAbsolute(user) ? user : resolve(home, user),
   }
 }
 

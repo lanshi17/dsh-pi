@@ -46,3 +46,11 @@
 {"id":"input:43","fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://ok\", \"extra\": 1}"],"expect":{"ok":{"config":{"endpoint":"https://ok"},"errors":[]}}}
 {"id":"input:44","fn":"parseBrowserConfig","args":["{\"extra\": 1}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
 {"id":"input:45","fn":"parseBrowserConfig","args":["{\"endpoint\": null, \"extra\": 2}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"port:0","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-valid",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9333"}}}
+{"id":"port:1","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-invalid",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}
+{"id":"port:2","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-badjson",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}
+{"id":"port:3","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-missing",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}
+{"id":"port:4","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-valid",{"DSH_BROWSER_ENDPOINT":"https://env.example:9333"}],"expect":{"ok":{"endpoint":"https://env.example:9333"}}}
+{"id":"port:5","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-valid",{"DSH_BROWSER_ENDPOINT":"ws://bad"}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9333"}}}
+{"id":"port:6","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-missing",{"DSH_BROWSER_ENDPOINT":"http://env.example"}],"expect":{"ok":{"endpoint":"http://env.example"}}}
+{"id":"port:7","fn":"readBrowserConfig","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/browser/fixtures/home-missing",{"DSH_BROWSER_ENDPOINT":5.0}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}

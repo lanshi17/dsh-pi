@@ -52,6 +52,6 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<cppan::Json> formatQueuedStatus(double queued);
 
 // formatCompletionTime — Format a completion timestamp for the step footer; same-day completions read as a bare clock, older steps keep full `YYYY-MM-DD HH:MM:SS`; time is epoch milliseconds; returns the formatted local timestamp.
-[[nodiscard]] cppan::Result<std::string> formatCompletionTime(double time);
+[[nodiscard]] cppan::Result<std::string> formatCompletionTime(double time, double now);
 
 }  // namespace timing

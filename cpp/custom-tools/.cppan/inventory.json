@@ -3,11 +3,37 @@
   "module": "src.tools.custom-tools",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/custom-tools.ts",
-  "lines": 389,
+  "lines": 380,
   "functions": [
     {
+      "name": "listToolFiles",
+      "line": 71,
+      "params": [
+        {
+          "name": "dir",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limits",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List loadable tool modules under one directory."
+      ],
+      "risks": []
+    },
+    {
       "name": "parseToolModule",
-      "line": 110,
+      "line": 106,
       "params": [
         {
           "name": "value",
@@ -25,8 +51,72 @@
       "risks": []
     },
     {
+      "name": "readToolsTrust",
+      "line": 160,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Read the tools trust record."
+      ],
+      "risks": []
+    },
+    {
+      "name": "trustCustomTools",
+      "line": 165,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Record the current hash of every tool file under both roots."
+      ],
+      "risks": []
+    },
+    {
+      "name": "untrustCustomTools",
+      "line": 189,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clear every recorded tool trust hash."
+      ],
+      "risks": []
+    },
+    {
       "name": "customToolsEnabled",
-      "line": 220,
+      "line": 216,
       "params": [],
       "returns": "bool",
       "raises": false,
@@ -36,8 +126,41 @@
       "risks": []
     },
     {
+      "name": "customToolsStatus",
+      "line": 221,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "enabledOverride",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The `/tools` status for one workspace."
+      ],
+      "risks": []
+    },
+    {
       "name": "customToolsStatusText",
-      "line": 250,
+      "line": 246,
       "params": [
         {
           "name": "status",

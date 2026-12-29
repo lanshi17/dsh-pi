@@ -89,6 +89,44 @@
       "risks": []
     },
     {
+      "name": "isSourceCheckout",
+      "line": 148,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether `root` is a source checkout that updates through git instead of npm."
+      ],
+      "risks": []
+    },
+    {
+      "name": "installedVersion",
+      "line": 260,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The installed package.json version under `root`, or undefined when unreadable."
+      ],
+      "risks": []
+    },
+    {
       "name": "selfUpdateInstallArgs",
       "line": 270,
       "params": [

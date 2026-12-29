@@ -3,7 +3,7 @@
   "module": "src.storage.memory.memory-store",
   "lang": "ts",
   "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/storage/memory/memory-store.ts",
-  "lines": 142,
+  "lines": 153,
   "functions": [
     {
       "name": "sanitizeMemoryText",
@@ -67,6 +67,20 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -78,7 +92,7 @@
     },
     {
       "name": "readMemoryFile",
-      "line": 67,
+      "line": 73,
       "params": [
         {
           "name": "file",
@@ -104,7 +118,7 @@
     },
     {
       "name": "loadMemory",
-      "line": 98,
+      "line": 104,
       "params": [
         {
           "name": "config",
@@ -115,6 +129,20 @@
         },
         {
           "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
           "annotation": "str",
           "default": null,
           "has_default": true,
@@ -130,7 +158,7 @@
     },
     {
       "name": "formatMemorySection",
-      "line": 109,
+      "line": 120,
       "params": [
         {
           "name": "set",

@@ -150,7 +150,15 @@
     {
       "name": "worktreesHome",
       "line": 156,
-      "params": [],
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
       "returns": "str",
       "raises": false,
       "doc": [

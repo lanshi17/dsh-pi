@@ -35,6 +35,12 @@ void cppan_register(cppan::Registry& registry) {
     return cppan::encode_result(lsp::parseLspConfig(arg0));
   });
 
+  registry.add("readLspConfig", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (args.size() != 1) bad_arity("readLspConfig", args.size(), 1, 1);
+    const auto arg0 = cppan::decode<std::string_view>(args.at(0), "readLspConfig", 0);
+    return cppan::encode_result(lsp::readLspConfig(arg0));
+  });
+
   registry.add("languageIdFor", [](const std::vector<cppan::Json>& args) -> cppan::Json {
     if (args.size() != 1) bad_arity("languageIdFor", args.size(), 1, 1);
     const auto arg0 = cppan::decode<std::string_view>(args.at(0), "languageIdFor", 0);

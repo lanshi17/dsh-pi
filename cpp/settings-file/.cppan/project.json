@@ -1,6 +1,6 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T21:48:31Z",
+  "created_at": "2026-12-28T09:15:53Z",
   "unit": {
     "name": "settings-file",
     "module": "src.terminal.core.settings-file",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/terminal/core/settings-file.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -82,6 +82,32 @@
       "raises": false,
       "doc": [
         "Layer the user's settings over the profile row; config is profile configuration; settings is user settings; returns a new config, the input is not mutated."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeTuiSettings",
+      "line": 109,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "patch",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Persist one patch, merged with whatever is already on disk; file is settings path; patch is keys to replace; throws when the directory or file cannot be written."
       ],
       "risks": []
     },
@@ -176,7 +202,28 @@
       "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "readFileRaw",
+      "reason": "not exported from the module"
+    }
+  ],
+  "imports": [
+    "node:fs",
+    "node:path",
+    "#omp-tui",
+    "../../shared/contracts/guards.js",
+    "../../shared/config/data-paths.js",
+    "../../shared/text/utils.js",
+    "./config.ts",
+    "./theme.ts",
+    "./i18n.ts",
+    "../../shared/contracts/contracts.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

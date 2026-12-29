@@ -20,7 +20,7 @@ export namespace utils {
 using cppan::PortError;
 
 // homeDirectory — Current home directory, read from the environment on every call; Bun caches `os.homedir()` at process start, while the launcher swaps HOME to its private data directory before importing compiled modules; reading the environment keeps one process and the test suite on the active home.
-[[nodiscard]] cppan::Result<std::string> homeDirectory();
+[[nodiscard]] cppan::Result<std::string> homeDirectory(const cppan::Json& env);
 
 // messageOf — Render any thrown value into a readable message string.
 [[nodiscard]] cppan::Result<std::string> messageOf(const cppan::Json& error);
@@ -35,7 +35,7 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<std::string> messageContentText(const cppan::Json& content, const cppan::Json& strict);
 
 // expandHomePath — Expand a leading `~` or `~/` to the current home directory; path is a configured filesystem path; returns an absolute path when the input starts with `~`.
-[[nodiscard]] cppan::Result<std::string> expandHomePath(std::string_view path);
+[[nodiscard]] cppan::Result<std::string> expandHomePath(std::string_view path, std::string_view home);
 
 // truncateText — Truncate one string at `max` characters, marking a cut with an ellipsis; value is source text; max is longest retained prefix, in characters; returns the original text or a bounded prefix ending in `…`.
 [[nodiscard]] cppan::Result<std::string> truncateText(std::string_view value, double max);

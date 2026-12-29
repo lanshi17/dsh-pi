@@ -15,6 +15,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/utils_support.hpp"
 module utils;
 namespace utils {
 namespace {
@@ -206,13 +207,9 @@ using cppan::Json;
   return true;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<std::string> homeDirectory() { return home_directory(); }
-[[nodiscard]] cppan::Result<std::string> messageOf(const cppan::Json& error) {
-  return js_value_text(&error);
-}
-[[nodiscard]] cppan::Result<std::string> onOff(bool value) {
-  return std::string(value ? "on" : "off");
-}
+[[nodiscard]] cppan::Result<std::string> homeDirectory(const cppan::Json& env) { return utils_home_directory(env); }
+[[nodiscard]] cppan::Result<std::string> messageOf(const cppan::Json& error) { return js_value_text(&error); }
+[[nodiscard]] cppan::Result<std::string> onOff(bool value) { return std::string(value ? "on" : "off"); }
 [[nodiscard]] cppan::Result<std::string> formatCount(double value, std::string_view singular,
                                                      const cppan::Json& plural) {
   const std::string noun = value == 1.0 ? std::string(singular) : js_value_text(&plural);
@@ -245,10 +242,10 @@ using cppan::Json;
   }
   return out;
 }
-[[nodiscard]] cppan::Result<std::string> expandHomePath(std::string_view path) {
-  if (path == "~") return home_directory();
+[[nodiscard]] cppan::Result<std::string> expandHomePath(std::string_view path, std::string_view home) {
+  if (path == "~") return std::string(home);
   if (path.size() >= 2 && path[0] == '~' && (path[1] == '/' || path[1] == '\\')) {
-    return resolve_home_path(home_directory(), path.substr(2));
+    return resolve_home_path(home, path.substr(2));
   }
   return std::string(path);
 }

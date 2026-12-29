@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/hooks/build/libc
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/hooks/shadow/hooks_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/hooks/shadow/hooks.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/hooks.ts";
-const FUNCTIONS = ["hooksFilePath", "userHooksFilePath", "trustFilePath", "parseHooksJson", "isFileTrusted", "hooksStatusText", "setHooksEnabled", "isHooksEnabled"];
+const FUNCTIONS = ["hooksFilePath", "userHooksFilePath", "trustFilePath", "parseHooksJson", "loadHooksFile", "readTrust", "isFileTrusted", "trustHooks", "untrustHooks", "hooksStatus", "hooksStatusText", "setHooksEnabled", "isHooksEnabled"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -224,6 +224,30 @@ export function parseHooksJson(...args) {
   return value;
 }
 
+export function loadHooksFile(...args) {
+  let value;
+  try {
+    value = module_exports["loadHooksFile"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadHooksFile", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("loadHooksFile", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readTrust(...args) {
+  let value;
+  try {
+    value = module_exports["readTrust"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readTrust", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readTrust", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function isFileTrusted(...args) {
   let value;
   try {
@@ -233,6 +257,42 @@ export function isFileTrusted(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("isFileTrusted", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function trustHooks(...args) {
+  let value;
+  try {
+    value = module_exports["trustHooks"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("trustHooks", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("trustHooks", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function untrustHooks(...args) {
+  let value;
+  try {
+    value = module_exports["untrustHooks"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("untrustHooks", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("untrustHooks", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function hooksStatus(...args) {
+  let value;
+  try {
+    value = module_exports["hooksStatus"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hooksStatus", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("hooksStatus", args, { ok: $cppan_encode(value) });
   return value;
 }
 

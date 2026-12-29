@@ -691,14 +691,7 @@ for (const [key, spec] of Object.entries(CONFIG_SPEC)) {
  */
 export const Config: z<Config> = z.object(schemaDict) as unknown as z<Config>
 
-/**
- * Resolve a row config into a live view.
- *
- * Volatile fields are read through getters so in-place DSH settings updates
- * take effect live; non-volatile fields are validated once at resolution time.
- * @param input - raw row config; absent or invalid keys fall back to schema defaults.
- * @returns a frozen view with every config field validated.
- */
+/** Resolve a row config into a live view. Volatile fields are read through getters so in-place DSH settings updates take effect live; non-volatile fields are validated once at resolution time. */
 export function resolveConfig(input: Config = {}): ResolvedConfig {
   const raw = input as Record<string, unknown>
   const target: Record<string, unknown> = {}

@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-command
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/shadow/workflow_commands_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/workflow-commands/shadow/workflow_commands.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/commands/workflow-commands.ts";
-const FUNCTIONS = ["isWorkflowCommand", "workflowPreflight"];
+const FUNCTIONS = ["isWorkflowCommand", "workflowPrompt", "workflowPreflight"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -185,6 +185,18 @@ export function isWorkflowCommand(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("isWorkflowCommand", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function workflowPrompt(...args) {
+  let value;
+  try {
+    value = module_exports["workflowPrompt"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("workflowPrompt", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("workflowPrompt", args, { ok: $cppan_encode(value) });
   return value;
 }
 

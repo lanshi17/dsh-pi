@@ -7,6 +7,9 @@ module;
 #include <cstdint>
 #include <cstdlib>
 #include <limits>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <string>
@@ -15,6 +18,7 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/hooks_support.hpp"
 module hooks;
 namespace hooks {
 namespace {
@@ -212,6 +216,95 @@ bool hooks_enabled = false;
   entry.emplace_back("timeoutMs", Json::real(timeout_ms));
   return Json::object(std::move(entry));
 }
+
+[[nodiscard]] Json trust_object(const Json::Object& entries) { return Json::object(entries); }
+
+[[nodiscard]] Json read_trust_impl(const std::string& file) {
+  Json::Object trust;
+  std::ifstream input(file, std::ios::binary);
+  if (!input) return Json::object(std::move(trust));
+  std::string content((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+  Json parsed;
+  try {
+    parsed = cppan::parse(content);
+  } catch (...) {
+    return Json::object(std::move(trust));
+  }
+  const Json* files = parsed.is_object() ? parsed.find("files") : nullptr;
+  if (files == nullptr || !files->is_object()) return Json::object(std::move(trust));
+  for (const auto& [name, value] : files->as_object()) {
+    if (value.is_string()) trust.emplace_back(name, value);
+  }
+  return Json::object(std::move(trust));
+}
+
+void write_trust_impl(const std::string& file, const Json& files) {
+  Json::Object payload;
+  payload.emplace_back("version", Json::real(1.0));
+  payload.emplace_back("files", files);
+  dshfs::write_atomic(file, cppan::dump(Json::object(std::move(payload)), true) + "\n");
+}
+
+[[nodiscard]] Json hooks_file_state(const std::string& path) {
+  std::error_code ec;
+  if (!std::filesystem::exists(path, ec)) {
+    Json::Object out;
+    out.emplace_back("path", Json::string(path));
+    out.emplace_back("exists", Json::boolean(false));
+    out.emplace_back("hooks", Json::object());
+    out.emplace_back("errors", Json::array());
+    return Json::object(std::move(out));
+  }
+  std::string text;
+  bool readable = false;
+  try {
+    if (std::filesystem::is_regular_file(path, ec)) {
+      std::ifstream input(path, std::ios::binary);
+      if (input) {
+        text.assign((std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+        readable = true;
+      }
+    }
+  } catch (...) {
+    readable = false;
+  }
+  if (!readable) {
+    Json::Object out;
+    out.emplace_back("path", Json::string(path));
+    out.emplace_back("exists", Json::boolean(false));
+    out.emplace_back("hooks", Json::object());
+    out.emplace_back("errors", Json::array());
+    return Json::object(std::move(out));
+  }
+  const auto parsed = parseHooksJson(text);
+  Json::Object out;
+  out.emplace_back("path", Json::string(path));
+  out.emplace_back("exists", Json::boolean(true));
+  out.emplace_back("sha256", Json::string(dshfs::sha256_hex(text)));
+  if (parsed.has_value() && parsed->is_object()) {
+    const Json* hooks = parsed->find("hooks");
+    const Json* errors = parsed->find("errors");
+    out.emplace_back("hooks", hooks != nullptr ? *hooks : Json::object());
+    out.emplace_back("errors", errors != nullptr ? *errors : Json::array());
+  } else {
+    out.emplace_back("hooks", Json::object());
+    out.emplace_back("errors", Json::array());
+  }
+  return Json::object(std::move(out));
+}
+
+[[nodiscard]] bool trusted_state(const Json& state, const Json& trust) {
+  const Json* exists = state.is_object() ? state.find("exists") : nullptr;
+  if (exists == nullptr || !exists->is_bool() || !exists->as_bool()) return false;
+  const Json* sha = state.find("sha256");
+  if (sha == nullptr || !sha->is_string()) return false;
+  const Json* path = state.find("path");
+  if (path == nullptr || !path->is_string() || !trust.is_object()) return false;
+  const Json* recorded = trust.find(path->as_string());
+  return recorded != nullptr && recorded->is_string() && recorded->as_string() == sha->as_string();
+}
+
+
 }  // namespace
 [[nodiscard]] cppan::Result<std::string> hooksFilePath(std::string_view cwd) {
   return join_home_file(cwd, "hooks.json");
@@ -340,4 +433,90 @@ bool hooks_enabled = false;
   return Json::object({{"$opaque", Json::string("undefined")}});
 }
 [[nodiscard]] cppan::Result<bool> isHooksEnabled() { return hooks_enabled; }
+
+[[nodiscard]] cppan::Result<cppan::Json> loadHooksFile(std::string_view path) {
+  return hooks_file_state(std::string(path));
+}
+
+[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readTrust(std::string_view home) {
+  std::map<std::string, std::string> out;
+  const std::string file = trustFilePath(home).value();
+  Json trust = read_trust_impl(file);
+  if (trust.is_object()) {
+    for (const auto& [key, value] : trust.as_object()) {
+      if (value.is_string()) out.emplace(key, value.as_string());
+    }
+  }
+  return out;
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> trustHooks(std::string_view cwd, std::string_view home) {
+  try {
+    const std::string home_text(home);
+    const std::string trust_path = trustFilePath(home_text).value();
+    Json trust = read_trust_impl(trust_path);
+    Json::Object trust_map;
+    if (trust.is_object()) for (const auto& [k, v] : trust.as_object()) trust_map.emplace_back(k, v);
+    std::vector<std::string> trusted;
+    std::vector<std::string> missing;
+    for (const std::string& path : {hooksFilePath(cwd).value(), userHooksFilePath(home_text).value()}) {
+      Json state = hooks_file_state(path);
+      const Json* exists = state.find("exists");
+      const Json* sha = state.find("sha256");
+      if (exists == nullptr || !exists->is_bool() || !exists->as_bool() || sha == nullptr || !sha->is_string()) {
+        missing.push_back(path);
+        continue;
+      }
+      bool replaced = false;
+      for (auto& entry : trust_map) {
+        if (entry.first == path) { entry.second = Json::string(sha->as_string()); replaced = true; break; }
+      }
+      if (!replaced) trust_map.emplace_back(path, Json::string(sha->as_string()));
+      trusted.push_back(path);
+    }
+    write_trust_impl(trust_path, trust_object(trust_map));
+    Json::Array trusted_json;
+    for (const std::string& item : trusted) trusted_json.push_back(Json::string(item));
+    Json::Array missing_json;
+    for (const std::string& item : missing) missing_json.push_back(Json::string(item));
+    Json::Object out;
+    out.emplace_back("trusted", Json::array(std::move(trusted_json)));
+    out.emplace_back("missing", Json::array(std::move(missing_json)));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> untrustHooks(std::string_view home) {
+  const std::string file = trustFilePath(home).value();
+  std::error_code ec;
+  if (!std::filesystem::exists(file, ec)) {
+    return Json::object({{"$opaque", Json::string("undefined")}});
+  }
+  write_trust_impl(file, Json::object());
+  return Json::object({{"$opaque", Json::string("undefined")}});
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> hooksStatus(std::string_view cwd, std::string_view home, const cppan::Json& enabled) {
+  try {
+    const std::string home_text(home);
+    Json trust = read_trust_impl(trustFilePath(home_text).value());
+    Json project = hooks_file_state(hooksFilePath(cwd).value());
+    Json user = hooks_file_state(userHooksFilePath(home_text).value());
+    Json enabled_value = enabled;
+    if (enabled.is_object() && enabled.find("$opaque") != nullptr) enabled_value = Json::boolean(hooks_enabled);
+    else if (enabled.is_null()) enabled_value = Json::boolean(hooks_enabled);
+    Json::Object out;
+    out.emplace_back("enabled", enabled_value);
+    out.emplace_back("project", project);
+    out.emplace_back("user", user);
+    out.emplace_back("projectTrusted", Json::boolean(trusted_state(project, trust)));
+    out.emplace_back("userTrusted", Json::boolean(trusted_state(user, trust)));
+    return Json::object(std::move(out));
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
 }  // namespace hooks

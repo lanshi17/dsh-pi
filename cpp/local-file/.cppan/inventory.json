@@ -15,6 +15,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -41,6 +48,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "anchor",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "Any",
@@ -60,6 +74,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "anchor",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "list[str]",
@@ -78,6 +99,13 @@
           "annotation": "str",
           "default": null,
           "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "anchor",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
           "keyword_only": false
         }
       ],

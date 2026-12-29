@@ -32,6 +32,13 @@ using cppan::PortError;
 // isValidUpdateTag — Whether a typed dist-tag or exact version is safe to pass to the registry lookup.
 [[nodiscard]] cppan::Result<bool> isValidUpdateTag(std::string_view tag);
 
+// isSourceCheckout — Whether `root` is a source checkout that updates through git instead of npm.
+[[nodiscard]] cppan::Result<bool> isSourceCheckout(std::string_view root);
+
+// installedVersion — The installed package.json version under `root`, or undefined when unreadable.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> installedVersion(std::string_view root);
+
 // selfUpdateInstallArgs — Global install arguments for the owning package manager; the target version is exact so a moving dist-tag cannot change mid-install.
 [[nodiscard]] cppan::Result<std::vector<std::string>> selfUpdateInstallArgs(const cppan::Json& manager, std::string_view version);
 

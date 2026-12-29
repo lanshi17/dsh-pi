@@ -90,9 +90,10 @@ void cppan_register(cppan::Registry& registry) {
   });
 
   registry.add("formatCompletionTime", [](const std::vector<cppan::Json>& args) -> cppan::Json {
-    if (args.size() != 1) bad_arity("formatCompletionTime", args.size(), 1, 1);
+    if (args.size() != 2) bad_arity("formatCompletionTime", args.size(), 2, 2);
     const auto arg0 = cppan::decode<double>(args.at(0), "formatCompletionTime", 0);
-    return cppan::encode_result(timing::formatCompletionTime(arg0));
+    const auto arg1 = cppan::decode<double>(args.at(1), "formatCompletionTime", 1);
+    return cppan::encode_result(timing::formatCompletionTime(arg0, arg1));
   });
 
 }

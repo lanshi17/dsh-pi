@@ -1,6 +1,9 @@
 // Port of src.tools.devlex.devlex (ts) as a C++20 module implementation unit; targets C++23.
 module;
 #include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -184,4 +187,46 @@ struct EntryResult {
   EntryResult result = parse_server_entry(parsed, "devlex.json");
   return result_json(std::move(result.server), std::move(result.errors));
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> readDevlexConfig(std::string_view home, const cppan::Json& env) {
+  const std::string path = devlexConfigPath(home).value();
+  std::error_code ec;
+  if (std::filesystem::exists(path, ec)) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) return Json::object({{"errors", Json::array({Json::string("could not read " + path + ": unknown error")})}});
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    const auto parsed = parseDevlexConfig(buffer.str());
+    if (!parsed.has_value() || !parsed->is_object()) return Json::object();
+    const Json* config = parsed->find("config");
+    const Json* errors = parsed->find("errors");
+    if (config == nullptr || !config->is_object()) return Json::object();
+    const bool has_errors = errors != nullptr && errors->is_array() && !errors->as_array().empty();
+    if (!has_errors) return *config;
+    Json::Object out;
+    for (const auto& [k, v] : config->as_object()) out.emplace_back(k, v);
+    out.emplace_back("errors", *errors);
+    return Json::object(std::move(out));
+  }
+  std::optional<std::string> root;
+  if (env.is_object()) {
+    const Json* value = env.find("DEVLEX_ROOT");
+    if (value != nullptr && value->is_string()) root = trim_js(value->as_string());
+  }
+  if (!root.has_value() || root->empty()) return Json::object();
+  const std::string base = *root;
+  std::string joined_base = base;
+  while (joined_base.size() > 1 && joined_base.back() == '/') joined_base.pop_back();
+  if (joined_base.empty()) joined_base = "/";
+  const std::string python = normalize_posix(joined_base + "/.venv/bin/python");
+  Json::Object server;
+  server.emplace_back("command", Json::string(python));
+  server.emplace_back("args", Json::array({Json::string("-m"), Json::string("devlex_ml.mcp_server"), Json::string("--db"), Json::string(normalize_posix(joined_base + "/artifacts/devlex.sqlite"))}));
+  server.emplace_back("env", Json::object({{"PYTHONPATH", Json::string(normalize_posix(joined_base + "/python"))}}));
+  server.emplace_back("cwd", Json::string(base));
+  Json::Object out;
+  out.emplace_back("server", Json::object(std::move(server)));
+  return Json::object(std::move(out));
+}
+
 }  // namespace devlex

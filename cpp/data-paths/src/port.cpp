@@ -201,10 +201,18 @@ using cppan::Json;
   const std::string home = env_string("DSH_HOME");
   return !home.empty() ? home : root;
 }
-[[nodiscard]] cppan::Result<std::string> workspace_data_path(std::string_view cwd, std::string_view name) {
-  const auto root = workspace_data_dir(cwd, env_string("DSH_HOME"));
+[[nodiscard]] std::string dsh_home_arg(const Json& value) {
+  if (value.is_string()) return value.as_string();
+  if (value.is_null()) return "";
+  if (value.is_object() && value.find("$opaque") != nullptr) return env_string("DSH_HOME");
+  return env_string("DSH_HOME");
+}
+[[nodiscard]] cppan::Result<std::string> workspace_data_path_with(std::string_view cwd, std::string_view name,
+                                                                  const std::string& dsh_home) {
+  const auto root = workspace_data_dir(cwd, dsh_home);
   if (!root.has_value()) return cppan::unexpected(root.error());
-  return checked_impl(*root, name, default_anchor(*root));
+  const std::string anchor = dsh_home.empty() ? *root : dsh_home;
+  return checked_impl(*root, name, anchor);
 }
 }  // namespace
 [[nodiscard]] cppan::Result<std::string> workspaceDataDir(std::string_view cwd, const cppan::Json& dshHome) {
@@ -229,18 +237,20 @@ using cppan::Json;
   if (anchor.is_string()) anchor_value = anchor.as_string();
   return checked_impl(root, name, anchor_value);
 }
-[[nodiscard]] cppan::Result<std::string> workspaceDataPath(std::string_view cwd, std::string_view name) {
-  return workspace_data_path(cwd, name);
+[[nodiscard]] cppan::Result<std::string> workspaceDataPath(std::string_view cwd, std::string_view name,
+                                                           const cppan::Json& dshHome) {
+  return workspace_data_path_with(cwd, name, dsh_home_arg(dshHome));
 }
 [[nodiscard]] cppan::Result<std::string> storePath(const cppan::Json& scope, std::string_view cwd,
-                                                   std::string_view path) {
-  if (env_string("DSH_HOME").empty() && path.starts_with('/')) {
+                                                   std::string_view path, const cppan::Json& dshHome,
+                                                   std::string_view home) {
+  const std::string dsh_home = dsh_home_arg(dshHome);
+  if (dsh_home.empty() && path.starts_with('/')) {
     const std::string root = dirname_node(path);
     return checked_impl(root, path, root);
   }
-  if (scope.is_string() && scope.as_string() == "project") return workspace_data_path(cwd, path);
-  const std::string home = home_directory();
-  return checked_impl(home, path, home);
+  if (scope.is_string() && scope.as_string() == "project") return workspace_data_path_with(cwd, path, dsh_home);
+  return checked_impl(std::string(home), path, std::string(home));
 }
 [[nodiscard]] cppan::Result<cppan::Json> writeAtomic(std::string_view file, const cppan::Json& content) {
   if (!content.is_string()) {

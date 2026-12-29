@@ -30,7 +30,7 @@ using cppan::PortError;
 [[nodiscard]] cppan::Result<std::string> actionHints(double width, const cppan::Json& palette, const cppan::Json& actions);
 
 // formatCwd — Format the session working directory as a prompt label: `~` for home, `~/rel` for a home-relative path, the raw path otherwise; cwd is operational working directory from the session header; returns unescaped prompt label.
-[[nodiscard]] cppan::Result<std::string> formatCwd(const cppan::Json& cwd);
+[[nodiscard]] cppan::Result<std::string> formatCwd(const cppan::Json& cwd, std::string_view home);
 
 // shortenCwd — Fit a formatted cwd to a prompt width, preserving trailing path components; formatted is prompt label from {@link formatCwd}; budget is maximum visible columns; returns the full path or its shortened label.
 [[nodiscard]] cppan::Result<std::string> shortenCwd(std::string_view formatted, double budget);

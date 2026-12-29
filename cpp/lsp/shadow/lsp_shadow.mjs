@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/lsp/build/libcpp
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/lsp/shadow/lsp_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/lsp/shadow/lsp.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/lsp/lsp.ts";
-const FUNCTIONS = ["lspConfigPath", "parseLspConfig", "languageIdFor", "formatHover", "formatLocations", "formatDiagnostics"];
+const FUNCTIONS = ["lspConfigPath", "parseLspConfig", "readLspConfig", "languageIdFor", "formatHover", "formatLocations", "formatDiagnostics"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -197,6 +197,18 @@ export function parseLspConfig(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("parseLspConfig", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readLspConfig(...args) {
+  let value;
+  try {
+    value = module_exports["readLspConfig"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readLspConfig", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readLspConfig", args, { ok: $cppan_encode(value) });
   return value;
 }
 

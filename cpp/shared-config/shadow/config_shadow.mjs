@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/shared-config/bu
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/shared-config/shadow/config_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/shared-config/shadow/config.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/config/config.ts";
-const FUNCTIONS = ["swarmConfigIssues", "assertSwarmConfig"];
+const FUNCTIONS = ["swarmConfigIssues", "assertSwarmConfig", "resolveConfig"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -197,6 +197,18 @@ export function assertSwarmConfig(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("assertSwarmConfig", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function resolveConfig(...args) {
+  let value;
+  try {
+    value = module_exports["resolveConfig"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("resolveConfig", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("resolveConfig", args, { ok: $cppan_encode(value) });
   return value;
 }
 

@@ -18,12 +18,31 @@ export namespace custom_tools {
 
 using cppan::PortError;
 
+// listToolFiles — List loadable tool modules under one directory.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> listToolFiles(std::string_view dir, const cppan::Json& limits);
+
 // parseToolModule — Validate one module's default export; value is exported value, one tool definition or an array; returns accepted definitions and per-entry errors.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseToolModule(const cppan::Json& value);
 
+// readToolsTrust — Read the tools trust record.
+[[nodiscard]] cppan::Result<std::map<std::string, std::string>> readToolsTrust(std::string_view home);
+
+// trustCustomTools — Record the current hash of every tool file under both roots.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> trustCustomTools(std::string_view cwd, std::string_view home);
+
+// untrustCustomTools — Clear every recorded tool trust hash.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> untrustCustomTools(std::string_view home);
+
 // customToolsEnabled — Whether custom tools are enabled in this process.
 [[nodiscard]] cppan::Result<bool> customToolsEnabled();
+
+// customToolsStatus — The `/tools` status for one workspace.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> customToolsStatus(std::string_view cwd, std::string_view home, const cppan::Json& enabledOverride);
 
 // customToolsStatusText — Render the `/tools` status text.
 [[nodiscard]] cppan::Result<std::string> customToolsStatusText(const cppan::Json& status);

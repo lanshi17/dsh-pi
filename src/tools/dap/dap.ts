@@ -132,14 +132,14 @@ export function readDapConfig(home: string = homeDirectory()): DapConfig {
 }
 
 /** Resolve the adapter a call should use. */
-export function resolveAdapter(config: DapConfig, requested?: string): { readonly name: string; readonly adapter: DapAdapterConfig } {
+export function resolveAdapter(config: DapConfig, requested?: string, home: string = homeDirectory()): { readonly name: string; readonly adapter: DapAdapterConfig } {
   const name = requested?.trim() || config.default || Object.keys(config.adapters)[0]
   if (name === undefined || name === '') {
-    throw new DapError(`No debug adapter is configured. Add one to ${dapConfigPath()}.`)
+    throw new DapError(`No debug adapter is configured. Add one to ${dapConfigPath(home)}.`)
   }
   const adapter = config.adapters[name]
   if (adapter === undefined) {
-    throw new DapError(`Unknown debug adapter "${name}". Configure it in ${dapConfigPath()}.`)
+    throw new DapError(`Unknown debug adapter "${name}". Configure it in ${dapConfigPath(home)}.`)
   }
   return { name, adapter }
 }

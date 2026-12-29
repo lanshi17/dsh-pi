@@ -102,13 +102,7 @@ function wellFormed(text: string): boolean {
   return text.isWellFormed()
 }
 
-/**
- * Store one text as a blob and return its reference.
- * Identical content is written once; an existing valid file is reused.
- * @param text - exact string to preserve.
- * @param home - installation data root; defaults to `DSH_HOME`.
- * @returns the JSON reference to embed in stored data.
- */
+/** Store one text as a blob and return its reference. Identical content is written once; an existing valid file is reused. */
 export function writeBlobText(text: string, home?: string): BlobRef {
   if (!wellFormed(text)) throw new Error('Refusing to externalize a string with unpaired surrogates')
   const content = Buffer.from(text, 'utf8')
@@ -223,28 +217,12 @@ function decodeJson(value: unknown, home: string | undefined): unknown {
   return decoded
 }
 
-/**
- * Replace every long string leaf in a JSON value with a blob reference.
- * Short strings, numbers, booleans, null and unpaired-surrogate strings stay
- * inline. The caller chooses the subtree; model-visible conversation text that
- * history search reads stays inline through {@link JsonStringEncodingOptions.inline}.
- * Objects already shaped like references or escape wrappers are escaped so
- * they round-trip as literal data.
- * @param value - JSON value to externalize.
- * @param home - installation data root; defaults to `DSH_HOME`.
- * @param options - optional per-subtree inline string selection.
- * @returns a deep copy with long strings replaced by references.
- */
+/** Replace every long string leaf in a JSON value with a blob reference. Short strings, numbers, booleans, null and unpaired-surrogate strings stay inline. The caller chooses the subtree; model-visible conversation text that history search reads stays inline through {@link JsonStringEncodingOptions.inline}. Objects already shaped like references or escape wrappers are escaped so they round-trip as literal data. */
 export function externalizeJsonStrings(value: unknown, home?: string, options: JsonStringEncodingOptions = {}): unknown {
   return encodeJson(value, home, true, options.inline)
 }
 
-/**
- * Restore every blob reference in a decoded JSON value with its exact text.
- * @param value - decoded stored JSON.
- * @param home - installation data root; defaults to `DSH_HOME`.
- * @returns a deep copy with references replaced by strings.
- */
+/** Restore every blob reference in a decoded JSON value with its exact text. */
 export function hydrateBlobRefs(value: unknown, home?: string): unknown {
   return decodeJson(value, home)
 }

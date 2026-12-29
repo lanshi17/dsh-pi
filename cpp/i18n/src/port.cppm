@@ -34,6 +34,10 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> setLocale(const cppan::Json& locale);
 
+// messages — The active language's strings.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> messages();
+
 // panelName — One overlay panel's name; key is panel identifier; returns the localized name.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> panelName(const cppan::Json& key);

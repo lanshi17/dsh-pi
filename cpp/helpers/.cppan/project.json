@@ -1,13 +1,13 @@
 {
   "schema": "cpp-anything/project@1",
-  "created_at": "2026-12-27T21:40:00Z",
+  "created_at": "2026-12-29T02:20:56Z",
   "unit": {
     "name": "helpers",
     "module": "src.terminal.core.helpers",
     "file": "../../src/terminal/core/helpers.ts",
     "package_root": "../..",
     "lang": "ts",
-    "lines": 417
+    "lines": 416
   },
   "target": {
     "toolchain": "gcc",
@@ -18,7 +18,7 @@
   "modules": true,
   "node_args": [],
   "resolve_from": null,
-  "source_module": "lib/types/terminal/core/helpers.js",
+  "source_module": null,
   "batches": [],
   "functions": [
     {
@@ -109,6 +109,13 @@
           "default": null,
           "has_default": false,
           "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
         }
       ],
       "returns": "str",
@@ -120,7 +127,7 @@
     },
     {
       "name": "shortenCwd",
-      "line": 347,
+      "line": 346,
       "params": [
         {
           "name": "formatted",
@@ -146,7 +153,7 @@
     },
     {
       "name": "transcriptToolCallIdsFrom",
-      "line": 369,
+      "line": 368,
       "params": [
         {
           "name": "events",
@@ -165,7 +172,7 @@
     },
     {
       "name": "transcriptToolCallIds",
-      "line": 381,
+      "line": 380,
       "params": [
         {
           "name": "session",
@@ -184,7 +191,7 @@
     },
     {
       "name": "isCompactCheckpoint",
-      "line": 389,
+      "line": 388,
       "params": [
         {
           "name": "event",
@@ -203,7 +210,7 @@
     },
     {
       "name": "sessionReferenceCard",
-      "line": 396,
+      "line": 395,
       "params": [
         {
           "name": "source",
@@ -221,7 +228,30 @@
       "risks": []
     }
   ],
-  "skipped": [],
-  "imports": [],
-  "risks": []
+  "skipped": [
+    {
+      "name": "splitFirstGrapheme",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "HintEditor",
+      "reason": "a class: its methods are not module exports"
+    }
+  ],
+  "imports": [
+    "node:path",
+    "#omp-tui",
+    "../../shared/text/utils.js",
+    "./compat.ts",
+    "@deepseek-ai/dsh-session",
+    "@deepseek-ai/dsh-session",
+    "./i18n.ts",
+    "./theme.ts"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
 }

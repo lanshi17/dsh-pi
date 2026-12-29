@@ -31,13 +31,13 @@ export function isWorkflowCommand(value: string): value is WorkflowCommand {
   return (WORKFLOW_COMMANDS as readonly string[]).includes(value)
 }
 
-/**
- * Build the user turn for one workflow command.
- * @param command - review, commit, or handoff.
- * @param rawInput - the rest of the command line.
- * @returns the complete prompt text.
- */
-export function workflowPrompt(command: WorkflowCommand, rawInput: string, cwd = process.cwd()): string {
+/** Build the user turn for one workflow command. */
+export function workflowPrompt(
+  command: WorkflowCommand,
+  rawInput: string,
+  cwd = process.cwd(),
+  dshHome: string | undefined = process.env['DSH_HOME'],
+): string {
   const input = oneLine(rawInput)
   switch (command) {
     case 'review':
@@ -45,7 +45,7 @@ export function workflowPrompt(command: WorkflowCommand, rawInput: string, cwd =
     case 'commit':
       return commitPrompt(input)
     case 'handoff':
-      return handoffPrompt(input, workspaceDataPath(cwd, 'handoff.md'))
+      return handoffPrompt(input, workspaceDataPath(cwd, 'handoff.md', dshHome))
   }
 }
 

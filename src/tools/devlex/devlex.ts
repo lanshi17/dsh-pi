@@ -166,13 +166,7 @@ function configFromRoot(root: string): DevlexConfig {
   }
 }
 
-/**
- * Read the user DevLex configuration.
- * The user file wins over a `DEVLEX_ROOT` checkout fallback.
- * @param home - home directory (tests override it).
- * @param env - environment to read (defaults to `process.env`).
- * @returns the effective configuration; empty when neither source is available.
- */
+/** Read the user DevLex configuration. The user file wins over a `DEVLEX_ROOT` checkout fallback. */
 export function readDevlexConfig(
   home: string = homeDirectory(),
   env: NodeJS.ProcessEnv = process.env,

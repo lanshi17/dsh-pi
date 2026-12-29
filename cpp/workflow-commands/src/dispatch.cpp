@@ -29,6 +29,15 @@ void cppan_register(cppan::Registry& registry) {
     return cppan::encode_result(workflow_commands::isWorkflowCommand(arg0));
   });
 
+  registry.add("workflowPrompt", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (args.size() != 4) bad_arity("workflowPrompt", args.size(), 4, 4);
+    const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "workflowPrompt", 0);
+    const auto arg1 = cppan::decode<std::string_view>(args.at(1), "workflowPrompt", 1);
+    const auto arg2 = cppan::decode<cppan::Json>(args.at(2), "workflowPrompt", 2);
+    const auto arg3 = cppan::decode<cppan::Json>(args.at(3), "workflowPrompt", 3);
+    return cppan::encode_result(workflow_commands::workflowPrompt(arg0, arg1, arg2, arg3));
+  });
+
   registry.add("workflowPreflight", [](const std::vector<cppan::Json>& args) -> cppan::Json {
     if (args.size() != 3) bad_arity("workflowPreflight", args.size(), 3, 3);
     const auto arg0 = cppan::decode<cppan::Json>(args.at(0), "workflowPreflight", 0);

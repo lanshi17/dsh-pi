@@ -42,6 +42,32 @@
         "Parse one browser configuration file; text is JSON text; returns the endpoint plus problems."
       ],
       "risks": []
+    },
+    {
+      "name": "readBrowserConfig",
+      "line": 71,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the effective endpoint: env override, user file, then the default."
+      ],
+      "risks": []
     }
   ],
   "risks": [

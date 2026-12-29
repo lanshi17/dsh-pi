@@ -35,4 +35,11 @@ void cppan_register(cppan::Registry& registry) {
     return cppan::encode_result(devlex::parseDevlexConfig(arg0));
   });
 
+  registry.add("readDevlexConfig", [](const std::vector<cppan::Json>& args) -> cppan::Json {
+    if (args.size() != 2) bad_arity("readDevlexConfig", args.size(), 2, 2);
+    const auto arg0 = cppan::decode<std::string_view>(args.at(0), "readDevlexConfig", 0);
+    const auto arg1 = cppan::decode<cppan::Json>(args.at(1), "readDevlexConfig", 1);
+    return cppan::encode_result(devlex::readDevlexConfig(arg0, arg1));
+  });
+
 }

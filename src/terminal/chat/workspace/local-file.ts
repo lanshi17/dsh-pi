@@ -37,12 +37,12 @@ export interface LocalTarget {
 export type LocalResolve = { readonly target: LocalTarget } | { readonly error: string }
 
 /** The local root for one workspace; cwd is session workspace; returns the absolute data directory. */
-export function localRoot(cwd: string): string {
-  return workspaceDataDir(cwd)
+export function localRoot(cwd: string, dshHome: string | undefined = process.env['DSH_HOME']): string {
+  return workspaceDataDir(cwd, dshHome)
 }
 
 /** Resolve a typed name inside the local root; root is absolute local root; rawName is text after `/local`; returns the absolute target, or a usage error. */
-export function resolveLocalTarget(root: string, rawName: string): LocalResolve {
+export function resolveLocalTarget(root: string, rawName: string, anchor: string = process.env['DSH_HOME'] || root): LocalResolve {
   const name = rawName.trim()
   if (name === '') return { error: 'Name a file, for example /local notes.' }
   if (name.length > MAX_LOCAL_NAME_CHARS) {
@@ -52,7 +52,7 @@ export function resolveLocalTarget(root: string, rawName: string): LocalResolve 
   if (isAbsolute(name)) return { error: 'Name a workspace data file, not an absolute path.' }
   const withExtension = /\.[A-Za-z0-9]+$/u.test(name) ? name : `${name}.md`
   try {
-    const path = checkedDataPath(root, withExtension)
+    const path = checkedDataPath(root, withExtension, anchor)
     return { target: { path, name: relative(root, path).split(sep).join('/') } }
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) }
@@ -60,12 +60,12 @@ export function resolveLocalTarget(root: string, rawName: string): LocalResolve 
 }
 
 /** List the Markdown files the picker offers, sorted by root-relative name; root is absolute local root; returns up to {@link MAX_LOCAL_FILES} names; a missing root lists nothing. */
-export function listLocalFiles(root: string): string[] {
+export function listLocalFiles(root: string, anchor: string = process.env['DSH_HOME'] || dirname(root)): string[] {
   const files: string[] = []
   const walk = (directory: string): void => {
     let entries: Dirent[]
     try {
-      entries = readdirSync(checkedDataPath(dirname(root), directory), { withFileTypes: true })
+      entries = readdirSync(checkedDataPath(dirname(root), directory, anchor), { withFileTypes: true })
     } catch {
       return
     }
@@ -86,8 +86,8 @@ export function listLocalFiles(root: string): string[] {
 }
 
 /** Create one local file (and its parent directories) when it does not exist; path is absolute target inside the local root. */
-export function createLocalFile(path: string): void {
-  checkedDataPath(dirname(path), path)
+export function createLocalFile(path: string, anchor: string = process.env['DSH_HOME'] || dirname(path)): void {
+  checkedDataPath(dirname(path), path, anchor)
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 })
   if (!existsSync(path)) writeFileSync(path, '', { flag: 'wx', mode: 0o600 })
 }

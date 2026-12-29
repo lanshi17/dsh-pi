@@ -1,313 +1,369 @@
-{"fn": "fileLimits", "args": [null]}
-{"fn": "fileLimits", "args": [5]}
-{"fn": "fileLimits", "args": ["x"]}
-{"fn": "fileLimits", "args": [true]}
-{"fn": "fileLimits", "args": [[]]}
-{"fn": "fileLimits", "args": [{}]}
-{"fn": "fileLimits", "args": [{"evolutionMaxFiles": 10, "evolutionMaxBytes": 2000, "evolutionMaxFileBytes": 500}]}
-{"fn": "fileLimits", "args": [{"evolutionMaxFiles": 0, "evolutionMaxBytes": 0, "evolutionMaxFileBytes": 0}]}
-{"fn": "fileLimits", "args": [{"evolutionMaxFiles": -1, "evolutionMaxBytes": 1.5, "evolutionMaxFileBytes": "10"}]}
-{"fn": "fileLimits", "args": [{"evolutionMaxFiles": null, "evolutionMaxBytes": true, "evolutionMaxFileBytes": [1, 2]}]}
-{"fn": "fileLimits", "args": [{"evolutionMaxFiles": {"x": 1}, "extra": 1}]}
-{"fn": "isSafeRelativeFile", "args": [""]}
-{"fn": "isSafeRelativeFile", "args": ["a"]}
-{"fn": "isSafeRelativeFile", "args": ["a/b"]}
-{"fn": "isSafeRelativeFile", "args": ["a/b/c.txt"]}
-{"fn": "isSafeRelativeFile", "args": ["PROMPT.md"]}
-{"fn": "isSafeRelativeFile", "args": ["SKILL.md"]}
-{"fn": "isSafeRelativeFile", "args": [".hidden"]}
-{"fn": "isSafeRelativeFile", "args": ["a/.hidden"]}
-{"fn": "isSafeRelativeFile", "args": [".."]}
-{"fn": "isSafeRelativeFile", "args": ["."]}
-{"fn": "isSafeRelativeFile", "args": ["a/./b"]}
-{"fn": "isSafeRelativeFile", "args": ["a/../b"]}
-{"fn": "isSafeRelativeFile", "args": ["a/.."]}
-{"fn": "isSafeRelativeFile", "args": ["a/."]}
-{"fn": "isSafeRelativeFile", "args": ["a//b"]}
-{"fn": "isSafeRelativeFile", "args": ["/a"]}
-{"fn": "isSafeRelativeFile", "args": ["a/"]}
-{"fn": "isSafeRelativeFile", "args": ["a\\b"]}
-{"fn": "isSafeRelativeFile", "args": ["\\a"]}
-{"fn": "isSafeRelativeFile", "args": ["a:b"]}
-{"fn": "isSafeRelativeFile", "args": ["C:foo"]}
-{"fn": "isSafeRelativeFile", "args": ["c:foo"]}
-{"fn": "isSafeRelativeFile", "args": ["C:/foo"]}
-{"fn": "isSafeRelativeFile", "args": ["1:foo"]}
-{"fn": "isSafeRelativeFile", "args": ["a b"]}
-{"fn": "isSafeRelativeFile", "args": ["a\u0000b"]}
-{"fn": "isSafeRelativeFile", "args": ["a\nb"]}
-{"fn": "isSafeRelativeFile", "args": ["a\tb"]}
-{"fn": "isSafeRelativeFile", "args": ["ab"]}
-{"fn": "isSafeRelativeFile", "args": ["ab"]}
-{"fn": "isSafeRelativeFile", "args": ["a b"]}
-{"fn": "isSafeRelativeFile", "args": ["a b"]}
-{"fn": "isSafeRelativeFile", "args": ["😀/文件.txt"]}
-{"fn": "isSafeRelativeFile", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
-{"fn": "isSafeRelativeFile", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
-{"fn": "isSafeRelativeFile", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]}
-{"fn": "isSafeRelativeFile", "args": ["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]}
-{"fn": "isSafeRelativeFile", "args": ["a..."]}
-{"fn": "isSafeRelativeFile", "args": ["..."]}
-{"fn": "isSafeRelativeFile", "args": ["-a"]}
-{"fn": "isSafeRelativeFile", "args": ["a-"]}
-{"fn": "validateCandidateFiles", "args": ["prompt", null, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", null, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", null, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", null, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", null, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, null, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, null, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", 5, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", 5, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", 5, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", 5, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", 5, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, 5, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, 5, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", "x", {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", "x", {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", "x", {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", "x", {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", "x", {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, "x", {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, "x", {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", true, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", true, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", true, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", true, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", true, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, true, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, true, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", [], {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", [], {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", [], {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", [], {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", [], {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, [], {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, [], {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {"a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {"a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"SKILL.md": "body"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"SKILL.md": "body"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "body"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"SKILL.md": "body"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {"SKILL.md": "body"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"SKILL.md": "body"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {"SKILL.md": "body"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": 5}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": 5}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": 5}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": 5}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {"a": 5}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": 5}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {"a": 5}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": null}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": null}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": null}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": null}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {"a": null}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": null}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {"a": null}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": true}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": true}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": true}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": true}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {"a": true}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": true}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {"a": true}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": ["x"]}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": ["x"]}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": ["x"]}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": ["x"]}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {"a": ["x"]}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": ["x"]}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {"a": ["x"]}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": {"x": 1}}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": {"x": 1}}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": {"x": 1}}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": {"x": 1}}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["", {"a": {"x": 1}}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": {"x": 1}}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [5, {"a": {"x": 1}}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"PROMPT.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"PROMPT.md": ""}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"PROMPT.md": "   "}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"PROMPT.md": " \t"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"other.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"PROMPT.md": "hi", "b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "123456"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "é"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "😀"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "éé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "ééé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "1", "b": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "1", "b": "12345678"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a": "1", "b": "2", "c": "3"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"SKILL.md": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"SKILL.md": "x", "ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a/b.txt": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"../a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"a\\b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"C:a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["prompt", {"": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"PROMPT.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"PROMPT.md": ""}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"PROMPT.md": "   "}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"PROMPT.md": " \t"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"other.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"PROMPT.md": "hi", "b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "123456"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "é"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "😀"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "éé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "ééé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "1", "b": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "1", "b": "12345678"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a": "1", "b": "2", "c": "3"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"SKILL.md": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"SKILL.md": "x", "ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a/b.txt": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"../a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"a\\b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"C:a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["command", {"": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"PROMPT.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"PROMPT.md": ""}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"PROMPT.md": "   "}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"PROMPT.md": " \t"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"other.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"PROMPT.md": "hi", "b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "123456"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "é"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "😀"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "éé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "ééé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "1", "b": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "1", "b": "12345678"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "1", "b": "2", "c": "3"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "x", "ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a/b.txt": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"../a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a\\b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"C:a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"PROMPT.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"PROMPT.md": ""}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"PROMPT.md": "   "}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"PROMPT.md": " \t"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"other.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"PROMPT.md": "hi", "b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "123456"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "é"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "😀"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "éé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "ééé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "1", "b": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "1", "b": "12345678"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a": "1", "b": "2", "c": "3"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"SKILL.md": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"SKILL.md": "x", "ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a/b.txt": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"../a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"a\\b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"C:a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["other", {"": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"PROMPT.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"PROMPT.md": ""}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"PROMPT.md": "   "}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"PROMPT.md": " \t"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"other.md": "hi"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"PROMPT.md": "hi", "b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "123456"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "é"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "😀"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "éé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "ééé"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "1", "b": "12345"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "1", "b": "12345678"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a": "1", "b": "2", "c": "3"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"SKILL.md": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"SKILL.md": "x", "ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"ref.md": "y"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a/b.txt": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"../a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"a\\b": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"C:a": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": [null, {"": "x"}, {"maxFiles": 2, "maxBytes": 10, "maxFileBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, null]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, null]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, 5]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, 5]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, "x"]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, "x"]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, true]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, true]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 1}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 1}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": null}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": null}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": "2"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": "2"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxBytes": 5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxBytes": null}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxBytes": null}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxBytes": "5"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxBytes": "5"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxFileBytes": null}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxFileBytes": null}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxFileBytes": "5"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxFileBytes": "5"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxBytes": 100, "maxFileBytes": 3}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxBytes": 100, "maxFileBytes": 3}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxBytes": 100, "maxFileBytes": 3.5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxBytes": 100, "maxFileBytes": 3.5}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"SKILL.md": "abcdef"}, {"maxFiles": 2, "maxBytes": 100, "maxFileBytes": "3"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a": "x", "b": "y"}, {"maxFiles": 2, "maxBytes": 100, "maxFileBytes": "3"}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a\"b": "x"}, {"maxFiles": 10, "maxBytes": 100, "maxFileBytes": 10}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a\\b": "x"}, {"maxFiles": 10, "maxBytes": 100, "maxFileBytes": 10}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a\nb": "x"}, {"maxFiles": 10, "maxBytes": 100, "maxFileBytes": 10}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"a\tb": "x"}, {"maxFiles": 10, "maxBytes": 100, "maxFileBytes": 10}]}
-{"fn": "validateCandidateFiles", "args": ["skill", {"😀": "x"}, {"maxFiles": 10, "maxBytes": 100, "maxFileBytes": 10}]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "a.txt"]}
-{"fn": "skillFilePath", "args": ["/tmp/root/", "a/b.txt"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "SKILL.md"]}
-{"fn": "skillFilePath", "args": ["/tmp/root/sub", "../a"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "../a"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "/abs"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "a\\b"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", ".hidden"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "a/./b"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "a//b"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", ""]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "C:foo"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "a:b"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "a\"b"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "😀/文件.md"]}
-{"fn": "skillFilePath", "args": ["/a/../b/./c", "file.md"]}
-{"fn": "skillFilePath", "args": ["/", "file.md"]}
-{"fn": "skillFilePath", "args": ["/tmp/root", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn":"fileLimits","args":[null]}
+{"fn":"isSafeRelativeFile","args":[""]}
+{"fn":"validateCandidateFiles","args":[null,null,null]}
+{"fn":"skillFilePath","args":["",""]}
+{"fn":"fileLimits","args":[null]}
+{"fn":"fileLimits","args":[5]}
+{"fn":"fileLimits","args":["x"]}
+{"fn":"fileLimits","args":[true]}
+{"fn":"fileLimits","args":[[]]}
+{"fn":"fileLimits","args":[{}]}
+{"fn":"fileLimits","args":[{"evolutionMaxFiles":10,"evolutionMaxBytes":2000,"evolutionMaxFileBytes":500}]}
+{"fn":"fileLimits","args":[{"evolutionMaxFiles":0,"evolutionMaxBytes":0,"evolutionMaxFileBytes":0}]}
+{"fn":"fileLimits","args":[{"evolutionMaxFiles":-1,"evolutionMaxBytes":1.5,"evolutionMaxFileBytes":"10"}]}
+{"fn":"fileLimits","args":[{"evolutionMaxFiles":null,"evolutionMaxBytes":true,"evolutionMaxFileBytes":[1,2]}]}
+{"fn":"fileLimits","args":[{"evolutionMaxFiles":{"x":1},"extra":1}]}
+{"fn":"isSafeRelativeFile","args":[""]}
+{"fn":"isSafeRelativeFile","args":["a"]}
+{"fn":"isSafeRelativeFile","args":["a/b"]}
+{"fn":"isSafeRelativeFile","args":["a/b/c.txt"]}
+{"fn":"isSafeRelativeFile","args":["PROMPT.md"]}
+{"fn":"isSafeRelativeFile","args":["SKILL.md"]}
+{"fn":"isSafeRelativeFile","args":[".hidden"]}
+{"fn":"isSafeRelativeFile","args":["a/.hidden"]}
+{"fn":"isSafeRelativeFile","args":[".."]}
+{"fn":"isSafeRelativeFile","args":["."]}
+{"fn":"isSafeRelativeFile","args":["a/./b"]}
+{"fn":"isSafeRelativeFile","args":["a/../b"]}
+{"fn":"isSafeRelativeFile","args":["a/.."]}
+{"fn":"isSafeRelativeFile","args":["a/."]}
+{"fn":"isSafeRelativeFile","args":["a//b"]}
+{"fn":"isSafeRelativeFile","args":["/a"]}
+{"fn":"isSafeRelativeFile","args":["a/"]}
+{"fn":"isSafeRelativeFile","args":["a\\b"]}
+{"fn":"isSafeRelativeFile","args":["\\a"]}
+{"fn":"isSafeRelativeFile","args":["a:b"]}
+{"fn":"isSafeRelativeFile","args":["C:foo"]}
+{"fn":"isSafeRelativeFile","args":["c:foo"]}
+{"fn":"isSafeRelativeFile","args":["C:/foo"]}
+{"fn":"isSafeRelativeFile","args":["1:foo"]}
+{"fn":"isSafeRelativeFile","args":["a b"]}
+{"fn":"isSafeRelativeFile","args":["a\u0000b"]}
+{"fn":"isSafeRelativeFile","args":["a\nb"]}
+{"fn":"isSafeRelativeFile","args":["a\tb"]}
+{"fn":"isSafeRelativeFile","args":["ab"]}
+{"fn":"isSafeRelativeFile","args":["ab"]}
+{"fn":"isSafeRelativeFile","args":["a b"]}
+{"fn":"isSafeRelativeFile","args":["a b"]}
+{"fn":"isSafeRelativeFile","args":["😀/文件.txt"]}
+{"fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]}
+{"fn":"isSafeRelativeFile","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"]}
+{"fn":"isSafeRelativeFile","args":["a..."]}
+{"fn":"isSafeRelativeFile","args":["..."]}
+{"fn":"isSafeRelativeFile","args":["-a"]}
+{"fn":"isSafeRelativeFile","args":["a-"]}
+{"fn":"validateCandidateFiles","args":["prompt",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,null,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,5,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["","x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,"x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,"x",{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,true,{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,[],{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{"a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{"SKILL.md":"body"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{"a":5},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{"a":null},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{"a":true},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{"a":["x"]},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["",{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[5,{"a":{"x":1}},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["prompt",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["command",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["other",{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"PROMPT.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"PROMPT.md":""},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"PROMPT.md":"   "},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"PROMPT.md":" \t"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"other.md":"hi"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"PROMPT.md":"hi","b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"123456"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"é"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"😀"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"éé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"ééé"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"1","b":"12345"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"1","b":"12345678"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a":"1","b":"2","c":"3"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"SKILL.md":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"SKILL.md":"x","ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"ref.md":"y"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a/b.txt":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"../a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"a\\b":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"C:a":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":[null,{"":"x"},{"maxFiles":2,"maxBytes":10,"maxFileBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},null]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},null]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},5]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},5]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},"x"]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},"x"]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},true]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},true]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":1}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":1}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":null}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":null}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":"2"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":"2"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":null}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":null}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":"5"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":"5"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxFileBytes":null}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxFileBytes":null}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxFileBytes":"5"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxFileBytes":"5"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3.5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":3.5}]}
+{"fn":"validateCandidateFiles","args":["skill",{"SKILL.md":"abcdef"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":"3"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a":"x","b":"y"},{"maxFiles":2,"maxBytes":100,"maxFileBytes":"3"}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a\"b":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a\\b":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a\nb":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}]}
+{"fn":"validateCandidateFiles","args":["skill",{"a\tb":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}]}
+{"fn":"validateCandidateFiles","args":["skill",{"😀":"x"},{"maxFiles":10,"maxBytes":100,"maxFileBytes":10}]}
+{"fn":"skillFilePath","args":["/tmp/root","a.txt"]}
+{"fn":"skillFilePath","args":["/tmp/root/","a/b.txt"]}
+{"fn":"skillFilePath","args":["/tmp/root","SKILL.md"]}
+{"fn":"skillFilePath","args":["/tmp/root/sub","../a"]}
+{"fn":"skillFilePath","args":["/tmp/root","../a"]}
+{"fn":"skillFilePath","args":["/tmp/root","/abs"]}
+{"fn":"skillFilePath","args":["/tmp/root","a\\b"]}
+{"fn":"skillFilePath","args":["/tmp/root",".hidden"]}
+{"fn":"skillFilePath","args":["/tmp/root","a/./b"]}
+{"fn":"skillFilePath","args":["/tmp/root","a//b"]}
+{"fn":"skillFilePath","args":["/tmp/root",""]}
+{"fn":"skillFilePath","args":["/tmp/root","C:foo"]}
+{"fn":"skillFilePath","args":["/tmp/root","a:b"]}
+{"fn":"skillFilePath","args":["/tmp/root","a\"b"]}
+{"fn":"skillFilePath","args":["/tmp/root","😀/文件.md"]}
+{"fn":"skillFilePath","args":["/a/../b/./c","file.md"]}
+{"fn":"skillFilePath","args":["/","file.md"]}
+{"fn":"skillFilePath","args":["/tmp/root","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn":"skillRoots","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"skillRoots","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"skillRoots","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"fixtures/relative-skills","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"skillRoots","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"~/skills","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"skillRoots","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/no/such/skills","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"listEvolutionTargets","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"listEvolutionTargets","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"resolveEvolutionTarget","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","prompt:persona","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"resolveEvolutionTarget","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","prompt:workflow-review","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"resolveEvolutionTarget","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","command:project:local-cmd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"resolveEvolutionTarget","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","command:user:user-cmd","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"resolveEvolutionTarget","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","skill:skill-a","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"resolveEvolutionTarget","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd","bogus","/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/home",{}]}
+{"fn":"readSkillFiles","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root/skill-a",{"maxFiles":64,"maxBytes":524288,"maxFileBytes":131072}]}
+{"fn":"readSkillFiles","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root/skill-a",{"maxFiles":64,"maxBytes":524288,"maxFileBytes":5}]}
+{"fn":"readSkillFiles","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root/skill-a",{"maxFiles":1,"maxBytes":524288,"maxFileBytes":131072}]}
+{"fn":"readSkillFiles","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root/skill-a",{"maxFiles":64,"maxBytes":20,"maxFileBytes":131072}]}
+{"fn":"readSkillFiles","args":["/no/such/skill-dir",{"maxFiles":64,"maxBytes":524288,"maxFileBytes":131072}]}
+{"fn":"readTargetBaseFiles","args":[{"id":"prompt:persona","kind":"prompt","name":"persona","scope":"project","path":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd/.dsh-pi/prompts/persona.md","description":"system prompt · project override"},{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"readTargetBaseFiles","args":[{"id":"prompt:rules","kind":"prompt","name":"rules","scope":"project","path":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/prompts/rules.md","description":"system prompt · packaged"},{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"readTargetBaseFiles","args":[{"id":"command:project:local-cmd","kind":"command","name":"local-cmd","scope":"project","path":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd/.dsh-pi/commands/local-cmd.md","description":"prompt command /dsh-local-cmd"},{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"readTargetBaseFiles","args":[{"id":"skill:skill-a","kind":"skill","name":"skill-a","scope":"user","path":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root/skill-a","description":"Skill A description"},{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"readTargetBaseFiles","args":[{"id":"skill:empty","kind":"skill","name":"empty","scope":"user","path":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/empty-skill","description":"skill"},{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"readTargetBaseFiles","args":[{"id":"prompt:missing","kind":"prompt","name":"definitely-missing","scope":"project"},{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"hashFileMap","args":[{}]}
+{"fn":"hashFileMap","args":[{"b":"2","a":"1"}]}
+{"fn":"hashFileMap","args":[{"a/b.txt":"hello","c.txt":""}]}
+{"fn":"hashText","args":[""]}
+{"fn":"hashText","args":["hello"]}
+{"fn":"hashText","args":["你好 world"]}
+{"fn":"promptApplyPath","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd",{"id":"prompt:persona","kind":"prompt","name":"persona"},"project"]}
+{"fn":"promptApplyPath","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd",{"id":"prompt:workflow-review","kind":"prompt","name":"workflow-review"},"user"]}
+{"fn":"promptApplyPath","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd",{"id":"command:project:local-cmd","kind":"command","name":"local-cmd","scope":"project","path":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd/.dsh-pi/commands/local-cmd.md"},"project"]}
+{"fn":"promptApplyPath","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd",{"id":"command:project:local-cmd","kind":"command","name":"local-cmd","scope":"project","path":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd/.dsh-pi/commands/local-cmd.md"},"user"]}
+{"fn":"promptApplyPath","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd",{"id":"skill:skill-a","kind":"skill","name":"skill-a"},"project"]}
+{"fn":"promptApplyPath","args":[{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd",{"id":"prompt:evil","kind":"prompt","name":"../evil"},"project"]}
+{"fn":"readTextFileIfPresent","args":["/tmp/dsh-cpp-targets-out/sub/note.md"]}
+{"fn":"writeTextFile","args":["/tmp/dsh-cpp-targets-out/sub/note.md","first content"]}
+{"fn":"readTextFileIfPresent","args":["/tmp/dsh-cpp-targets-out/sub/note.md"]}
+{"fn":"writeTextFile","args":["/tmp/dsh-cpp-targets-out/sub/note.md","second content"]}
+{"fn":"readTextFileIfPresent","args":["/tmp/dsh-cpp-targets-out/sub/note.md"]}
+{"fn":"removeTextFile","args":["/tmp/dsh-cpp-targets-out/sub/note.md"]}
+{"fn":"readTextFileIfPresent","args":["/tmp/dsh-cpp-targets-out/sub/note.md"]}
+{"fn":"removeTextFile","args":["/tmp/dsh-cpp-targets-out/sub/note.md"]}
+{"fn":"removeTextFile","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/remove-dir"]}
+{"fn":"readTextFileIfPresent","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/remove-dir"]}
+{"fn":"assertRealSkillDirectory","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root/skill-a"]}
+{"fn":"assertRealSkillDirectory","args":["/no/such/skill"]}
+{"fn":"assertRealSkillDirectory","args":["/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/symlink-skill"]}
+{"fn":"readEffectivePrompt","args":["persona",{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"readEffectivePrompt","args":["rules",{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}
+{"fn":"readEffectivePrompt","args":["definitely-missing",{"projectPromptsDir":".dsh-pi/prompts","userPromptsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/prompts-user","projectCommandsDir":".dsh-pi/commands","userCommandsDir":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/commands-user","promptCommandPrefix":"dsh-","customCommandMaxBytes":64000,"customCommandMaxBodyChars":32000,"customCommandMaxFiles":32,"evolutionSkillsRoot":"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/skills-root","evolutionMaxFiles":64,"evolutionMaxBytes":524288,"evolutionMaxFileBytes":131072},"/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/targets/fixtures/cwd"]}

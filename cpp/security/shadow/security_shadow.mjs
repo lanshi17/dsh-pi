@@ -73,7 +73,7 @@ const LIBRARY = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/build/l
 const ADDON = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/shadow/security_shadow.node";
 const LOG = process.env.CPPAN_SHADOW_LOG || "/mnt/data/Projects/OpenSource/Admin/dsh-pi/cpp/security/shadow/security.shadow.jsonl";
 const TARGET = "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/security.ts";
-const FUNCTIONS = ["securityConfigPath", "parseSecurityConfig", "parseSemgrep", "parseTrivy", "parseScannerOutput", "severityCounts", "scanRows", "planLines", "setSecurityEnabled", "isSecurityEnabled"];
+const FUNCTIONS = ["securityConfigPath", "parseSecurityConfig", "readSecurityConfig", "parseSemgrep", "parseTrivy", "parseScannerOutput", "securityDir", "listScans", "readScan", "severityCounts", "scanRows", "planLines", "setSecurityEnabled", "isSecurityEnabled"];
 
 const require = createRequire(import.meta.url);
 const addon = require(ADDON);
@@ -200,6 +200,18 @@ export function parseSecurityConfig(...args) {
   return value;
 }
 
+export function readSecurityConfig(...args) {
+  let value;
+  try {
+    value = module_exports["readSecurityConfig"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readSecurityConfig", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readSecurityConfig", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
 export function parseSemgrep(...args) {
   let value;
   try {
@@ -233,6 +245,42 @@ export function parseScannerOutput(...args) {
     throw error;
   }
   if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("parseScannerOutput", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function securityDir(...args) {
+  let value;
+  try {
+    value = module_exports["securityDir"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("securityDir", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("securityDir", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function listScans(...args) {
+  let value;
+  try {
+    value = module_exports["listScans"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listScans", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("listScans", args, { ok: $cppan_encode(value) });
+  return value;
+}
+
+export function readScan(...args) {
+  let value;
+  try {
+    value = module_exports["readScan"].apply(module_exports, args);
+  } catch (error) {
+    if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readScan", args, { err: $cppan_error_shape(error) });
+    throw error;
+  }
+  if (process.env.CPPAN_SHADOW !== "off") $cppan_observe("readScan", args, { ok: $cppan_encode(value) });
   return value;
 }
 

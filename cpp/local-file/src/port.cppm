@@ -19,18 +19,18 @@ export namespace local_file {
 using cppan::PortError;
 
 // localRoot — The local root for one workspace; cwd is session workspace; returns the absolute data directory.
-[[nodiscard]] cppan::Result<std::string> localRoot(std::string_view cwd);
+[[nodiscard]] cppan::Result<std::string> localRoot(std::string_view cwd, const cppan::Json& dshHome);
 
 // resolveLocalTarget — Resolve a typed name inside the local root; root is absolute local root; rawName is text after `/local`; returns the absolute target, or a usage error.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> resolveLocalTarget(std::string_view root, std::string_view rawName);
+[[nodiscard]] cppan::Result<cppan::Json> resolveLocalTarget(std::string_view root, std::string_view rawName, std::string_view anchor);
 
 // listLocalFiles — List the Markdown files the picker offers, sorted by root-relative name; root is absolute local root; returns up to {@link MAX_LOCAL_FILES} names; a missing root lists nothing.
-[[nodiscard]] cppan::Result<std::vector<std::string>> listLocalFiles(std::string_view root);
+[[nodiscard]] cppan::Result<std::vector<std::string>> listLocalFiles(std::string_view root, std::string_view anchor);
 
 // createLocalFile — Create one local file (and its parent directories) when it does not exist; path is absolute target inside the local root.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> createLocalFile(std::string_view path);
+[[nodiscard]] cppan::Result<cppan::Json> createLocalFile(std::string_view path, std::string_view anchor);
 
 // parseEditorCommand — Split one editor command line into an executable and its arguments; double quotes, single quotes and backslash escapes are honored; an empty or blank value yields `undefined`; value is `$VISUAL` or `$EDITOR` contents; returns the parsed command, or `undefined`.
 // no return annotation: this returns cppan::Json; give it a real type in the port

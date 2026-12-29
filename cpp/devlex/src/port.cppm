@@ -25,4 +25,8 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseDevlexConfig(std::string_view text);
 
+// readDevlexConfig — Read the user DevLex configuration. The user file wins over a `DEVLEX_ROOT` checkout fallback.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> readDevlexConfig(std::string_view home, const cppan::Json& env);
+
 }  // namespace devlex

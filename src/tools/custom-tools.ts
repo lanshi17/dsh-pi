@@ -67,11 +67,7 @@ export interface ToolFile {
   readonly size: number
 }
 
-/**
- * List loadable tool modules under one directory.
- * @param dir - tools directory.
- * @returns sorted `.js`/`.mjs` files within the size cap, capped by count.
- */
+/** List loadable tool modules under one directory. */
 export function listToolFiles(
   dir: string,
   limits: { readonly maxFiles?: number; readonly maxBytes?: number } = {},
@@ -278,12 +274,7 @@ function disposeAll(): void {
   registeredNames = []
 }
 
-/**
- * Load and register every trusted tool module for the workspace.
- * Serializes concurrent calls so dynamic imports cannot interleave disposal and registration.
- * @param nextCwd - session workspace; defaults to the previous one.
- * @returns the resulting status.
- */
+/** Load and register every trusted tool module for the workspace. Serializes concurrent calls so dynamic imports cannot interleave disposal and registration. */
 export function reloadCustomTools(nextCwd?: string): Promise<CustomToolsStatus> {
   const task = reloadQueue.then(() => runReloadCustomTools(nextCwd))
   reloadQueue = task.then(() => {}, () => {})

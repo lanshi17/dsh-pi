@@ -8,6 +8,7 @@ module;
 #include <utility>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/i18n_catalog.hpp"
 module i18n;
 namespace i18n {
 namespace {
@@ -156,4 +157,15 @@ Json current = Json::string("en");
   if (title == "Host") return "宿主";
   return std::string(title);
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> messages() {
+  const char* locale = active_locale();
+  if (locale == nullptr) return opaque_undefined();
+  try {
+    return js_numbers(cppan::parse(std::string_view(locale) == "zh" ? i18n_catalog_zh : i18n_catalog_en));
+  } catch (const cppan::JsonError& error) {
+    return cppan::unexpected(type_error(error.what()));
+  }
+}
+
 }  // namespace i18n

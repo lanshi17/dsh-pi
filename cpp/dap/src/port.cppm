@@ -25,9 +25,13 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseDapConfig(std::string_view text);
 
+// readDapConfig — Read the user DAP configuration.
+// no return annotation: this returns cppan::Json; give it a real type in the port
+[[nodiscard]] cppan::Result<cppan::Json> readDapConfig(std::string_view home);
+
 // resolveAdapter — Resolve the adapter a call should use.
 // no return annotation: this returns cppan::Json; give it a real type in the port
-[[nodiscard]] cppan::Result<cppan::Json> resolveAdapter(const cppan::Json& config, const cppan::Json& requested);
+[[nodiscard]] cppan::Result<cppan::Json> resolveAdapter(const cppan::Json& config, const cppan::Json& requested, std::string_view home);
 
 // formatThreads — Render DAP threads.
 [[nodiscard]] cppan::Result<std::string> formatThreads(const cppan::Json& body);

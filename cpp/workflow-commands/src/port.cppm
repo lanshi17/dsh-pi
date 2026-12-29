@@ -22,6 +22,9 @@ using cppan::PortError;
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> isWorkflowCommand(std::string_view value);
 
+// workflowPrompt — Build the user turn for one workflow command.
+[[nodiscard]] cppan::Result<std::string> workflowPrompt(const cppan::Json& command, std::string_view rawInput, const cppan::Json& cwd, const cppan::Json& dshHome);
+
 // workflowPreflight — Refuse a workflow that cannot do useful work; `/dsh review` with no target reviews the working tree, `/dsh commit` always works from it; a clean tree makes both a wasted model turn; `unknown` never blocks; command is workflow name; rawInput is arguments after the command; state is working-tree state; returns a user-facing refusal, or undefined to proceed.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> workflowPreflight(const cppan::Json& command, std::string_view rawInput, const cppan::Json& state);

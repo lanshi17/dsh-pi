@@ -13,10 +13,15 @@ module;
 #include <vector>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
+#include "cppan/security_support.hpp"
 module security;
 namespace security {
 namespace {
 using cppan::Json;
+using ::write_atomic;
+using ::read_text_file;
+using ::workspace_data_path;
+using ::checked_data_path;
 bool security_enabled = false;
 [[nodiscard]] cppan::PortError type_error(std::string m) { return cppan::PortError{"TypeError", std::move(m)}; }
 [[nodiscard]] const Json* get(const Json& value, const char* key) { return value.is_object() ? value.find(key) : nullptr; }
@@ -537,4 +542,104 @@ bool security_enabled = false;
 [[nodiscard]] cppan::Result<bool> isSecurityEnabled() {
   return security_enabled;
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> readSecurityConfig(std::string_view home) {
+  Json::Object scanners;
+  scanners.emplace_back("semgrep", Json::object({
+      {"command", Json::string("semgrep")},
+      {"args", Json::array({Json::string("scan"), Json::string("--json"), Json::string("--quiet"), Json::string("--config"), Json::string("p/default"), Json::string(".")})},
+  }));
+  scanners.emplace_back("trivy", Json::object({
+      {"command", Json::string("trivy")},
+      {"args", Json::array({Json::string("fs"), Json::string("--format"), Json::string("json"), Json::string("--quiet"), Json::string("--scanners"), Json::string("vuln,misconfig"), Json::string(".")})},
+  }));
+  const std::string path = securityConfigPath(home).value();
+  std::error_code ec;
+  if (std::filesystem::exists(path, ec)) {
+    std::ifstream input(path, std::ios::binary);
+    if (input) {
+      std::ostringstream buffer;
+      buffer << input.rdbuf();
+      const auto parsed = parseSecurityConfig(buffer.str());
+      if (parsed.has_value() && parsed->is_object()) {
+        const Json* config = parsed->find("config");
+        const Json* parsed_scanners = config != nullptr && config->is_object() ? config->find("scanners") : nullptr;
+        if (parsed_scanners != nullptr && parsed_scanners->is_object()) {
+          for (const auto& [name, value] : parsed_scanners->as_object()) {
+            bool replaced = false;
+            for (auto& entry : scanners) {
+              if (entry.first == name) { entry.second = value; replaced = true; break; }
+            }
+            if (!replaced) scanners.emplace_back(name, value);
+          }
+        }
+      }
+    }
+  }
+  Json::Object out;
+  out.emplace_back("scanners", Json::object(std::move(scanners)));
+  return Json::object(std::move(out));
+}
+
+namespace {
+using cppan::Json;
+[[nodiscard]] std::optional<std::string> security_dsh_home(const Json& value) {
+  if (value.is_string()) return value.as_string();
+  if (value.is_null()) return std::string("");
+  if (value.is_object() && value.find("$opaque") != nullptr) return std::nullopt;
+  return std::nullopt;
+}
+[[nodiscard]] std::string security_dir_impl(std::string_view cwd, const Json& dshHome) {
+  const auto value = security_dsh_home(dshHome);
+  std::optional<std::string_view> opt;
+  if (value.has_value()) opt = std::string_view(*value);
+  return workspace_data_path_for(cwd, "security", opt);
+}
+}  // namespace
+
+[[nodiscard]] cppan::Result<std::string> securityDir(std::string_view cwd, const cppan::Json& dshHome) {
+  try {
+    return security_dir_impl(cwd, dshHome);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+
+[[nodiscard]] cppan::Result<std::vector<std::string>> listScans(std::string_view cwd, const cppan::Json& dshHome) {
+  std::vector<std::string> names;
+  try {
+    const std::string dir = security_dir_impl(cwd, dshHome);
+    std::error_code ec;
+    std::filesystem::directory_iterator it(dir, ec);
+    if (ec) return names;
+    for (; it != std::filesystem::directory_iterator(); it.increment(ec)) {
+      if (ec) break;
+      const std::string name = it->path().filename().string();
+      if (name.size() >= 5 && name.ends_with(".json")) names.push_back(name.substr(0, name.size() - 5));
+    }
+    std::sort(names.begin(), names.end());
+    std::reverse(names.begin(), names.end());
+  } catch (...) {
+  }
+  return names;
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> readScan(std::string_view cwd, std::string_view id, const cppan::Json& dshHome) {
+  try {
+    const std::string dir = security_dir_impl(cwd, dshHome);
+    const auto dsh_value = security_dsh_home(dshHome);
+    const std::string anchor = dsh_value.has_value() && !dsh_value->empty() ? *dsh_value : dir;
+    const std::string file = checked_data_path(dir, std::string(id) + ".json", anchor);
+    std::ifstream input(file, std::ios::binary);
+    if (!input) return Json::object({{"$opaque", Json::string("undefined")}});
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    const Json parsed = cppan::parse(buffer.str());
+    const Json* findings = parsed.is_object() ? parsed.find("findings") : nullptr;
+    if (findings != nullptr && findings->is_array()) return parsed;
+  } catch (...) {
+  }
+  return Json::object({{"$opaque", Json::string("undefined")}});
+}
+
 }  // namespace security
