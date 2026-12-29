@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "settingsFilePath": "std::string_view",
+    "readTuiSettings": "const cppan::Json*",
+    "mergeTuiSettings": "const cppan::Json*",
+    "toggleSetting": "const cppan::Json*",
+    "settingsSnapshot": "const cppan::Json*",
+    "settingsRows": "const cppan::Json*",
+    "formatSettingsPanelRows": "const cppan::Json*",
+    "writeTuiSettings": "const cppan::Json*"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "devlexConfigPath": "std::string_view",
+    "parseDevlexConfig": "const cppan::Json*",
+    "readDevlexConfig": "const cppan::Json*"
+  }
+}

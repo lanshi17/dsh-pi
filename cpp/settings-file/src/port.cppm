@@ -18,6 +18,8 @@ export namespace settings_file {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // settingsFilePath — Default settings path, beside the user's rules and memory; home is home directory override (tests); returns the absolute settings file path.
 [[nodiscard]] cppan::Result<std::string> settingsFilePath(std::string_view home);
 
@@ -48,5 +50,15 @@ using cppan::PortError;
 // formatSettingsPanelRows — Format `/settings` base rows and extra sub-panel entries into one visible-width-aligned column.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> formatSettingsPanelRows(const cppan::Json& rows, const cppan::Json& extras);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view settingsFilePathFast(std::string_view home);
+[[nodiscard]] const cppan::Json* readTuiSettingsFast(std::string_view file);
+[[nodiscard]] const cppan::Json* mergeTuiSettingsFast(const cppan::Json& config, const cppan::Json& settings);
+[[nodiscard]] const cppan::Json* toggleSettingFast(const cppan::Json& snapshot, const cppan::Json& key);
+[[nodiscard]] const cppan::Json* settingsSnapshotFast(const cppan::Json& config);
+[[nodiscard]] const cppan::Json* settingsRowsFast(const cppan::Json& snapshot);
+[[nodiscard]] const cppan::Json* formatSettingsPanelRowsFast(const cppan::Json& rows, const cppan::Json& extras);
+[[nodiscard]] const cppan::Json* writeTuiSettingsFast(std::string_view file, const cppan::Json& patch);
 
 }  // namespace settings_file

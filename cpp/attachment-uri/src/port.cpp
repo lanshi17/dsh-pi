@@ -164,8 +164,7 @@ struct Dims { double width = 0; double height = 0; bool ok = false; };
 [[nodiscard]] Json raster_result(std::string_view data, std::string_view media) {
   const auto bytes = decode_b64(data);
   if (!bytes) return opaque("undefined");
-  const Dims dims = dimensions(*bytes, media);
-  if (!dims.ok) return opaque("undefined");
+  const Dims dims = dimensions(*bytes, media); if (!dims.ok) return opaque("undefined");
   return Json::object({{"kind", Json::string("image")}, {"data", Json::string(std::string(data))},
       {"mediaType", Json::string(std::string(media))}, {"width", Json::real(dims.width)}, {"height", Json::real(dims.height)}});
 }
@@ -213,4 +212,7 @@ struct Dims { double width = 0; double height = 0; bool ok = false; };
   if (!valid_utf8(text)) return opaque("undefined");
   return Json::object({{"kind", Json::string("code")}, {"name", Json::string(*name)}, {"text", Json::string(text)}});
 }
+[[nodiscard]] const cppan::Json* decodeBase64Fast(std::string_view encoded, double limit) { if (encoded.empty()) return nullptr; static thread_local cppan::Json storage; const cppan::Result<cppan::Json> built = decodeBase64(encoded, limit); if (!built.has_value()) throw built.error(); storage = *built; return &storage; }
+[[nodiscard]] const cppan::Json* rasterPayloadFast(std::string_view data, std::string_view mediaType) { if (data.empty()) return nullptr; static thread_local cppan::Json storage; const cppan::Result<cppan::Json> built = rasterPayload(data, mediaType); if (!built.has_value()) throw built.error(); storage = *built; return &storage; }
+[[nodiscard]] const cppan::Json* decodeAttachmentUriFast(std::string_view uri) { if (uri.empty()) return nullptr; static thread_local cppan::Json storage; const cppan::Result<cppan::Json> built = decodeAttachmentUri(uri); if (!built.has_value()) throw built.error(); storage = *built; return &storage; }
 }  // namespace attachment_uri

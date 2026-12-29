@@ -314,4 +314,83 @@ using ::write_atomic;
   return Json::object({{"$opaque", Json::string("undefined")}});
 }
 
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] std::string_view settingsFilePathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/settings.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = settingsFilePath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* readTuiSettingsFast(std::string_view file) {
+  static thread_local cppan::Json storage;
+  if (file.empty()) {
+    static const cppan::Json value = cppan::Json::object();
+    return &value;
+  }
+  const cppan::Result<cppan::Json> built = readTuiSettings(file);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* mergeTuiSettingsFast(const cppan::Json& config, const cppan::Json& settings) {
+  if (settings.is_object() && settings.as_object().empty() && config.is_object()) return &config;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = mergeTuiSettings(config, settings);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* toggleSettingFast(const cppan::Json& snapshot, const cppan::Json& key) {
+  if (!key.is_string()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = toggleSetting(snapshot, key);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* settingsSnapshotFast(const cppan::Json& config) {
+  if (config.is_object() && config.as_object().empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = settingsSnapshot(cppan::Json::object());
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = settingsSnapshot(config);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* settingsRowsFast(const cppan::Json& snapshot) {
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = settingsRows(snapshot);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* formatSettingsPanelRowsFast(const cppan::Json& rows, const cppan::Json& extras) {
+  if (rows.is_array() && rows.as_array().empty() && extras.is_array() && extras.as_array().empty()) {
+    static const cppan::Json value = cppan::Json::array();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = formatSettingsPanelRows(rows, extras);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* writeTuiSettingsFast(std::string_view file, const cppan::Json& patch) {
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = writeTuiSettings(file, patch);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace settings_file

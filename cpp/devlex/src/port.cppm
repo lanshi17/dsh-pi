@@ -18,6 +18,8 @@ export namespace devlex {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // devlexConfigPath — User configuration path.
 [[nodiscard]] cppan::Result<std::string> devlexConfigPath(std::string_view home);
 
@@ -28,5 +30,10 @@ using cppan::PortError;
 // readDevlexConfig — Read the user DevLex configuration. The user file wins over a `DEVLEX_ROOT` checkout fallback.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> readDevlexConfig(std::string_view home, const cppan::Json& env);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view devlexConfigPathFast(std::string_view home);
+[[nodiscard]] const cppan::Json* parseDevlexConfigFast(std::string_view text);
+[[nodiscard]] const cppan::Json* readDevlexConfigFast(std::string_view home, const cppan::Json& env);
 
 }  // namespace devlex

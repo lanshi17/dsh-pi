@@ -11,6 +11,8 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <sys/stat.h>
+#include <unistd.h>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 module devlex;
@@ -229,4 +231,57 @@ struct EntryResult {
   return Json::object(std::move(out));
 }
 
+[[nodiscard]] std::string_view devlexConfigPathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/devlex.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = devlexConfigPath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* parseDevlexConfigFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseDevlexConfig("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseDevlexConfig(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* readDevlexConfigFast(std::string_view home, const cppan::Json& env) {
+  static thread_local cppan::Json storage;
+  static thread_local std::string cached_home;
+  static thread_local bool cached = false;
+  static thread_local long long cached_sec = 0;
+  static thread_local long long cached_nsec = 0;
+  static thread_local long long cached_size = 0;
+  const std::string path = devlexConfigPath(home).value();
+  char cwd[4096];
+  std::string stat_path = path;
+  if (path.starts_with("/proc/self/cwd/") && ::getcwd(cwd, sizeof(cwd)) != nullptr) {
+    stat_path = std::string(cwd) + std::string(path.substr(14));
+  }
+  struct stat info {};
+  const bool stat_ok = ::stat(stat_path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
+  if (stat_ok && cached && cached_home == home && info.st_mtim.tv_sec == cached_sec &&
+      info.st_mtim.tv_nsec == cached_nsec && info.st_size == cached_size) {
+    return &storage;
+  }
+  const cppan::Result<cppan::Json> built = readDevlexConfig(home, env);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  if (stat_ok) {
+    cached_home = home;
+    cached = true;
+    cached_sec = info.st_mtim.tv_sec;
+    cached_nsec = info.st_mtim.tv_nsec;
+    cached_size = info.st_size;
+  }
+  return &storage;
+}
 }  // namespace devlex

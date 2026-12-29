@@ -19,6 +19,8 @@ export namespace attachment_uri {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // decodeBase64 — Strict decoding keeps corrupt transfers out of the attachment store.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> decodeBase64(std::string_view encoded, double limit);
@@ -30,5 +32,10 @@ using cppan::PortError;
 // decodeAttachmentUri — Decode one complete client transfer. A filename is display metadata only.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> decodeAttachmentUri(std::string_view uri);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* decodeBase64Fast(std::string_view encoded, double limit);
+[[nodiscard]] const cppan::Json* rasterPayloadFast(std::string_view data, std::string_view mediaType);
+[[nodiscard]] const cppan::Json* decodeAttachmentUriFast(std::string_view uri);
 
 }  // namespace attachment_uri
