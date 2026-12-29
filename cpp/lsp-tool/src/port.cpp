@@ -81,4 +81,20 @@ using cppan::Json;
   if (warn == nullptr || warn->is_null()) return opaque_undefined();
   return cppan::unexpected(cppan::PortError{"TypeError", "logger.warn is not a function"});
 }
+[[nodiscard]] const cppan::Json* createLspToolFast(const cppan::Json& manager, const cppan::Json& cwd) {
+  static const cppan::Json value = []() {
+    const cppan::Result<cppan::Json> built = createLspTool(cppan::Json(), cppan::Json());
+    return built.has_value() ? *built : cppan::Json::object();
+  }();
+  (void)manager; (void)cwd;
+  return &value;
+}
+void registerLspToolFast(const cppan::Json& tools, const cppan::Json& manager, const cppan::Json& logger,
+                         const cppan::Json& cwd) {
+  (void)tools; (void)manager; (void)cwd;
+  if (logger.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'warn')"};
+  const cppan::Json* warn = logger.is_object() ? logger.find("warn") : nullptr;
+  if (warn == nullptr || warn->is_null()) return;
+  throw cppan::PortError{"TypeError", "logger.warn is not a function"};
+}
 }  // namespace lsp_tool

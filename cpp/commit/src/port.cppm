@@ -18,6 +18,8 @@ export namespace commit {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseCommitRequest — Parse `/commit` arguments; raw is text after the command; returns the request, or a usage error.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseCommitRequest(std::string_view raw);
@@ -25,5 +27,8 @@ using cppan::PortError;
 // registerCommitRecorder — Observe the final live execution, including native calls inside a PTC dispatch.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerCommitRecorder(const cppan::Json& ctx, const cppan::Json& current);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseCommitRequestFast(std::string_view raw);
 
 }  // namespace commit

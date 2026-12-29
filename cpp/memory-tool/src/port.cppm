@@ -18,6 +18,8 @@ export namespace memory_tool {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // createMemoryTool — Build the `dsh_memory` definition; config is resolved plugin config; cwd is session directory provider defaulting to the process directory; runtime is optional credential resolver and fetch transport for memory vectors; returns a registry-ready tool definition.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createMemoryTool(const cppan::Json& config, const cppan::Json& cwd, const cppan::Json& runtime);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // registerMemoryTool — Register `dsh_memory` with the host tool registry; tools is ctx.tools surface; config is resolved plugin config; logger is host logger; cwd is session directory provider defaulting to the process directory; runtime is optional credential resolver and fetch transport for memory vectors; returns the registration disposer, or undefined when the registry refuses it.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerMemoryTool(const cppan::Json& tools, const cppan::Json& config, const cppan::Json& logger, const cppan::Json& cwd, const cppan::Json& runtime);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* createMemoryToolFast(const cppan::Json& config, const cppan::Json& cwd, const cppan::Json& runtime);
+void registerMemoryToolFast(const cppan::Json& tools, const cppan::Json& config, const cppan::Json& logger, const cppan::Json& cwd, const cppan::Json& runtime);
 
 }  // namespace memory_tool

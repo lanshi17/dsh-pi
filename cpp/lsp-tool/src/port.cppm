@@ -18,6 +18,8 @@ export namespace lsp_tool {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // createLspTool — Build the `lsp` definition; manager is lazily started language servers; cwd is session workspace provider; returns a registry-ready tool definition.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createLspTool(const cppan::Json& manager, const cppan::Json& cwd);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // registerLspTool — Register the tool when the tools service is mounted; tools is host tools service; manager is language-server manager; logger is host logger for registration failures; cwd is session workspace provider; returns the registration disposer, or undefined when refused.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerLspTool(const cppan::Json& tools, const cppan::Json& manager, const cppan::Json& logger, const cppan::Json& cwd);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* createLspToolFast(const cppan::Json& manager, const cppan::Json& cwd);
+void registerLspToolFast(const cppan::Json& tools, const cppan::Json& manager, const cppan::Json& logger, const cppan::Json& cwd);
 
 }  // namespace lsp_tool

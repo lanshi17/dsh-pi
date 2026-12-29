@@ -41,4 +41,16 @@ using cppan::Json;
   }
   return opaque_undefined();
 }
+[[nodiscard]] const cppan::Json* completionDenialFast(const cppan::Json& work, const cppan::Json& args) {
+  if (!args.is_object()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = completionDenial(work, args);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  if (storage.is_object() && storage.as_object().size() == 1) {
+    const cppan::Json* marker = storage.find("$opaque");
+    if (marker != nullptr && marker->is_string() && marker->as_string() == "undefined") return nullptr;
+  }
+  return &storage;
+}
 }  // namespace timeline

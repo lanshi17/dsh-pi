@@ -271,4 +271,7 @@ constexpr std::string_view NO_RESET = "No future rate-limit reset reported by th
   Json::Object out; out.emplace_back("due", Json::real(due)); out.emplace_back("prompt", Json::string(std::move(prompt)));
   return Json::object(std::move(out));
 }
+[[nodiscard]] const cppan::Json* parseScheduleFast(std::string_view input, double now, const cppan::Json& resetAt) {
+  if (input.empty()) { static const cppan::Json value = usage_error(); return &value; }
+  static thread_local cppan::Json storage; const cppan::Result<cppan::Json> built = parseSchedule(input, now, resetAt); if (!built.has_value()) throw built.error(); storage = *built; return &storage; }
 }  // namespace automation_time

@@ -112,4 +112,20 @@ using cppan::Json;
       "TypeError",
       "node.props is not a function. (In 'node.props()', 'node.props' is " + describe(props) + ")"});
 }
+[[nodiscard]] const cppan::Json* paintCompatFieldFast(const cppan::Json& options) {
+  if (options.is_null()) throw cppan::PortError{"TypeError", "null is not an object (evaluating 'options.width')"};
+  const cppan::Json* raw_width = prop(options, "width");
+  const double number = to_number(raw_width);
+  const double truncated = std::trunc(number);
+  if (!std::isnan(truncated) && truncated <= 0.0) {
+    static const cppan::Json value = cppan::Json::object(
+        {{"rows", cppan::Json::array({cppan::Json::string("")})}, {"cursor", cppan::Json::null()}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = paintCompatField(options);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace render_field

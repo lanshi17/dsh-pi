@@ -18,8 +18,13 @@ export namespace config {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // resolveTuiConfig — Apply direct-call defaults after Loader schema validation has normally run; config is deployment-provided terminal presentation settings; returns complete settings consumed by the TUI renderer.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> resolveTuiConfig(const cppan::Json& config);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* resolveTuiConfigFast(const cppan::Json& config);
 
 }  // namespace config

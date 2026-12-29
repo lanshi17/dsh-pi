@@ -19,8 +19,13 @@ export namespace automation_time {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseSchedule — Parse an addition only. Listing and cancelling never evaluate the clock.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSchedule(std::string_view input, double now, const cppan::Json& resetAt);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseScheduleFast(std::string_view input, double now, const cppan::Json& resetAt);
 
 }  // namespace automation_time

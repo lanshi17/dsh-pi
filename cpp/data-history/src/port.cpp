@@ -68,4 +68,23 @@ using cppan::Json;
   (void)label;
   return cppan::unexpected(dsh_home_error());
 }
+[[nodiscard]] const cppan::Json& empty_history_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
+}
+[[nodiscard]] const cppan::Json* listHistoryFast(const cppan::Json& options) {
+  if (options.is_object()) {
+    const cppan::Json* limit = prop(options, "limit");
+    const cppan::Json* offset = prop(options, "offset");
+    if (limit != nullptr && limit->is_number() && limit->as_number() == 0.0 &&
+        (offset == nullptr || (is_safe_integer(*offset) && offset->as_number() >= 0.0))) {
+      return &empty_history_array();
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = listHistory(options);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace data_history

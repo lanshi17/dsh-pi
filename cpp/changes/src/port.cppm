@@ -18,8 +18,20 @@ export namespace changes {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ChatChangesFast {
+  std::string_view root;
+  const cppan::Json* files;
+  const cppan::Json* title;
+  const char* empty_text;
+};
+
+
 // chatChanges — Both live and replayed cards expose only successful result-time diffs.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> chatChanges(std::string_view root, const cppan::Json& cards, const cppan::Json& title);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] ChatChangesFast chatChangesFast(std::string_view root, const cppan::Json& cards, const cppan::Json& title);
 
 }  // namespace changes

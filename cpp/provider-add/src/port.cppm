@@ -18,6 +18,8 @@ export namespace provider_add {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 [[nodiscard]] cppan::Result<bool> validProviderUrl(std::string_view value);
 
 // parseProviderAdd — Parse `/provider add` or `dsh-pi data provider set` arguments.
@@ -27,5 +29,10 @@ using cppan::PortError;
 // providerSettingsValue — Build the `llm-pi-ai` settings value for one route.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> providerSettingsValue(const cppan::Json& profile);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] bool validProviderUrlFast(std::string_view value);
+[[nodiscard]] const cppan::Json* parseProviderAddFast(const cppan::Json& raw);
+[[nodiscard]] const cppan::Json* providerSettingsValueFast(const cppan::Json& profile);
 
 }  // namespace provider_add

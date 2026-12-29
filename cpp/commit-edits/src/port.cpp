@@ -496,4 +496,32 @@ struct Image { bool present = false; std::string value; };
   };
   return Json::object({{"head", encode_image(head_image)}, {"index", encode_image(index_image)}});
 }
+[[nodiscard]] const cppan::Json& empty_change_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
+}
+[[nodiscard]] const cppan::Json* toolChangesFast(std::string_view name, const cppan::Json& value) {
+  if (!value.is_object() || (name != "edit" && name != "write" && name != "apply_patch")) {
+    return &empty_change_array();
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = toolChanges(name, value);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* isolateFast(const cppan::Json& changes, const cppan::Json& head,
+                                            const cppan::Json& index, const cppan::Json& work) {
+  if (changes.is_array() && changes.as_array().empty() && head.is_null() && index.is_null() &&
+      (work.is_null() || work.is_string())) {
+    static const cppan::Json value = cppan::Json::object(
+        {{"head", cppan::Json::null()}, {"index", cppan::Json::null()}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = isolate(changes, head, index, work);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace commit_edits

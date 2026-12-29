@@ -18,6 +18,8 @@ export namespace builtin_plugins {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // builtinPlugin — Look up one built-in definition by id.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> builtinPlugin(const cppan::Json& id);
@@ -28,5 +30,10 @@ using cppan::PortError;
 // emptySharedPlugins — Empty override state, used when the launcher-wide file is absent.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> emptySharedPlugins();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* builtinPluginFast(const cppan::Json& id);
+[[nodiscard]] std::string_view sharedPluginStatePathFast(std::string_view home);
+[[nodiscard]] const cppan::Json* emptySharedPluginsFast();
 
 }  // namespace builtin_plugins

@@ -49,4 +49,15 @@ namespace {
   if (ctx.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'on')"));
   return cppan::unexpected(type_error("ctx.on is not a function"));
 }
+[[nodiscard]] const cppan::Json* parseCommitRequestFast(std::string_view raw) {
+  if (raw.empty()) {
+    static const cppan::Json value = cppan::Json::object({{"request", cppan::Json::object()}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseCommitRequest(raw);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace commit

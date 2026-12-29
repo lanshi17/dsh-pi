@@ -88,4 +88,21 @@ using cppan::Json;
   if (warn == nullptr || warn->is_null()) return opaque_undefined();
   return cppan::unexpected(cppan::PortError{"TypeError", "logger.warn is not a function"});
 }
+[[nodiscard]] const cppan::Json* createMemoryToolFast(const cppan::Json& config, const cppan::Json& cwd,
+                                                      const cppan::Json& runtime) {
+  static const cppan::Json value = []() {
+    const cppan::Result<cppan::Json> built = createMemoryTool(cppan::Json(), cppan::Json(), cppan::Json());
+    return built.has_value() ? *built : cppan::Json::object();
+  }();
+  (void)config; (void)cwd; (void)runtime;
+  return &value;
+}
+void registerMemoryToolFast(const cppan::Json& tools, const cppan::Json& config, const cppan::Json& logger,
+                            const cppan::Json& cwd, const cppan::Json& runtime) {
+  (void)tools; (void)config; (void)cwd; (void)runtime;
+  if (logger.is_null()) throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'warn')"};
+  const cppan::Json* warn = logger.is_object() ? logger.find("warn") : nullptr;
+  if (warn == nullptr || warn->is_null()) return;
+  throw cppan::PortError{"TypeError", "logger.warn is not a function"};
+}
 }  // namespace memory_tool

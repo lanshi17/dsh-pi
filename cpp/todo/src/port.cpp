@@ -131,4 +131,32 @@ using cppan::Json;
   }
   return Json::array(std::move(rows));
 }
+[[nodiscard]] const cppan::Json& empty_todo_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
+}
+[[nodiscard]] const cppan::Json* latestTodosFast(const cppan::Json& events) {
+  if (!events.is_array()) throw type_error("events is not iterable");
+  if (events.as_array().empty()) return &empty_todo_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = latestTodos(events);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* todoRowsFast(const cppan::Json& todos) {
+  if (!todos.is_array()) throw type_error("todos is not iterable");
+  if (todos.as_array().empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = todoRows(cppan::Json::array());
+      return built.has_value() ? *built : cppan::Json::array();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = todoRows(todos);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace todo

@@ -18,6 +18,8 @@ export namespace commit_edits {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // toolChanges — `value`, unlike `meta.diffs`, contains complete, applied file images.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> toolChanges(std::string_view name, const cppan::Json& value);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // isolate — Verify that every edit survives on disk, then transplant it to HEAD and index independently.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> isolate(const cppan::Json& changes, const cppan::Json& head, const cppan::Json& index, const cppan::Json& work);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* toolChangesFast(std::string_view name, const cppan::Json& value);
+[[nodiscard]] const cppan::Json* isolateFast(const cppan::Json& changes, const cppan::Json& head, const cppan::Json& index, const cppan::Json& work);
 
 }  // namespace commit_edits

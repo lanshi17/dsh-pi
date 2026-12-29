@@ -18,6 +18,8 @@ export namespace todo {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // latestTodos — Fold the latest `todo/write` snapshot; events is durable session events in log order; returns the newest list, or an empty list before the first write.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> latestTodos(const cppan::Json& events);
@@ -25,5 +27,9 @@ using cppan::PortError;
 // todoRows — Build the `/todo` panel rows; todos is current list; returns counts then one row per entry.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> todoRows(const cppan::Json& todos);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* latestTodosFast(const cppan::Json& events);
+[[nodiscard]] const cppan::Json* todoRowsFast(const cppan::Json& todos);
 
 }  // namespace todo

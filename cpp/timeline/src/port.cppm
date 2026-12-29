@@ -18,11 +18,16 @@ export namespace timeline {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // timeline — Timeline is optional. Read the registered wire view, including user-edited priorities.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> timeline(const cppan::Json& agent);
 
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> completionDenial(const cppan::Json& work, const cppan::Json& args);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* completionDenialFast(const cppan::Json& work, const cppan::Json& args);
 
 }  // namespace timeline

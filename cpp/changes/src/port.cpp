@@ -74,4 +74,24 @@ struct FileGroup { std::string path; Json::Array hunks; };
                        {"title", std::move(chosen_title)},
                        {"empty", Json::string("No completed file edits in this chat view.")}});
 }
+[[nodiscard]] ChatChangesFast chatChangesFast(std::string_view root, const cppan::Json& cards,
+                                              const cppan::Json& title) {
+  if (cards.is_array() && cards.as_array().empty() && title.is_null()) {
+    static const cppan::Json empty_files = cppan::Json::array();
+    return ChatChangesFast{root, &empty_files, nullptr, "No completed file edits in this chat view."};
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = chatChanges(root, cards, title);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  const cppan::Json* root_field = storage.is_object() ? storage.find("root") : nullptr;
+  const cppan::Json* files = storage.is_object() ? storage.find("files") : nullptr;
+  const cppan::Json* title_field = storage.is_object() ? storage.find("title") : nullptr;
+  const cppan::Json* empty_field = storage.is_object() ? storage.find("empty") : nullptr;
+  return ChatChangesFast{root_field != nullptr && root_field->is_string() ? std::string_view(root_field->as_string())
+                                                                         : std::string_view{},
+                          files, title_field,
+                          empty_field != nullptr && empty_field->is_string()
+                              ? empty_field->as_string().c_str() : ""};
+}
 }  // namespace changes

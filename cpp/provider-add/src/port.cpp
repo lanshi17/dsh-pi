@@ -412,4 +412,39 @@ void set_field(Json::Object& object, std::string_view name, const Json& value) {
   result.emplace_back("models", Json::array(std::move(models)));
   return js_numbers(Json::object(std::move(result)));
 }
+[[nodiscard]] bool validProviderUrlFast(std::string_view value) {
+  if (value.empty()) return false;
+  const cppan::Result<bool> built = validProviderUrl(value);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] const cppan::Json* parseProviderAddFast(const cppan::Json& raw) {
+  if (raw.is_string() && raw.as_string().empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseProviderAdd(cppan::Json::string(""));
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseProviderAdd(raw);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* providerSettingsValueFast(const cppan::Json& profile) {
+  if (profile.is_object()) {
+    const cppan::Json* catalog = profile.find("catalog");
+    if (catalog != nullptr && catalog->is_bool() && catalog->as_bool() &&
+        profile.find("displayName") == nullptr && profile.find("apiKeyEnv") == nullptr) {
+      static const cppan::Json value = cppan::Json::object();
+      return &value;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = providerSettingsValue(profile);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace provider_add

@@ -140,4 +140,32 @@ const Meta TABLE[] = {
   out.emplace_back("disabled", Json::object({{"$opaque", Json::string("Set")}}));
   return Json::object(std::move(out));
 }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* builtinPluginFast(const cppan::Json& id) {
+  if (!id.is_string()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = builtinPlugin(id);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] std::string_view sharedPluginStatePathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/builtin-plugins.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = sharedPluginStatePath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* emptySharedPluginsFast() {
+  static const cppan::Json value = []() {
+    const cppan::Result<cppan::Json> built = emptySharedPlugins();
+    return built.has_value() ? *built : cppan::Json::object();
+  }();
+  return &value;
+}
 }  // namespace builtin_plugins

@@ -18,7 +18,12 @@ export namespace render_field {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> paintCompatField(const cppan::Json& options);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* paintCompatFieldFast(const cppan::Json& options);
 
 }  // namespace render_field

@@ -18,6 +18,8 @@ export namespace data_history {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // previewHistory — Recent conversation prose in reading order, regardless of archive status.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> previewHistory(std::string_view id);
@@ -36,5 +38,8 @@ using cppan::PortError;
 // labelHistory — Clearing a label reveals the original DSH title or first user prompt.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> labelHistory(std::string_view id, std::string_view label);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* listHistoryFast(const cppan::Json& options);
 
 }  // namespace data_history

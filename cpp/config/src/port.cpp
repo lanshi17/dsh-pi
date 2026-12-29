@@ -133,4 +133,18 @@ using cppan::Json;
   out.emplace_back("title", value_or_default(config, "title", Json::string("DeepSeek Harness")));
   return Json::object(std::move(out));
 }
+[[nodiscard]] const cppan::Json* resolveTuiConfigFast(const cppan::Json& config) {
+  if (config.is_null()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = resolveTuiConfig(cppan::Json::null());
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = resolveTuiConfig(config);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace config

@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "completionDenial": "const cppan::Json*"
+  }
+}
