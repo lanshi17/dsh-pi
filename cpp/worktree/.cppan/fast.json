@@ -1,0 +1,11 @@
+{
+  "functions": {
+    "defaultWorktreeBranch": "void",
+    "isValidWorktreeBranch": "bool",
+    "parseWorktreeList": "const cppan::Json*",
+    "worktreePathFor": "std::string_view",
+    "worktreeRows": "const cppan::Json*",
+    "resolveWorktreeTarget": "const cppan::Json*",
+    "worktreesHome": "std::string_view"
+  }
+}

@@ -1,0 +1,384 @@
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "off", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "off", "ocrMineruPreset": "precise", "ocrMineruEndpoint": "https://x", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "auto", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "precise", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "https://custom", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "   ", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "custom", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "custom", "ocrPaddleEndpoint": "https://p", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "both", "ocrMineruPreset": "precise", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "both", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "", "ocrPaddlePreset": "custom", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "both", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "m", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "weird", "ocrMineruPreset": "unknown", "ocrMineruEndpoint": "", "ocrPaddlePreset": "wat", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "e", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "off", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "off", "ocrMineruPreset": "precise", "ocrMineruEndpoint": "https://x", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "auto", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "precise", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "https://custom", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "   ", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "custom", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "paddle", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "custom", "ocrPaddleEndpoint": "https://p", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "both", "ocrMineruPreset": "precise", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "both", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "", "ocrPaddlePreset": "custom", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "both", "ocrMineruPreset": "custom", "ocrMineruEndpoint": "m", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "weird", "ocrMineruPreset": "unknown", "ocrMineruEndpoint": "", "ocrPaddlePreset": "wat", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "e", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "", "ocrMineruPreset": "agent", "ocrMineruEndpoint": "", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "", "ocrMineruApiKeyEnv": "M", "ocrPaddleApiKeyEnv": "P"}, true]}
+{"fn": "formatOcrSummary", "args": [null, false]}
+{"fn": "formatOcrSummary", "args": [null, true]}
+{"fn": "formatOcrSummary", "args": [5, false]}
+{"fn": "formatOcrSummary", "args": [5, true]}
+{"fn": "formatOcrSummary", "args": ["x", false]}
+{"fn": "formatOcrSummary", "args": ["x", true]}
+{"fn": "formatOcrSummary", "args": [[], false]}
+{"fn": "formatOcrSummary", "args": [[], true]}
+{"fn": "formatOcrSummary", "args": [{}, false]}
+{"fn": "formatOcrSummary", "args": [{}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": null}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": null}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": 5}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": 5}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": "mineru"}, true]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": true, "ocrMineruPreset": "agent", "ocrPaddlePreset": "custom"}, false]}
+{"fn": "formatOcrSummary", "args": [{"ocrProvider": true, "ocrMineruPreset": "agent", "ocrPaddlePreset": "custom"}, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "PaddleOCR", "defaultApiKeyEnv": "PADDLEOCR_API_KEY"}, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "", "defaultApiKeyEnv": ""}, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "T"}, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"defaultApiKeyEnv": "D"}, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{}, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [null, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [5, "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {}, false, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {}, false, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": ["str", "KEY_REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "MINERU_API_KEY", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "  spaced  ", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "bad\nline\tkey", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "\u001b[31mKEY\u001b[0m", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "C1", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "unicode 键😀", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", null, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "file"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "env"}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": false}, false, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", null, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "file"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "env"}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": false}, false, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", null, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", null, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": false}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": false}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true, "source": "env"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true, "source": "env"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "other"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true, "source": "other"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": true, "source": "other"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": true, "source": "other"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": false, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": false, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": false, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": 1, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": 1, "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": 1, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": 1, "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": "yes", "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": "yes", "source": "file"}, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", {"configured": "yes", "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", {"configured": "yes", "source": "file"}, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", 5, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", 5, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", 5, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", 5, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", "x", true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", "x", true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", "x", true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", "x", true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", false, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", false, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", false, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", false, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", true, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", true, true, false]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "", true, true, true]}
+{"fn": "formatOcrKeyRow", "args": [{"title": "MinerU", "defaultApiKeyEnv": "MINERU_API_KEY"}, "REF", true, true, true]}

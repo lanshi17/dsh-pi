@@ -1,0 +1,130 @@
+{
+  "unit": "dsh-plugin-market",
+  "module": "src.terminal.chat.marketplace.dsh-plugin-market",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/marketplace/dsh-plugin-market.ts",
+  "lines": 409,
+  "functions": [
+    {
+      "name": "parseDshPluginCatalog",
+      "line": 136,
+      "params": [
+        {
+          "name": "payload",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse and normalize one dsh-plugin hub catalog payload; payload is parsed JSON array from the hub; returns valid entries, malformed entries are skipped."
+      ],
+      "risks": []
+    },
+    {
+      "name": "searchDshPluginEntries",
+      "line": 147,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Search normalized entries by name, owner, description, features, topics and category; entries is catalog snapshot; query is whitespace-separated terms, all must match, empty returns popular; limit is result cap; returns matching entries sorted by stars descending, then name."
+      ],
+      "risks": []
+    },
+    {
+      "name": "dshPluginCatalogUrl",
+      "line": 172,
+      "params": [
+        {
+          "name": "locale",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve the catalog URL for the active locale or test override."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clearDshPluginCatalogCache",
+      "line": 181,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clear the in-process catalog cache (tests)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "dshPluginSearchView",
+      "line": 228,
+      "params": [
+        {
+          "name": "results",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "zh",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render interactive dsh-plugin search results; results are ranked entries; query is search terms, or empty for the popular list; zh renders Chinese labels; returns panel rows and per-row entry mapping."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

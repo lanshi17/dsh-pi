@@ -1,0 +1,49 @@
+{"id":"scopedEntries:0","fn":"scopedEntries","args":[[],null],"expect":{"ok":[]}}
+{"id":"input:0","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],"project"],"expect":{"ok":[{"scope":"project","text":"p1","at":1.0},{"scope":"project","text":"p2"}]}}
+{"id":"input:1","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],"user"],"expect":{"ok":[{"scope":"user","text":"u1"}]}}
+{"id":"input:2","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],"all"],"expect":{"ok":[]}}
+{"id":"input:3","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],null],"expect":{"ok":[{"scope":null,"text":"n1"}]}}
+{"id":"input:4","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],5],"expect":{"ok":[{"scope":5.0,"text":"num"}]}}
+{"id":"input:5","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],true],"expect":{"ok":[{"scope":true,"text":"bool"}]}}
+{"id":"input:6","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],""],"expect":{"ok":[]}}
+{"id":"input:7","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],["project"]],"expect":{"ok":[]}}
+{"id":"input:8","fn":"scopedEntries","args":[[{"scope":"project","text":"p1","at":1},{"scope":"user","text":"u1"},{"scope":null,"text":"n1"},{"text":"missing"},{"scope":5,"text":"num"},{"scope":true,"text":"bool"},{"scope":"project","text":"p2"},{"scope":["project"],"text":"arr"},{"scope":{"x":1},"text":"obj"}],{"x":1}],"expect":{"ok":[]}}
+{"id":"input:9","fn":"scopedEntries","args":[[],"project"],"expect":{"ok":[]}}
+{"id":"input:10","fn":"scopedEntries","args":[[],null],"expect":{"ok":[]}}
+{"id":"input:11","fn":"scopedEntries","args":[[],""],"expect":{"ok":[]}}
+{"id":"input:12","fn":"scopedEntries","args":[null,"project"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'filter')"}}}
+{"id":"input:13","fn":"scopedEntries","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'filter')"}}}
+{"id":"input:14","fn":"scopedEntries","args":[null,""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'filter')"}}}
+{"id":"input:15","fn":"scopedEntries","args":[5,"project"],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:16","fn":"scopedEntries","args":[5,null],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:17","fn":"scopedEntries","args":[5,""],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:18","fn":"scopedEntries","args":["x","project"],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:19","fn":"scopedEntries","args":["x",null],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:20","fn":"scopedEntries","args":["x",""],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:21","fn":"scopedEntries","args":[true,"project"],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:22","fn":"scopedEntries","args":[true,null],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:23","fn":"scopedEntries","args":[true,""],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:24","fn":"scopedEntries","args":[{},"project"],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:25","fn":"scopedEntries","args":[{},null],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:26","fn":"scopedEntries","args":[{},""],"expect":{"err":{"type":"TypeError","msg":"entries.filter is not a function"}}}
+{"id":"input:27","fn":"scopedEntries","args":[[null],"project"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'scope')"}}}
+{"id":"input:28","fn":"scopedEntries","args":[[null],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'scope')"}}}
+{"id":"input:29","fn":"scopedEntries","args":[[null],""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'scope')"}}}
+{"id":"input:30","fn":"scopedEntries","args":[[5],"project"],"expect":{"ok":[]}}
+{"id":"input:31","fn":"scopedEntries","args":[[5],null],"expect":{"ok":[]}}
+{"id":"input:32","fn":"scopedEntries","args":[[5],""],"expect":{"ok":[]}}
+{"id":"input:33","fn":"scopedEntries","args":[["x"],"project"],"expect":{"ok":[]}}
+{"id":"input:34","fn":"scopedEntries","args":[["x"],null],"expect":{"ok":[]}}
+{"id":"input:35","fn":"scopedEntries","args":[["x"],""],"expect":{"ok":[]}}
+{"id":"input:36","fn":"scopedEntries","args":[[true],"project"],"expect":{"ok":[]}}
+{"id":"input:37","fn":"scopedEntries","args":[[true],null],"expect":{"ok":[]}}
+{"id":"input:38","fn":"scopedEntries","args":[[true],""],"expect":{"ok":[]}}
+{"id":"input:39","fn":"scopedEntries","args":[[[]],"project"],"expect":{"ok":[]}}
+{"id":"input:40","fn":"scopedEntries","args":[[[]],null],"expect":{"ok":[]}}
+{"id":"input:41","fn":"scopedEntries","args":[[[]],""],"expect":{"ok":[]}}
+{"id":"input:42","fn":"scopedEntries","args":[[{"scope":"project"}],"project"],"expect":{"ok":[{"scope":"project"}]}}
+{"id":"input:43","fn":"scopedEntries","args":[[{"scope":"project"}],null],"expect":{"ok":[]}}
+{"id":"input:44","fn":"scopedEntries","args":[[{"scope":"project"}],""],"expect":{"ok":[]}}
+{"id":"input:45","fn":"scopedEntries","args":[[{"scope":"user","n":2}],"project"],"expect":{"ok":[]}}
+{"id":"input:46","fn":"scopedEntries","args":[[{"scope":"user","n":2}],null],"expect":{"ok":[]}}
+{"id":"input:47","fn":"scopedEntries","args":[[{"scope":"user","n":2}],""],"expect":{"ok":[]}}

@@ -9,7 +9,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { handoffFileFromEnv, writeNewSessionHandoff, writeResumeHandoff, writeUpdateHandoff } from '../src/terminal/chat/handoff.ts'
+import { handoffFileFromEnv, writeNewSessionHandoff, writeResumeHandoff, writeUpdateHandoff } from '../src/terminal/chat/session/handoff.ts'
 
 test('a resume request carries the session and its workspace', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-handoff-'))

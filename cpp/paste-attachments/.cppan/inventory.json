@@ -1,0 +1,214 @@
+{
+  "unit": "paste-attachments",
+  "module": "src.terminal.chat.composer.paste-attachments",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/composer/paste-attachments.ts",
+  "lines": 380,
+  "functions": [
+    {
+      "name": "pasteLineCount",
+      "line": 29,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "stopAfter",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Count terminal CR, LF and CRLF without allocating a string for every line."
+      ],
+      "risks": []
+    },
+    {
+      "name": "shouldCollapsePaste",
+      "line": 39,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "thresholds",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether pasted text collapses into an attachment instead of inserting inline."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pasteLinesMeta",
+      "line": 45,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Line-count metadata for a collapsed text paste: `128 lines`, or `1 line`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "imagePasteMeta",
+      "line": 51,
+      "params": [
+        {
+          "name": "width",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "height",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "bytes",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Dimensions metadata for an image attachment, or a byte count when unknown."
+      ],
+      "risks": []
+    },
+    {
+      "name": "referencesAttachments",
+      "line": 126,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether submitted text names at least one attachment, either in the stock buffer form (`[paste #1 +20 lines]`, `[paste #1 000 chars]`) or the display form (`[paste #1 · 20 lines]`, `[image #2 · 1 KB]`); commands use this to refuse attachment-bearing input even when the payload lives only beside a recalled queued message or an old prompt-history entry."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pasteAttachmentContext",
+      "line": 170,
+      "params": [
+        {
+          "name": "parts",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render the model-visible context block carrying every referenced attachment's resolution; text attachments embed verbatim; image attachments are named so the model knows which image input `#N` refers to — the bytes themselves travel as image content blocks, never here."
+      ],
+      "risks": []
+    },
+    {
+      "name": "decodeMacClipboardHex",
+      "line": 273,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse AppleScript's `«data PNGf<hex>»` clipboard result."
+      ],
+      "risks": []
+    },
+    {
+      "name": "decodePowerShellImage",
+      "line": 282,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse the base64 PNG printed by the Windows PowerShell clipboard reader."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pastedImagePath",
+      "line": 374,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Whether pasted text is exactly one explicit local image path: absolute (`/`, `~`, or a Windows drive), no newline, and a raster extension; dragged or copied image files paste this way in most terminals."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

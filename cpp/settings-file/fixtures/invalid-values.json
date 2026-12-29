@@ -1,0 +1,8 @@
+{
+  "fullscreen": "yes",
+  "mouseTracking": 1,
+  "lang": "fr",
+  "notify": "silent",
+  "activity": "spinner",
+  "palette": "dracula"
+}

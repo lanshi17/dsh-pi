@@ -1,0 +1,26 @@
+{"id":"settingsValueAt:0","fn":"settingsValueAt","args":[null,[]],"expect":{"ok":null}}
+{"id":"sameRoute:0","fn":"sameRoute","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'provider')"}}}
+{"id":"readProviderProfiles:0","fn":"readProviderProfiles","args":[null],"expect":{"ok":{"$opaque":"Map"}}}
+{"id":"input:0","fn":"settingsValueAt","args":[{"a":{"b":{"c":1}}},"path"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"settingsValueAt","args":[{"a":{"b":{"c":1}}},["a","b","c"]],"expect":{"ok":1.0}}
+{"id":"input:2","fn":"settingsValueAt","args":[{"a":{"b":{"c":1}}},["a","b"]],"expect":{"ok":{"c":1.0}}}
+{"id":"input:3","fn":"settingsValueAt","args":[{"a":{"b":{"c":1}}},[]],"expect":{"ok":{"a":{"b":{"c":1.0}}}}}
+{"id":"input:4","fn":"settingsValueAt","args":[{"a":{"b":1}},["a","b","c"]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"settingsValueAt","args":[{"a":1},["a","b"]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"settingsValueAt","args":[{"a":null},["a"]],"expect":{"ok":null}}
+{"id":"input:7","fn":"settingsValueAt","args":[[1,2],["0"]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"settingsValueAt","args":[null,["a"]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:9","fn":"settingsValueAt","args":[null,[]],"expect":{"ok":null}}
+{"id":"input:10","fn":"settingsValueAt","args":["x",["0"]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:11","fn":"settingsValueAt","args":[{"a":1},null],"expect":{"err":{"type":"TypeError","msg":"path is not iterable"}}}
+{"id":"input:12","fn":"sameRoute","args":[{"provider":"a","model":"m"},{"provider":"a","model":"m"}],"expect":{"ok":true}}
+{"id":"input:13","fn":"sameRoute","args":[{"provider":"a","model":"m"},{"provider":"b","model":"m"}],"expect":{"ok":false}}
+{"id":"input:14","fn":"sameRoute","args":[{"provider":"a","model":"m"},{"provider":"a","model":"n"}],"expect":{"ok":false}}
+{"id":"input:15","fn":"sameRoute","args":[{},{}],"expect":{"ok":true}}
+{"id":"input:16","fn":"sameRoute","args":[{"provider":"a","model":"m"},{"provider":"a"}],"expect":{"ok":false}}
+{"id":"input:17","fn":"sameRoute","args":[{"provider":null,"model":null},{"provider":null,"model":null}],"expect":{"ok":true}}
+{"id":"input:18","fn":"sameRoute","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'provider')"}}}
+{"id":"input:19","fn":"sameRoute","args":[{"provider":"a","model":"m"},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'provider')"}}}
+{"id":"input:20","fn":"readProviderProfiles","args":[null],"expect":{"ok":{"$opaque":"Map"}}}
+{"id":"input:21","fn":"readProviderProfiles","args":[{}],"expect":{"ok":{"$opaque":"Map"}}}
+{"id":"input:22","fn":"readProviderProfiles","args":[{"get":1}],"expect":{"ok":{"$opaque":"Map"}}}

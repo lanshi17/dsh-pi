@@ -1,0 +1,73 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:41:22Z",
+  "unit": {
+    "name": "provider-key-rotation",
+    "module": "src.providers.keys.provider-key-rotation",
+    "file": "../../src/providers/keys/provider-key-rotation.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 271
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/providers/keys/provider-key-rotation.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isProviderKeyAuthFailure",
+      "line": 66,
+      "params": [
+        {
+          "name": "failure",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether a provider failure means the key itself was rejected."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerProviderKeyRotation",
+      "line": 145,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Install api-key rotation on the host row."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

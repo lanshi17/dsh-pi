@@ -65,6 +65,7 @@ const first = await session.run('检查失败的测试。', {
 })
 const second = await session.run('/compact')
 const cwd = await session.getWorkingDirectory()
+await session.wait()
 ```
 
 `session.run()` 会把文本交给原生命令处理（`/compact`、`/plan`、`/goal`、`/permission <preset>`），把图片块写入运行时附件库，并收集通知直到本次输入结束。`harness.run()` 是在新建或指定会话上执行同一路径：
@@ -76,6 +77,8 @@ const result = await harness.run([
 ], { sessionId: 'review-1' })
 ```
 
+`session.wait()` 等待已存在的会话及其托管子会话完成，不会发送新输入；底层客户端的对应协议方法是 `client.waitForSession(sessionId)`。
+
 使用 `await harness.resumeSession(sessionId)` 恢复 dsh-pi 已持久化的会话；第二个参数可传 `{ permissionMode: 'workspace-write' }` 在执行前持久化指定的权限预设。新 SDK 会话默认沿用打包的 `danger-full-access` 权限模式，除非运行时环境或 profile 覆盖该默认值。结束时必须关闭或释放 harness，以回收运行时子进程：
 
 ```ts
@@ -86,22 +89,21 @@ await harness.close()
 
 ### 选择题与审批
 
-`ask_user_question` 通过 `onUserQuestion` 回答。启用 `approvalRequests` 时，需要在 `client.start()` 之后、`harness.start()` 之前安装服务端审批请求处理器，并逐次返回 `allowed-once`、`rejected` 或 `cancelled`：
+`ask_user_question` 通过 `onUserQuestion` 回答。启用 `approvalRequests` 时，可在 harness 选项中直接传入 `onRequest`，或在 `client.start()` 之后、`harness.start()` 之前安装服务端审批请求处理器，并逐次返回 `allowed-once`、`rejected` 或 `cancelled`：
 
 ```ts
 const harness = new DshPiHarness({
   approvalRequests: true,
+  onRequest: async (method, params) => {
+    if (method !== 'approval/request') throw new Error(`不支持的请求: ${method}`)
+    return { outcome: 'allowed-once' }
+  },
   onUserQuestion: async (request, { signal }) => ({
     answers: request.questions.map(question => ({
       id: question.id,
       selected: [question.options?.[0]?.label ?? '继续'],
     })),
   }),
-})
-harness.client.start()
-harness.client.onRequest(async (method, params) => {
-  if (method !== 'approval/request') throw new Error(`不支持的请求: ${method}`)
-  return { outcome: 'allowed-once' }
 })
 await harness.start()
 ```
@@ -188,5 +190,69 @@ with DeepSeekHarness(
 
 - 服务端身份为 `deepseek-harness-sdk-runtime`，与 DSH 自带 SDK 服务端一致。
 - 提示输入可传 `timeZone`：`UTC` 或 IANA `Area/Location` 名称；省略时按运行时进程时区采样。
-- 可用 `DSH_PI_DSH` 指定另一个兼容的 `dsh` 可执行文件；设置 `DSH_PI_AUTO_UPDATE=0` 可跳过启动器更新检查。
+- 可用 `DSH_PI_DSH` 指定另一个兼容的 `dsh` 可执行文件。非交互入口（`headless`、`acp`、`sdk`）会在启动前校验 DSH 版本，不可兼容时直接给出可操作的错误而不是拉起不支持的主机。设置 `DSH_PI_AUTO_UPDATE=0` 可跳过启动器更新检查。
 - `dsh-pi sdk` 属于非交互入口，不会启动 TUI，也不会执行交互式自更新。
+
+## dsh-pi ADK
+
+应用可以通过 `@deepseek-harness-pi/dsh-pi/adk` 定义智能体。接口借鉴 Google ADK 的 Agent、Runner 和事件流。Runner 通过内置 DshPiHarness 启动 `dsh-pi sdk`，由 DSH 执行模型请求和工具调用。无需安装 Google ADK。
+
+```ts
+import { Agent, Runner } from '@deepseek-harness-pi/dsh-pi/adk'
+
+const agent = new Agent({ name: 'reviewer', instruction: '审查代码并标注文件路径。' })
+const runner = new Runner({ agent, runtime: { cwd: process.cwd() } })
+try {
+  const first = await runner.run({ newMessage: '检查当前 Git diff。' })
+  console.log(first.finalResponse)
+  for await (const event of runner.runAsync({
+    sessionId: first.sessionId,
+    newMessage: '哪些改动缺少测试？',
+  })) {
+    if (event.type === 'notification') console.error(event.notification.method)
+    else console.log(event.result.finishReason, event.result.finalResponse)
+  }
+} finally {
+  await runner.close()
+}
+```
+
+- Agent 可选填 provider、model、reasoningEffort、maxTokens。默认沿用 SDK 路由。instruction 每轮作为用户消息的首个文本块写入历史，没有系统指令权限。为避免误触命令，instruction 不能以斜杠开头。输入的首个文本块以斜杠开头时原样交给 DSH，包含以斜杠开头的路径。
+- newMessage 接受文本或 SDK 内容块数组。省略 sessionId 时新建会话。跨进程续接时，先调用 `await runner.resumeSession(savedId)`，再传入该 sessionId。需要兼容的 DSH 和已启用的持久化插件。
+- runAsync 依次提供会话树通知和一次 final。检查 finishReason 判断运行结果。协议异常会抛出。提前退出遍历只停止消费，运行仍会继续。
+- runtime 支持 SDK 启动配置、补丁和 onUserQuestion。审批处理器通过 runner.harness.client 按上文 SDK 流程注册。默认权限沿用 SDK 的 danger-full-access，处理不可信输入前请显式配置隔离。
+
+从源码构建后运行 `bun examples/adk-call.mjs "检查当前改动"`。
+
+### Agent Build 模式
+
+```sh
+dsh-pi agent build "修复解析器的空输入处理，并补充回归测试"
+```
+
+在目标工作区运行。LangGraph 依次执行 plan、implement、verify。每个节点通过 OpenAI Agents SDK 的 `Agent.create()` 构建独立 Agent，自定义模型适配器通过 `runner.run()` 在同一个 dsh-pi 会话中执行一步。会话历史传递上下文，模型选择和工具权限沿用 DSH。构建器关闭 OpenAI SDK 追踪，无需另配 OpenAI 密钥。实际使用的 DSH 模型仍需相应凭据。
+
+命令行将步骤进度和会话 ID 写入 stderr，将最后一步的答复写入 stdout。执行异常、非 completed、空答复或以 `[BLOCKED]` 开头的答复会中止流程并返回非零退出码。中止会保留已经写入的文件。步骤完成依赖模型报告，不能替代独立的 CI 检查。默认 SDK 权限为 danger-full-access，规划阶段的只读要求属于提示指令。运行前确认工作区和权限。
+
+ADK 可自定义有序步骤，省略 steps 即使用默认三步。onNotification 可用于实时观察 DSH 事件。多个步骤复用同一会话，已保存的会话先用 resumeSession 恢复。
+
+```ts
+import { Agent, Runner } from '@deepseek-harness-pi/dsh-pi/adk'
+
+const runner = new Runner({ agent: new Agent({ name: 'builder' }) })
+try {
+  const result = await runner.build({
+    task: '修复解析器的空输入处理',
+    steps: [
+      { name: 'fix', instruction: '复现问题并实施最小修复。' },
+      { name: 'test', instruction: '补充并运行回归测试，报告结果。' },
+    ],
+    onStep: step => console.error(step.name, step.sessionId),
+  })
+  console.log(result.finalResponse)
+} finally {
+  await runner.close()
+}
+```
+
+构建模式按需加载包内声明的可选依赖。安装时若跳过 optionalDependencies，需重新安装这些依赖。此模式独立于通用技能库中的 langgraph-adk。

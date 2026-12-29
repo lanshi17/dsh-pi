@@ -1,0 +1,67 @@
+{
+  "unit": "suggest",
+  "module": "src.shared.text.suggest",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/text/suggest.ts",
+  "lines": 77,
+  "functions": [
+    {
+      "name": "closestMatches",
+      "line": 52,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "candidates",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": 2,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Rank candidate names by how close they are to a typed word; candidates equal to the input are ignored: callers only ask after an exact lookup failed, and echoing the typed word is never a correction; results are ordered by distance and then alphabetically so repeated typos produce a stable message; input is the word the user typed; candidates is names that would have been accepted; limit is maximum suggestions to return (default 2); returns the closest names, or an empty array when nothing is close enough."
+      ],
+      "risks": []
+    },
+    {
+      "name": "joinChoices",
+      "line": 73,
+      "params": [
+        {
+          "name": "names",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Join names into a readable choice list: `a`, `a or b`, `a, b or c`; names are names to join; returns the joined phrase, or an empty string for no names."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,14 @@
+{"fn":"recordedCall","args":[{"name":"pi_decide","id":"1","args":{"a":1}}]}
+{"fn":"recordedCall","args":[{"name":"pi_dispatch"}]}
+{"fn":"recordedCall","args":[{"name":"pi_assess","extra":true}]}
+{"fn":"recordedCall","args":[{"name":"pi_rule"}]}
+{"fn":"recordedCall","args":[{"name":"pi_memory"}]}
+{"fn":"recordedCall","args":[{"name":"read","id":"a","count":2}]}
+{"fn":"recordedCall","args":[{"name":"dsh_decide"}]}
+{"fn":"recordedCall","args":[{"name":"pi_decide","name2":"x"}]}
+{"fn":"recordedCall","args":[{}]}
+{"fn":"recordedCall","args":[{"name":5}]}
+{"fn":"recordedCall","args":[null]}
+{"fn":"recordedCall","args":["x"]}
+{"fn":"recordedCall","args":[5]}
+{"fn":"recordedCall","args":[[1]]}

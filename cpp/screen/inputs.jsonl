@@ -1,0 +1,24 @@
+{"fn": "isDetachedTtyError", "args": [null]}
+{"fn": "isDetachedTtyError", "args": ["x"]}
+{"fn": "isDetachedTtyError", "args": [5]}
+{"fn": "isDetachedTtyError", "args": [{}]}
+{"fn": "isDetachedTtyError", "args": [{"code": "EIO"}]}
+{"fn": "isDetachedTtyError", "args": [{"code": "EBADF"}]}
+{"fn": "isDetachedTtyError", "args": [{"code": "ENOTTY"}]}
+{"fn": "isDetachedTtyError", "args": [{"code": "EPIPE"}]}
+{"fn": "isDetachedTtyError", "args": [{"code": "ERR_TTY_INIT_FAILED"}]}
+{"fn": "isDetachedTtyError", "args": [{"code": "eio"}]}
+{"fn": "isDetachedTtyError", "args": [{"code": 123}]}
+{"fn": "isDetachedTtyError", "args": [{"code": null}]}
+{"fn": "isDetachedTtyError", "args": [{"code": "OTHER"}]}
+{"fn": "isDetachedTtyError", "args": [[{"code": "EIO"}]]}
+{"fn": "isDetachedTtyError", "args": [{"message": "m", "code": "EBADF"}]}
+{"fn": "stripScrollbackClear", "args": [""]}
+{"fn": "stripScrollbackClear", "args": ["abc"]}
+{"fn": "stripScrollbackClear", "args": ["\u001b[3J"]}
+{"fn": "stripScrollbackClear", "args": ["a\u001b[3Jb"]}
+{"fn": "stripScrollbackClear", "args": ["a\u001b[3Jb\u001b[3Jc"]}
+{"fn": "stripScrollbackClear", "args": ["\u001b[3J\u001b[3J"]}
+{"fn": "stripScrollbackClear", "args": ["\u001b[2Jabc"]}
+{"fn": "stripScrollbackClear", "args": ["\u001b[3j"]}
+{"fn": "stripScrollbackClear", "args": ["\u001b[3Jextra\u001b[3K"]}

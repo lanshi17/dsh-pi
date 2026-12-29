@@ -1,0 +1,239 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T16:58:00Z",
+  "unit": {
+    "name": "queue",
+    "module": "src.terminal.chat.session.queue",
+    "file": "../../src/terminal/chat/session/queue.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 162
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "editableQueueText",
+      "line": 24,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Text the editor receives for a queued message."
+      ],
+      "risks": []
+    },
+    {
+      "name": "recalledQueueDraft",
+      "line": 29,
+      "params": [
+        {
+          "name": "texts",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "draft",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Compose recalled queued prompt texts ahead of the existing draft, preserving queue order; empty drafts or texts do not add separator lines; texts are queued prompt texts in delivery order; draft is current editor draft."
+      ],
+      "risks": []
+    },
+    {
+      "name": "queuedPreviewText",
+      "line": 37,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Optional[float]",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Collapse one message into a single preview line; line breaks become a visible return marker so a multi-line queued prompt still fits one row; text is message text; limit is optional character budget before an ellipsis."
+      ],
+      "risks": []
+    },
+    {
+      "name": "queuedUserMessages",
+      "line": 56,
+      "params": [
+        {
+          "name": "inbox",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Every user-authored pending message, steering first then queued follow-ups; injected context and agent-authored items stay out of the editable queue; inbox is live inbox queues."
+      ],
+      "risks": []
+    },
+    {
+      "name": "lastQueuedUserMessage",
+      "line": 68,
+      "params": [
+        {
+          "name": "inbox",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Last user-authored pending message, steering before follow-ups."
+      ],
+      "risks": []
+    },
+    {
+      "name": "recalledExtraBlocks",
+      "line": 79,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Content blocks that carry attachments or injected attachment context, not editable prompt text."
+      ],
+      "risks": []
+    },
+    {
+      "name": "queuedAttachmentIds",
+      "line": 88,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[float]",
+      "raises": false,
+      "doc": [
+        "Attachment ids referenced by markers in prompt content."
+      ],
+      "risks": []
+    },
+    {
+      "name": "recalledMarkerKinds",
+      "line": 98,
+      "params": [
+        {
+          "name": "extras",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Attachment ids and kinds preserved by recalled extra blocks; passing this map to {@link expandPasteSubmission} keeps old markers from being downgraded to \"attachment missing\" while the editor has no payload for them."
+      ],
+      "risks": []
+    },
+    {
+      "name": "mergeRecalledBlocks",
+      "line": 112,
+      "params": [
+        {
+          "name": "blocks",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "extras",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Merge preserved attachment blocks back beside edited prompt blocks, keeping only the attachments whose marker is still written in the edited text; blocks are blocks built from the edited editor draft; extras are attachment blocks saved from the recalled queued message."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "entry",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "isEditable",
+      "reason": "not exported from the module"
+    }
+  ],
+  "imports": [
+    "@deepseek-ai/dsh-agent",
+    "@deepseek-ai/dsh-llm",
+    "@deepseek-ai/dsh-session",
+    "../../components/transcript/content.ts"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

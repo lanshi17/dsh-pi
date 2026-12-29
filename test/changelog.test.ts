@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { findChangelog, parseChangelog, readChangelog, selectChangelog } from '../src/terminal/chat/changelog.ts'
+import { findChangelog, parseChangelog, readChangelog, selectChangelog } from '../src/terminal/chat/commands/changelog.ts'
 
 const SAMPLE = `# Changelog
 

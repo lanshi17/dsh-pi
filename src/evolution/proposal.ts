@@ -7,8 +7,9 @@
 
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { createTwoFilesPatch } from 'diff'
-import type { ResolvedConfig } from '../config.js'
-import { loadPrompt, promptOverlayDirs } from '../prompts.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import { recordOf } from '../shared/contracts/guards.js'
+import { loadPrompt, promptOverlayDirs } from '../shared/text/prompts.js'
 import { parseCommandLine, runProcess } from './process.js'
 import type {
   EvolutionRoute,
@@ -57,17 +58,7 @@ export interface OptimizerRequestPayload {
   readonly metadata: Readonly<Record<string, string>>
 }
 
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
-}
-
-/**
- * Extract one JSON object from a model answer, tolerating fences and prose.
- * @param text - model output.
- * @returns parsed object.
- */
+/** Extract one JSON object from a model answer, tolerating fences and prose; text is model output; returns parsed object. */
 export function parseProposalJson(text: string): Record<string, unknown> {
   const trimmed = text.trim()
   const unfenced = trimmed.replace(/^```[a-zA-Z0-9_-]*\s*/u, '').replace(/```\s*$/u, '').trim()
@@ -78,7 +69,7 @@ export function parseProposalJson(text: string): Record<string, unknown> {
   for (const candidate of candidates) {
     try {
       const parsed: unknown = JSON.parse(candidate)
-      const record = asRecord(parsed)
+      const record = recordOf(parsed)
       if (record !== undefined) return record
     } catch {
       // Try the next slice.
@@ -98,11 +89,7 @@ function normalizeProposal(payload: Record<string, unknown>, fallbackOptimizer: 
   return { files: payload.files, rationale, optimizer }
 }
 
-/**
- * Build the optimizer request payload shared by external and in-process paths.
- * @param input - proposal input.
- * @returns JSON-serializable request object.
- */
+/** Build the optimizer request payload shared by external and in-process paths; input is proposal input; returns JSON-serializable request object. */
 export function optimizerRequestPayload(input: ProposalInput): OptimizerRequestPayload {
   return {
     asset_kind: input.target.kind === 'skill' ? 'skill' : 'prompt',
@@ -182,7 +169,7 @@ export async function generateProposal(input: ProposalInput): Promise<RawProposa
     } catch {
       throw new Error('evolution optimizer stdout is not JSON')
     }
-    const payload = asRecord(parsed)
+    const payload = recordOf(parsed)
     if (payload === undefined) throw new Error('evolution optimizer output must be a JSON object')
     return normalizeProposal(payload, argv[0] ?? 'optimizer')
   }
@@ -203,13 +190,7 @@ export async function generateProposal(input: ProposalInput): Promise<RawProposa
   return normalizeProposal(parseProposalJson(answer), `llm:${input.route.provider}/${input.route.model}`)
 }
 
-/**
- * Render a bounded unified diff for candidate review.
- * @param baseFiles - base bundle.
- * @param files - candidate bundle.
- * @param maxChars - output cap; default 20k.
- * @returns unified diff or a note when content is unchanged.
- */
+/** Render a bounded unified diff for candidate review; baseFiles is base bundle; files is candidate bundle; maxChars is output cap, default 20k; returns unified diff or a note when content is unchanged. */
 export function renderCandidateDiff(
   baseFiles: Readonly<Record<string, string>>,
   files: Readonly<Record<string, string>>,

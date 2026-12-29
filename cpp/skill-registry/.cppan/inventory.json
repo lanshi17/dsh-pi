@@ -1,0 +1,41 @@
+{
+  "unit": "skill-registry",
+  "module": "src.evolution.skill-registry",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/evolution/skill-registry.ts",
+  "lines": 512,
+  "functions": [
+    {
+      "name": "createSkillRegistryClient",
+      "line": 284,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "workspace",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the SkillRegistry client from config and environment; resolution order is `evolutionCommand`, then `evolutionServicePath` / `DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME` with a project virtualenv or `uv run --directory`; config is resolved plugin config; workspace is session workspace for defaults and prompt registry state; returns a client where unavailable clients report a diagnostic instead of throwing."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "unit": "client",
+  "module": "src.providers.anthropic.client",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/providers/anthropic/client.ts",
+  "lines": 129,
+  "functions": [
+    {
+      "name": "anthropicApiRoot",
+      "line": 21,
+      "params": [
+        {
+          "name": "baseURL",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve the API root without duplicating an explicit `/v1` segment."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerAnthropic",
+      "line": 102,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Install one waterfall listener serving recognized DeepSeek Anthropic profiles."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

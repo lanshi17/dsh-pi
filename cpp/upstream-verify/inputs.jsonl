@@ -1,0 +1,8 @@
+{"fn":"completeSmoke","args":["out"," 3 pass\n 0 fail\n",3]}
+{"fn":"completeSmoke","args":["","foo\n3 pass\n0 fail",3]}
+{"fn":"completeSmoke","args":["3 pass\n0 fail\n","",3]}
+{"fn":"completeSmoke","args":[" 2 pass\n 0 fail\n","",3]}
+{"fn":"completeSmoke","args":["3 pass\n1 fail\n","",3]}
+{"fn":"completeSmoke","args":["3 passes\n0 fail\n","",3]}
+{"fn":"completeSmoke","args":["3 pass\n 0 fail \n","extra",3]}
+{"fn":"completeSmoke","args":["","","3"]}

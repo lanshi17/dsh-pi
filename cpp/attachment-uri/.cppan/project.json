@@ -1,0 +1,99 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:55:33Z",
+  "unit": {
+    "name": "attachment-uri",
+    "module": "src.shared.text.attachment-uri",
+    "file": "../../src/shared/text/attachment-uri.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 56
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/text/attachment-uri.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "decodeBase64",
+      "line": 20,
+      "params": [
+        {
+          "name": "encoded",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Strict decoding keeps corrupt transfers out of the attachment store."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rasterPayload",
+      "line": 27,
+      "params": [
+        {
+          "name": "data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "mediaType",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate raster metadata before inserting a marker. The host fully decodes on save."
+      ],
+      "risks": []
+    },
+    {
+      "name": "decodeAttachmentUri",
+      "line": 34,
+      "params": [
+        {
+          "name": "uri",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Decode one complete client transfer. A filename is display metadata only."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

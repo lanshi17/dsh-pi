@@ -1,0 +1,11 @@
+{"fn":"reportCommandProgress","args":[null,"key","text"]}
+{"fn":"reportCommandProgress","args":[{"aborted":false},"key","text"]}
+{"fn":"reportCommandProgress","args":[{"aborted":true},"key","text"]}
+{"fn":"reportCommandProgress","args":[{},"key","text"]}
+{"fn":"reportCommandProgress","args":[{"aborted":1},"key","text"]}
+{"fn":"reportCommandProgress","args":[{"aborted":0},"key","text"]}
+{"fn":"reportCommandProgress","args":["sig","key","text"]}
+{"fn":"reportCommandProgress","args":[42,"key","text"]}
+{"fn":"reportCommandProgress","args":[[],"key","text"]}
+{"fn":"reportCommandProgress","args":[true,"",""]}
+{"fn":"reportCommandProgress","args":[false,"a","b"]}

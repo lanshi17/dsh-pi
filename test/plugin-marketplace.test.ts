@@ -16,12 +16,11 @@ import {
   readSharedPlugins,
   sharedPluginStatePath,
   writeSharedPlugins,
-  type BuiltinPluginBridge,
-  type BuiltinPluginId,
-} from '../src/builtin-plugins.ts'
-import { resolveConfig } from '../src/config.ts'
-import { apply } from '../src/index.ts'
-import { pluginMarketplaceView } from '../src/terminal/chat/plugin-marketplace.ts'
+} from '../src/app/builtin-plugins.ts'
+import type { BuiltinPluginBridge, BuiltinPluginId } from '../src/shared/contracts/bridges.js'
+import { resolveConfig } from '../src/shared/config/config.ts'
+import { apply } from '../src/app/index.ts'
+import { pluginMarketplaceView } from '../src/terminal/chat/marketplace/plugin-marketplace.ts'
 import { createFakeContext } from './helpers.ts'
 
 test('built-in plugins are installed in the catalog and enabled by default', () => {

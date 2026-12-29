@@ -1,0 +1,76 @@
+{"fn": "createMemoryTool", "args": [null, null, null]}
+{"fn": "createMemoryTool", "args": [null, null, {}]}
+{"fn": "createMemoryTool", "args": [{}, null, null]}
+{"fn": "createMemoryTool", "args": [{}, null, null]}
+{"fn": "createMemoryTool", "args": [null, {}, {}]}
+{"fn": "createMemoryTool", "args": [{}, null, {}]}
+{"fn": "createMemoryTool", "args": [{"a": 1}, null, null]}
+{"fn": "createMemoryTool", "args": [null, {"a": 1}, {}]}
+{"fn": "createMemoryTool", "args": [{}, null, {"a": 1}]}
+{"fn": "createMemoryTool", "args": [5, null, null]}
+{"fn": "createMemoryTool", "args": [null, 5, {}]}
+{"fn": "createMemoryTool", "args": [{}, null, 5]}
+{"fn": "createMemoryTool", "args": ["x", null, null]}
+{"fn": "createMemoryTool", "args": [null, "x", {}]}
+{"fn": "createMemoryTool", "args": [{}, null, "x"]}
+{"fn": "createMemoryTool", "args": [true, null, null]}
+{"fn": "createMemoryTool", "args": [null, true, {}]}
+{"fn": "createMemoryTool", "args": [{}, null, true]}
+{"fn": "createMemoryTool", "args": [null, null, null]}
+{"fn": "createMemoryTool", "args": [{}, {}, {}]}
+{"fn": "createMemoryTool", "args": [{"a": 1}, {"a": 1}, {"a": 1}]}
+{"fn": "createMemoryTool", "args": [5, 5, 5]}
+{"fn": "createMemoryTool", "args": ["x", "x", "x"]}
+{"fn": "createMemoryTool", "args": [true, true, true]}
+{"fn": "createMemoryTool", "args": [false, false, false]}
+{"fn": "createMemoryTool", "args": [[], [], []]}
+{"fn": "createMemoryTool", "args": [[1], [1], [1]]}
+{"fn": "createMemoryTool", "args": [{"config": true}, {"config": true}, {"config": true}]}
+{"fn": "registerMemoryTool", "args": [null, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{}, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{"register": null}, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{"register": {}}, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{"getAll": null}, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{"getAll": 5}, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{"getAll": null, "register": null}, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": ["x", {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [5, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [true, {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [[], {}, {"warn": null}, null, null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, null, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, null, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, null, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, {}, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, {}, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, {}, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, {"warn": null}, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, {"warn": null}, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, {"warn": null}, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, {"warn": 0}, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, {"warn": 0}, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, {"warn": 0}, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, {"warn": false}, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, {"warn": false}, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, {"warn": false}, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, {"warn": "x"}, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, {"warn": "x"}, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, {"warn": "x"}, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, {"warn": {}}, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, {"warn": {}}, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, {"warn": {}}, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, {"warn": []}, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, {"warn": []}, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, {"warn": []}, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, 5, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, 5, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, 5, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, "x", null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, "x", "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, "x", [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, true, null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, true, "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, true, [1], null]}
+{"fn": "registerMemoryTool", "args": [{}, {"a": 1}, [], null, {}]}
+{"fn": "registerMemoryTool", "args": [null, null, [], "cwd", {"k": 1}]}
+{"fn": "registerMemoryTool", "args": [{"register": 5}, 5, [], [1], null]}

@@ -8,12 +8,12 @@ import { createToolResultMessage, createUserMessage, ToolCallId } from '@deepsee
 import { buildSessionHeader, SessionId, SessionSeq, type SessionEvent } from '@deepseek-ai/dsh-session'
 import { SessionStore } from '@deepseek-ai/dsh-session-store'
 import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
-import * as sqlite from '../src/sqlite-sessions.js'
-import { listBlobs, readBlobText, writeBlobText, type BlobRef } from '../src/blobs.js'
-import { dataCommand } from '../src/data-center.js'
-import { createBackup, deleteBackup, listBackups } from '../src/data-backups.js'
-import { openDatabase } from '../src/database.js'
-import { formatMaintenance, runMaintenance } from '../src/maintenance.js'
+import * as sqlite from '../src/storage/sqlite/sqlite-sessions.js'
+import { listBlobs, readBlobText, writeBlobText, type BlobRef } from '../src/storage/blobs.js'
+import { dataCommand } from '../src/storage/data/data-center.js'
+import { createBackup, deleteBackup, listBackups } from '../src/storage/data/data-backups.js'
+import { openDatabase } from '../src/shared/runtime/database.js'
+import { formatMaintenance, runMaintenance } from '../src/storage/data/maintenance.js'
 
 async function installation(t: TestContext): Promise<string> {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-maintenance-'))

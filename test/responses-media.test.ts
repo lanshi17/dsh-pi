@@ -6,8 +6,8 @@ import type { AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
 import { AttachmentId, type FileAttachmentRef, type ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { FileBlock, ImageBlock } from '@deepseek-ai/dsh-llm'
-import { resolveConfig } from '../src/config.js'
-import { ResponsesMedia } from '../src/responses-media.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import { ResponsesMedia } from '../src/providers/responses/media.js'
 import { createFakeContext } from './helpers.js'
 
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64')

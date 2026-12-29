@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "marketSearchRows": "const cppan::Json*"
+  }
+}

@@ -1,0 +1,71 @@
+{"id":"mapAnthropicModel:0","fn":"mapAnthropicModel","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"anthropicCapability:0","fn":"anthropicCapability","args":["",[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"anthropicWebMode:0","fn":"anthropicWebMode","args":[[],null,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicWebSearch')"}}}
+{"id":"anthropicToolUpdate:0","fn":"anthropicToolUpdate","args":[null,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicDeferLoading')"}}}
+{"id":"anthropicToolDeclarations:0","fn":"anthropicToolDeclarations","args":[[],null,null,null],"expect":{"ok":[]}}
+{"id":"input:0","fn":"mapAnthropicModel","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"mapAnthropicModel","args":["deepseek-flash"],"expect":{"ok":"deepseek-flash"}}
+{"id":"input:2","fn":"mapAnthropicModel","args":["deepseek-v4-pro"],"expect":{"ok":"deepseek-v4-pro"}}
+{"id":"input:3","fn":"mapAnthropicModel","args":["deepseek-v4-flash-vision-exp"],"expect":{"ok":"deepseek-flash"}}
+{"id":"input:4","fn":"mapAnthropicModel","args":["deepseek-chat"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"mapAnthropicModel","args":["claude-opus-4"],"expect":{"ok":"deepseek-v4-pro"}}
+{"id":"input:6","fn":"mapAnthropicModel","args":["CLAUDE-OPUS-X"],"expect":{"ok":"deepseek-v4-pro"}}
+{"id":"input:7","fn":"mapAnthropicModel","args":["Claude-OPUS"],"expect":{"ok":"deepseek-v4-pro"}}
+{"id":"input:8","fn":"mapAnthropicModel","args":["claude-3.5"],"expect":{"ok":"deepseek-flash"}}
+{"id":"input:9","fn":"mapAnthropicModel","args":["claude"],"expect":{"ok":"deepseek-flash"}}
+{"id":"input:10","fn":"mapAnthropicModel","args":["xyzclaude"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:11","fn":"mapAnthropicModel","args":["claude "],"expect":{"ok":"deepseek-flash"}}
+{"id":"input:12","fn":"anthropicCapability","args":["claude-opus-4",[{"id":"deepseek-flash","vision":true},{"id":"deepseek-v4-pro","vision":false,"documents":true}]],"expect":{"ok":{"id":"deepseek-v4-pro","vision":false,"documents":true}}}
+{"id":"input:13","fn":"anthropicCapability","args":["claude-3.5",[{"id":"deepseek-flash","vision":true,"documents":false}]],"expect":{"ok":{"id":"deepseek-flash","vision":true,"documents":false}}}
+{"id":"input:14","fn":"anthropicCapability","args":["claude-3.5",[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:15","fn":"anthropicCapability","args":["unknown",[{"id":"deepseek-flash"}]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:16","fn":"anthropicCapability","args":["unknown",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:17","fn":"anthropicCapability","args":["claude-3.5",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'find')"}}}
+{"id":"input:18","fn":"anthropicCapability","args":["claude-3.5",{}],"expect":{"err":{"type":"TypeError","msg":"capabilities.find is not a function"}}}
+{"id":"input:19","fn":"anthropicCapability","args":["claude-3.5",[null]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'id')"}}}
+{"id":"input:20","fn":"anthropicCapability","args":["claude-3.5",[{"id":"other"},{"id":"deepseek-flash","vision":true}]],"expect":{"ok":{"id":"deepseek-flash","vision":true}}}
+{"id":"input:21","fn":"anthropicWebMode","args":[[],null,{"anthropicWebSearch":"off"},{}],"expect":{"ok":"none"}}
+{"id":"input:22","fn":"anthropicWebMode","args":[[],null,{"anthropicWebSearch":"external"},{}],"expect":{"ok":"none"}}
+{"id":"input:23","fn":"anthropicWebMode","args":[[],null,{"anthropicWebSearch":"auto"},{"DSH_WEB_SEARCH_PROVIDER":"x"}],"expect":{"ok":"none"}}
+{"id":"input:24","fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}],"expect":{"ok":"standard"}}
+{"id":"input:25","fn":"anthropicWebMode","args":[[{"name":"custom","deferLoading":true}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}],"expect":{"ok":"none"}}
+{"id":"input:26","fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}],"expect":{"ok":"none"}}
+{"id":"input:27","fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto","anthropicDeferLoading":false},{}],"expect":{"ok":"none"}}
+{"id":"input:28","fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":false,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{}],"expect":{"ok":"none"}}
+{"id":"input:29","fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"deepseek_web_search"},{"anthropicWebSearch":"on"},{}],"expect":{"ok":"deepseek"}}
+{"id":"input:30","fn":"anthropicWebMode","args":[[{"name":"web_fetch"}],{"toolSearch":false,"webSearch":"deepseek_web_search"},{"anthropicWebSearch":"on"},{}],"expect":{"ok":"deepseek"}}
+{"id":"input:31","fn":"anthropicWebMode","args":[[],{"toolSearch":false,"webSearch":"deepseek_web_search"},{"anthropicWebSearch":"on"},{}],"expect":{"ok":"none"}}
+{"id":"input:32","fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"web_search_20250305"},{},{}],"expect":{"ok":"standard"}}
+{"id":"input:33","fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"web_search"},{},{}],"expect":{"ok":"standard"}}
+{"id":"input:34","fn":"anthropicWebMode","args":[[{"name":"web_fetch"}],{"toolSearch":false,"webSearch":"web_search"},{},{}],"expect":{"ok":"none"}}
+{"id":"input:35","fn":"anthropicWebMode","args":[[{"name":"web_search"}],{"toolSearch":false,"webSearch":"other"},{},{}],"expect":{"ok":"none"}}
+{"id":"input:36","fn":"anthropicWebMode","args":[[],null,{},{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'toolSearch')"}}}
+{"id":"input:37","fn":"anthropicWebMode","args":[null,{"toolSearch":false,"webSearch":"web_search"},"off",{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'some')"}}}
+{"id":"input:38","fn":"anthropicWebMode","args":[[],{"toolSearch":false,"webSearch":"web_search"},null,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicWebSearch')"}}}
+{"id":"input:39","fn":"anthropicWebMode","args":[[],{"toolSearch":false,"webSearch":"web_search"},{"anthropicWebSearch":"auto"},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_WEB_SEARCH_PROVIDER')"}}}
+{"id":"input:40","fn":"anthropicWebMode","args":[[{"name":"custom"}],{"toolSearch":true,"webSearch":"web_search_20250305"},{"anthropicWebSearch":"auto"},{"DSH_WEB_SEARCH_PROVIDER":""}],"expect":{"ok":"none"}}
+{"id":"input:41","fn":"anthropicToolUpdate","args":[null,{"anthropicDeferLoading":false},"standard"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:42","fn":"anthropicToolUpdate","args":[null,{},"deepseek"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:43","fn":"anthropicToolUpdate","args":[{"toolUpdate":"addition-only"},{"anthropicDeferLoading":false},"standard"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:44","fn":"anthropicToolUpdate","args":[{"toolUpdate":"addition-only"},{},"standard"],"expect":{"ok":"addition-only"}}
+{"id":"input:45","fn":"anthropicToolUpdate","args":[{"toolUpdate":"in-history"},{},"none"],"expect":{"ok":"in-history"}}
+{"id":"input:46","fn":"anthropicToolUpdate","args":[{},{},"standard"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:47","fn":"anthropicToolUpdate","args":[null,{},"standard"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'toolUpdate')"}}}
+{"id":"input:48","fn":"anthropicToolUpdate","args":[{"toolUpdate":"x"},null,"standard"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicDeferLoading')"}}}
+{"id":"input:49","fn":"anthropicToolDeclarations","args":[[],null,null,"none"],"expect":{"ok":[]}}
+{"id":"input:50","fn":"anthropicToolDeclarations","args":[[{"name":"plain","description":"D","parameters":{"type":"object"}}],{"toolSearch":false},{"anthropicWebSearch":"on"},"none"],"expect":{"ok":[{"name":"plain","description":"D","input_schema":{"type":"object"}}]}}
+{"id":"input:51","fn":"anthropicToolDeclarations","args":[[{"name":"plain"}],null,null,"none"],"expect":{"ok":[{"name":"plain","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"}}]}}
+{"id":"input:52","fn":"anthropicToolDeclarations","args":[[{"name":"web_search","description":"WS","parameters":{"type":"object"}}],{"toolSearch":false},{"anthropicWebSearch":"off"},"none"],"expect":{"ok":[]}}
+{"id":"input:53","fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],null,{"anthropicWebSearch":"on"},"deepseek"],"expect":{"ok":[{"type":"deepseek_web_search","name":"deepseek_web_search"}]}}
+{"id":"input:54","fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],null,{"anthropicWebSearch":"on"},"standard"],"expect":{"ok":[{"type":"web_search_20250305","name":"web_search"}]}}
+{"id":"input:55","fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],{"toolSearch":true},{"anthropicWebSearch":"on"},"none"],"expect":{"ok":[{"name":"web_search","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"}}]}}
+{"id":"input:56","fn":"anthropicToolDeclarations","args":[[{"name":"web_fetch"}],null,{"anthropicWebSearch":"on"},"deepseek"],"expect":{"ok":[{"type":"deepseek_read_url","name":"deepseek_read_url"}]}}
+{"id":"input:57","fn":"anthropicToolDeclarations","args":[[{"name":"web_fetch"}],{"toolSearch":true},{"anthropicWebSearch":"on"},"none"],"expect":{"ok":[{"name":"web_fetch","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"}}]}}
+{"id":"input:58","fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true},{"name":"b"}],{"toolSearch":true},{"anthropicWebSearch":"on"},"standard"],"expect":{"ok":[{"name":"a","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"},"defer_loading":true},{"name":"b","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"}}]}}
+{"id":"input:59","fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true}],{"toolSearch":false},{"anthropicWebSearch":"on"},"standard"],"expect":{"ok":[{"name":"a","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"}}]}}
+{"id":"input:60","fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true}],{"toolSearch":true},{"anthropicWebSearch":"on","anthropicDeferLoading":false},"standard"],"expect":{"ok":[{"name":"a","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"}}]}}
+{"id":"input:61","fn":"anthropicToolDeclarations","args":[[{"name":"a","deferLoading":true}],{"toolSearch":true},{},"deepseek"],"expect":{"ok":[{"name":"a","description":{"$opaque":"undefined"},"input_schema":{"$opaque":"undefined"}}]}}
+{"id":"input:62","fn":"anthropicToolDeclarations","args":[[{"name":"web_search"}],null,null,"none"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'anthropicWebSearch')"}}}
+{"id":"input:63","fn":"anthropicToolDeclarations","args":[null,null,null,"none"],"expect":{"err":{"type":"TypeError","msg":"schemas is not iterable"}}}
+{"id":"input:64","fn":"anthropicToolDeclarations","args":[[null],null,null,"none"],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'name' of 'schema' as it is null."}}}
+{"id":"input:65","fn":"anthropicToolDeclarations","args":[[{"name":"a","description":null,"parameters":null}],null,null,"none"],"expect":{"ok":[{"name":"a","description":null,"input_schema":null}]}}

@@ -1,0 +1,72 @@
+{"fn": "formatWebSearchSummary", "args": [null, false]}
+{"fn": "formatWebSearchSummary", "args": [null, true]}
+{"fn": "formatWebSearchSummary", "args": [5, false]}
+{"fn": "formatWebSearchSummary", "args": [5, true]}
+{"fn": "formatWebSearchSummary", "args": ["x", false]}
+{"fn": "formatWebSearchSummary", "args": ["x", true]}
+{"fn": "formatWebSearchSummary", "args": [true, false]}
+{"fn": "formatWebSearchSummary", "args": [true, true]}
+{"fn": "formatWebSearchSummary", "args": [false, false]}
+{"fn": "formatWebSearchSummary", "args": [false, true]}
+{"fn": "formatWebSearchSummary", "args": [[], false]}
+{"fn": "formatWebSearchSummary", "args": [[], true]}
+{"fn": "formatWebSearchSummary", "args": [{}, false]}
+{"fn": "formatWebSearchSummary", "args": [{}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": false}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": false}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": true}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": true}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": true, "searchProvider": ""}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": true, "searchProvider": ""}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": false, "searchProvider": ""}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": false, "searchProvider": ""}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa"}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa"}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": []}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": []}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": ["a", "b", "c"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": ["a", "b", "c"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": "abc"}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": "abc"}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": ""}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": ""}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": null}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": null}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": 5}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": 5}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": true}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": true}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {}}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {}}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {"length": 2}}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {"length": 2}}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {"length": "three"}}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {"length": "three"}}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {"length": null}}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": {"length": null}}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "", "webSearch": true, "webSearchEngines": [1, 2]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "", "webSearch": true, "webSearchEngines": [1, 2]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": null, "webSearch": true, "webSearchEngines": ["x"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": null, "webSearch": true, "webSearchEngines": ["x"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": false, "webSearch": true, "webSearchEngines": ["x"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": false, "webSearch": true, "webSearchEngines": ["x"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": 0, "webSearch": true, "webSearchEngines": ["x"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": 0, "webSearch": true, "webSearchEngines": ["x"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": 5, "webSearchEngines": ["x"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": 5, "webSearchEngines": ["x"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": true, "webSearchEngines": ["x"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": true, "webSearchEngines": ["x"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": ["a", "b"], "webSearchEngines": ["x"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": ["a", "b"], "webSearchEngines": ["x"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": {"x": 1}, "webSearchEngines": ["x"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": {"x": 1}, "webSearchEngines": ["x"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": 1, "searchProvider": "serp", "webSearchEngines": ["1"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": 1, "searchProvider": "serp", "webSearchEngines": ["1"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": 0, "searchProvider": "serp", "webSearchEngines": ["1"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": 0, "searchProvider": "serp", "webSearchEngines": ["1"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": "", "searchProvider": "serp", "webSearchEngines": ["1"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": "", "searchProvider": "serp", "webSearchEngines": ["1"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": "yes", "searchProvider": "serp", "webSearchEngines": ["1"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"webSearch": "yes", "searchProvider": "serp", "webSearchEngines": ["1"]}, true]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": ["a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a"]}, false]}
+{"fn": "formatWebSearchSummary", "args": [{"searchProvider": "exa", "webSearchEngines": ["a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a", "a"]}, true]}

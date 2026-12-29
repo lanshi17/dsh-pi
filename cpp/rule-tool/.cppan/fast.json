@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "createRuleTool": "const cppan::Json*",
+    "registerRuleTool": "void"
+  }
+}

@@ -55,7 +55,7 @@ test('the SDK profile mounts the host row, SQLite stores and shared skill roots'
   assert.ok(ids.includes('dsh-pi-credentials'))
   const host = inserted.find(row => row['id'] === 'dsh-pi')
   assert.deepEqual(host?.['config'], { persona: true, rules: true, skills: true })
-  assert.equal(host?.['name'], '../lib/types/index.js')
+  assert.equal(host?.['name'], '../lib/types/app/index.js')
   assert.ok(rows.some(row => row['id'] === 'skill-filesystem'))
   assert.ok(rows.some(row => row['id'] === 'web'))
 })

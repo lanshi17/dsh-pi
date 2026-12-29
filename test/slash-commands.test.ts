@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { CombinedAutocompleteProvider, visibleWidth } from '#omp-tui'
-import { CommandHelpComponent } from '../src/terminal/components/help.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { CommandHelpComponent } from '../src/terminal/components/dialogs/help.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import {
   argumentCompletions,
   commandGroupTitle,
@@ -18,10 +18,10 @@ import {
   toSlashCompletion,
   unknownCommandNotice,
   type HelpCommand,
-} from '../src/terminal/chat/slash.ts'
-import { formatSkillRows, parseSkillRequest, searchSkills, skillSearchTerms } from '../src/terminal/chat/skill-search.ts'
-import { closestMatches, joinChoices } from '../src/suggest.ts'
-import { PI_COMPLETION_HINT } from '../src/pi-grammar.ts'
+} from '../src/terminal/core/slash.ts'
+import { formatSkillRows, parseSkillRequest, searchSkills, skillSearchTerms } from '../src/terminal/chat/marketplace/skill-search.ts'
+import { closestMatches, joinChoices } from '../src/shared/text/suggest.ts'
+import { PI_COMPLETION_HINT } from '../src/shared/text/pi-grammar.ts'
 
 const PI_HINT = '[status|config|context|reload|rules|rule <text>|memory|review|commit|handoff|clear|hub|stats|skills|persona|keywords|doctor|help]'
 const DETAILS_HINT = '[collapsed|expanded|hidden|reasoning [on|off]]'

@@ -1,0 +1,73 @@
+{"id":"formatWebSearchSummary:0","fn":"formatWebSearchSummary","args":[null,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'searchProvider')"}}}
+{"id":"input:0","fn":"formatWebSearchSummary","args":[null,false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'searchProvider')"}}}
+{"id":"input:1","fn":"formatWebSearchSummary","args":[null,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'searchProvider')"}}}
+{"id":"input:2","fn":"formatWebSearchSummary","args":[5,false],"expect":{"ok":"fallback off"}}
+{"id":"input:3","fn":"formatWebSearchSummary","args":[5,true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:4","fn":"formatWebSearchSummary","args":["x",false],"expect":{"ok":"fallback off"}}
+{"id":"input:5","fn":"formatWebSearchSummary","args":["x",true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:6","fn":"formatWebSearchSummary","args":[true,false],"expect":{"ok":"fallback off"}}
+{"id":"input:7","fn":"formatWebSearchSummary","args":[true,true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:8","fn":"formatWebSearchSummary","args":[false,false],"expect":{"ok":"fallback off"}}
+{"id":"input:9","fn":"formatWebSearchSummary","args":[false,true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:10","fn":"formatWebSearchSummary","args":[[],false],"expect":{"ok":"fallback off"}}
+{"id":"input:11","fn":"formatWebSearchSummary","args":[[],true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:12","fn":"formatWebSearchSummary","args":[{},false],"expect":{"ok":"fallback off"}}
+{"id":"input:13","fn":"formatWebSearchSummary","args":[{},true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:14","fn":"formatWebSearchSummary","args":[{"webSearch":false},false],"expect":{"ok":"fallback off"}}
+{"id":"input:15","fn":"formatWebSearchSummary","args":[{"webSearch":false},true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:16","fn":"formatWebSearchSummary","args":[{"webSearch":true},false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:17","fn":"formatWebSearchSummary","args":[{"webSearch":true},true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:18","fn":"formatWebSearchSummary","args":[{"webSearch":true,"searchProvider":""},false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:19","fn":"formatWebSearchSummary","args":[{"webSearch":true,"searchProvider":""},true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:20","fn":"formatWebSearchSummary","args":[{"webSearch":false,"searchProvider":""},false],"expect":{"ok":"fallback off"}}
+{"id":"input:21","fn":"formatWebSearchSummary","args":[{"webSearch":false,"searchProvider":""},true],"expect":{"ok":"已关闭公开回退"}}
+{"id":"input:22","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa"},false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:23","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa"},true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'length')"}}}
+{"id":"input:24","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":[]},false],"expect":{"ok":"exa · 0 engines"}}
+{"id":"input:25","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":[]},true],"expect":{"ok":"exa · 0 引擎"}}
+{"id":"input:26","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":["a","b","c"]},false],"expect":{"ok":"exa · 3 engines"}}
+{"id":"input:27","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":["a","b","c"]},true],"expect":{"ok":"exa · 3 引擎"}}
+{"id":"input:28","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":"abc"},false],"expect":{"ok":"exa · 3 engines"}}
+{"id":"input:29","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":"abc"},true],"expect":{"ok":"exa · 3 引擎"}}
+{"id":"input:30","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":""},false],"expect":{"ok":"exa · 0 engines"}}
+{"id":"input:31","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":""},true],"expect":{"ok":"exa · 0 引擎"}}
+{"id":"input:32","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":null},false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:33","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":null},true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:34","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":5},false],"expect":{"ok":"exa · undefined engines"}}
+{"id":"input:35","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":5},true],"expect":{"ok":"exa · undefined 引擎"}}
+{"id":"input:36","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":true},false],"expect":{"ok":"exa · undefined engines"}}
+{"id":"input:37","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":true},true],"expect":{"ok":"exa · undefined 引擎"}}
+{"id":"input:38","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{}},false],"expect":{"ok":"exa · undefined engines"}}
+{"id":"input:39","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{}},true],"expect":{"ok":"exa · undefined 引擎"}}
+{"id":"input:40","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{"length":2}},false],"expect":{"ok":"exa · 2 engines"}}
+{"id":"input:41","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{"length":2}},true],"expect":{"ok":"exa · 2 引擎"}}
+{"id":"input:42","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{"length":"three"}},false],"expect":{"ok":"exa · three engines"}}
+{"id":"input:43","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{"length":"three"}},true],"expect":{"ok":"exa · three 引擎"}}
+{"id":"input:44","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{"length":null}},false],"expect":{"ok":"exa · null engines"}}
+{"id":"input:45","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":{"length":null}},true],"expect":{"ok":"exa · null 引擎"}}
+{"id":"input:46","fn":"formatWebSearchSummary","args":[{"searchProvider":"","webSearch":true,"webSearchEngines":[1,2]},false],"expect":{"ok":"auto · 2 engines"}}
+{"id":"input:47","fn":"formatWebSearchSummary","args":[{"searchProvider":"","webSearch":true,"webSearchEngines":[1,2]},true],"expect":{"ok":"自动 · 2 引擎"}}
+{"id":"input:48","fn":"formatWebSearchSummary","args":[{"searchProvider":null,"webSearch":true,"webSearchEngines":["x"]},false],"expect":{"ok":"auto · 1 engines"}}
+{"id":"input:49","fn":"formatWebSearchSummary","args":[{"searchProvider":null,"webSearch":true,"webSearchEngines":["x"]},true],"expect":{"ok":"自动 · 1 引擎"}}
+{"id":"input:50","fn":"formatWebSearchSummary","args":[{"searchProvider":false,"webSearch":true,"webSearchEngines":["x"]},false],"expect":{"ok":"auto · 1 engines"}}
+{"id":"input:51","fn":"formatWebSearchSummary","args":[{"searchProvider":false,"webSearch":true,"webSearchEngines":["x"]},true],"expect":{"ok":"自动 · 1 引擎"}}
+{"id":"input:52","fn":"formatWebSearchSummary","args":[{"searchProvider":0,"webSearch":true,"webSearchEngines":["x"]},false],"expect":{"ok":"auto · 1 engines"}}
+{"id":"input:53","fn":"formatWebSearchSummary","args":[{"searchProvider":0,"webSearch":true,"webSearchEngines":["x"]},true],"expect":{"ok":"自动 · 1 引擎"}}
+{"id":"input:54","fn":"formatWebSearchSummary","args":[{"searchProvider":5,"webSearchEngines":["x"]},false],"expect":{"ok":"5 · 1 engines"}}
+{"id":"input:55","fn":"formatWebSearchSummary","args":[{"searchProvider":5,"webSearchEngines":["x"]},true],"expect":{"ok":"5 · 1 引擎"}}
+{"id":"input:56","fn":"formatWebSearchSummary","args":[{"searchProvider":true,"webSearchEngines":["x"]},false],"expect":{"ok":"true · 1 engines"}}
+{"id":"input:57","fn":"formatWebSearchSummary","args":[{"searchProvider":true,"webSearchEngines":["x"]},true],"expect":{"ok":"true · 1 引擎"}}
+{"id":"input:58","fn":"formatWebSearchSummary","args":[{"searchProvider":["a","b"],"webSearchEngines":["x"]},false],"expect":{"ok":"a,b · 1 engines"}}
+{"id":"input:59","fn":"formatWebSearchSummary","args":[{"searchProvider":["a","b"],"webSearchEngines":["x"]},true],"expect":{"ok":"a,b · 1 引擎"}}
+{"id":"input:60","fn":"formatWebSearchSummary","args":[{"searchProvider":{"x":1},"webSearchEngines":["x"]},false],"expect":{"ok":"[object Object] · 1 engines"}}
+{"id":"input:61","fn":"formatWebSearchSummary","args":[{"searchProvider":{"x":1},"webSearchEngines":["x"]},true],"expect":{"ok":"[object Object] · 1 引擎"}}
+{"id":"input:62","fn":"formatWebSearchSummary","args":[{"webSearch":1,"searchProvider":"serp","webSearchEngines":["1"]},false],"expect":{"ok":"serp · 1 engines"}}
+{"id":"input:63","fn":"formatWebSearchSummary","args":[{"webSearch":1,"searchProvider":"serp","webSearchEngines":["1"]},true],"expect":{"ok":"serp · 1 引擎"}}
+{"id":"input:64","fn":"formatWebSearchSummary","args":[{"webSearch":0,"searchProvider":"serp","webSearchEngines":["1"]},false],"expect":{"ok":"serp · 1 engines"}}
+{"id":"input:65","fn":"formatWebSearchSummary","args":[{"webSearch":0,"searchProvider":"serp","webSearchEngines":["1"]},true],"expect":{"ok":"serp · 1 引擎"}}
+{"id":"input:66","fn":"formatWebSearchSummary","args":[{"webSearch":"","searchProvider":"serp","webSearchEngines":["1"]},false],"expect":{"ok":"serp · 1 engines"}}
+{"id":"input:67","fn":"formatWebSearchSummary","args":[{"webSearch":"","searchProvider":"serp","webSearchEngines":["1"]},true],"expect":{"ok":"serp · 1 引擎"}}
+{"id":"input:68","fn":"formatWebSearchSummary","args":[{"webSearch":"yes","searchProvider":"serp","webSearchEngines":["1"]},false],"expect":{"ok":"serp · 1 engines"}}
+{"id":"input:69","fn":"formatWebSearchSummary","args":[{"webSearch":"yes","searchProvider":"serp","webSearchEngines":["1"]},true],"expect":{"ok":"serp · 1 引擎"}}
+{"id":"input:70","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":["a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a"]},false],"expect":{"ok":"exa · 20 engines"}}
+{"id":"input:71","fn":"formatWebSearchSummary","args":[{"searchProvider":"exa","webSearchEngines":["a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a","a"]},true],"expect":{"ok":"exa · 20 引擎"}}

@@ -1,0 +1,25 @@
+{"fn":"normalizeShellChunk","args":[""]}
+{"fn":"normalizeShellChunk","args":["a\r\nb\rc\nd"]}
+{"fn":"normalizeShellChunk","args":["\r\r\n\n"]}
+{"fn":"normalizeShellChunk","args":["plain"]}
+{"fn":"detectShellPasswordPrompt","args":[""]}
+{"fn":"detectShellPasswordPrompt","args":[" \n\t "]}
+{"fn":"detectShellPasswordPrompt","args":["Password: "]}
+{"fn":"detectShellPasswordPrompt","args":["Enter passwd:"]}
+{"fn":"detectShellPasswordPrompt","args":["Enter passphrase:"]}
+{"fn":"detectShellPasswordPrompt","args":["Enter pin:"]}
+{"fn":"detectShellPasswordPrompt","args":["Enter pinyin:"]}
+{"fn":"detectShellPasswordPrompt","args":["Enter PIN:"]}
+{"fn":"detectShellPasswordPrompt","args":["Enter PIN :"]}
+{"fn":"detectShellPasswordPrompt","args":["Enter 密码："]}
+{"fn":"detectShellPasswordPrompt","args":["Enter 口令:"]}
+{"fn":"detectShellPasswordPrompt","args":["some password prose without colon"]}
+{"fn":"detectShellPasswordPrompt","args":["Password: \u001b[31m"]}
+{"fn":"detectShellPasswordPrompt","args":["\u001b[31mPassword:\u001b[0m"]}
+{"fn":"detectShellPasswordPrompt","args":["\u001b]0;title\u0007Password:"]}
+{"fn":"detectShellPasswordPrompt","args":["log line\nPassword: \n\n"]}
+{"fn":"detectShellPasswordPrompt","args":["Password:\n   \n"]}
+{"fn":"detectShellPasswordPrompt","args":["Password:\r\n"]}
+{"fn":"detectShellPasswordPrompt","args":["spin:"]}
+{"fn":"detectShellPasswordPrompt","args":["PASSWORD:"]}
+{"fn":"detectShellPasswordPrompt","args":["\u00a0Password:\u3000"]}

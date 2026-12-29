@@ -10,12 +10,13 @@ const root = fileURLToPath(new URL('../../', import.meta.url))
 const pkg = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'))
 const [action, scope, ...args] = process.argv.slice(2)
 const { values, positionals } = parseArgs({ args, allowPositionals: true, options: {
-  'dry-run': { type: 'boolean' }, json: { type: 'boolean' }, latest: { type: 'boolean' },
+  release: { type: 'boolean' }, 'dry-run': { type: 'boolean' }, json: { type: 'boolean' }, latest: { type: 'boolean' },
 } })
 const channels = scope === 'all' ? ['omp', 'dsh'] : [scope]
 if (!['omp', 'dsh', 'all'].includes(scope) || !['check', 'diff', 'sync', 'natives', 'verify'].includes(action) ||
-    (scope === 'all' && !['check', 'verify'].includes(action)) || positionals.length > 1 ||
+    (scope === 'all' && !['check', 'sync', 'verify'].includes(action)) || positionals.length > 1 ||
     (positionals.length && (scope === 'all' || !['check', 'diff', 'sync'].includes(action))) ||
+    (values.release && (action !== 'sync' || scope !== 'all')) ||
     (values['dry-run'] && action !== 'sync') || (values.json && action !== 'check') ||
     (values.latest && (action !== 'diff' || positionals.length))) {
   throw new Error('Usage: bun run {omp,dsh}:{check,diff,sync} [exact-version] [--json (check) | --latest (diff) | --dry-run (sync)]')
@@ -36,17 +37,15 @@ async function main() {
     if (action === 'diff') {
       console.log((await diff(root, result)).join('\n'))
     }
-    if (action === 'sync') {
-      if (current !== target && !issues.length) console.log((await diff(root, result)).join('\n'))
-      if (current === target && latest !== target && process.env.GITHUB_STEP_SUMMARY) {
-        const upstream = await plan(pkg, channel, 'latest')
-        console.log(`Review ${latest} manually. ${upstream.issues.join(', ')}`)
-        console.log((await diff(root, upstream)).join('\n'))
-      }
-      console.log((await sync(root, result, values['dry-run'])).join('\n'))
-      if (process.env.GITHUB_OUTPUT && !values['dry-run']) {
-        await appendFile(process.env.GITHUB_OUTPUT, `updated=${current !== target}\nversion=${target}\n`)
-      }
+    if (action === 'sync' && current !== target && !issues.length) {
+      console.log((await diff(root, result)).join('\n'))
+    }
+  }
+  if (action === 'sync') {
+    console.log((await sync(root, results, values['dry-run'], undefined, values.release)).join('\n'))
+    if (process.env.GITHUB_OUTPUT && !values['dry-run']) {
+      const updated = results.some(result => result.current !== result.target)
+      await appendFile(process.env.GITHUB_OUTPUT, `updated=${updated}\n`)
     }
   }
 }

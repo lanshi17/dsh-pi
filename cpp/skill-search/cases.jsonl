@@ -1,0 +1,42 @@
+{"id":"parseSkillRequest:0","fn":"parseSkillRequest","args":[""],"expect":{"ok":{"kind":"list"}}}
+{"id":"skillSearchTerms:0","fn":"skillSearchTerms","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'toLowerCase')"}}}
+{"id":"searchSkills:0","fn":"searchSkills","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'toLowerCase')"}}}
+{"id":"formatSkillRows:0","fn":"formatSkillRows","args":[[],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'query')"}}}
+{"id":"input:0","fn":"parseSkillRequest","args":[""],"expect":{"ok":{"kind":"list"}}}
+{"id":"input:1","fn":"parseSkillRequest","args":["   "],"expect":{"ok":{"kind":"list"}}}
+{"id":"input:2","fn":"parseSkillRequest","args":["search"],"expect":{"ok":{"kind":"usage"}}}
+{"id":"input:3","fn":"parseSkillRequest","args":["search docker build"],"expect":{"ok":{"kind":"search","query":"docker build"}}}
+{"id":"input:4","fn":"parseSkillRequest","args":["SEARCH docker"],"expect":{"ok":{"kind":"search","query":"docker"}}}
+{"id":"input:5","fn":"parseSkillRequest","args":["installed"],"expect":{"ok":{"kind":"list"}}}
+{"id":"input:6","fn":"parseSkillRequest","args":["INSTALLED"],"expect":{"ok":{"kind":"list"}}}
+{"id":"input:7","fn":"parseSkillRequest","args":["install foo"],"expect":{"ok":{"kind":"unsupported","verb":"install"}}}
+{"id":"input:8","fn":"parseSkillRequest","args":["INSTALL"],"expect":{"ok":{"kind":"unsupported","verb":"install"}}}
+{"id":"input:9","fn":"parseSkillRequest","args":["update"],"expect":{"ok":{"kind":"unsupported","verb":"update"}}}
+{"id":"input:10","fn":"parseSkillRequest","args":["learned"],"expect":{"ok":{"kind":"unsupported","verb":"learned"}}}
+{"id":"input:11","fn":"parseSkillRequest","args":["forget"],"expect":{"ok":{"kind":"unsupported","verb":"forget"}}}
+{"id":"input:12","fn":"parseSkillRequest","args":["foo bar baz"],"expect":{"ok":{"kind":"load","name":"foo","instructions":"bar baz"}}}
+{"id":"input:13","fn":"parseSkillRequest","args":["foo[paste]"],"expect":{"ok":{"kind":"load","name":"foo","instructions":"[paste]"}}}
+{"id":"input:14","fn":"parseSkillRequest","args":[" foo  bar  "],"expect":{"ok":{"kind":"load","name":"foo","instructions":"bar"}}}
+{"id":"input:15","fn":"parseSkillRequest","args":["foo bar"],"expect":{"ok":{"kind":"load","name":"foo","instructions":"bar"}}}
+{"id":"input:16","fn":"parseSkillRequest","args":["foo\tbar"],"expect":{"ok":{"kind":"load","name":"foo","instructions":"bar"}}}
+{"id":"input:17","fn":"parseSkillRequest","args":["foo\nbar"],"expect":{"ok":{"kind":"load","name":"foo","instructions":"bar"}}}
+{"id":"input:18","fn":"parseSkillRequest","args":["search  "],"expect":{"ok":{"kind":"usage"}}}
+{"id":"input:19","fn":"parseSkillRequest","args":["search [paste]"],"expect":{"ok":{"kind":"search","query":"[paste]"}}}
+{"id":"input:20","fn":"parseSkillRequest","args":["installed foo"],"expect":{"ok":{"kind":"list"}}}
+{"id":"input:21","fn":"parseSkillRequest","args":["foo"],"expect":{"ok":{"kind":"load","name":"foo","instructions":""}}}
+{"id":"input:22","fn":"parseSkillRequest","args":["主"],"expect":{"ok":{"kind":"load","name":"主","instructions":""}}}
+{"id":"input:23","fn":"skillSearchTerms","args":[""],"expect":{"ok":[]}}
+{"id":"input:24","fn":"skillSearchTerms","args":["  "],"expect":{"ok":[]}}
+{"id":"input:25","fn":"skillSearchTerms","args":[" Docker  Build "],"expect":{"ok":["docker","build"]}}
+{"id":"input:26","fn":"skillSearchTerms","args":["é"],"expect":{"ok":["é"]}}
+{"id":"input:27","fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"},{"name":"Beta","description":"Docker build","source":"plugin"},{"name":"Gamma","description":"","source":"docker"}],"Docker"],"expect":{"ok":[{"name":"Beta","description":"Docker build","source":"plugin"},{"name":"Gamma","description":"","source":"docker"}]}}
+{"id":"input:28","fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"},{"name":"Beta","description":"Docker build","source":"plugin"}],"docker build"],"expect":{"ok":[{"name":"Beta","description":"Docker build","source":"plugin"}]}}
+{"id":"input:29","fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"}],""],"expect":{"ok":[{"name":"Alpha","description":"First","source":"local"}]}}
+{"id":"input:30","fn":"searchSkills","args":[[{"name":"Alpha","description":"First","source":"local"}],"zzz"],"expect":{"ok":[]}}
+{"id":"input:31","fn":"formatSkillRows","args":[[],{"complete":true}],"expect":{"ok":"Skills (0) · /skills <name> loads one, /skills search <query> narrows"}}
+{"id":"input:32","fn":"formatSkillRows","args":[[],{"complete":false}],"expect":{"ok":"Skills (0, discovery incomplete) · /skills <name> loads one, /skills search <query> narrows"}}
+{"id":"input:33","fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"},{"name":"b","description":"desc","source":"plugin"}],{"complete":true}],"expect":{"ok":"Skills (2) · /skills <name> loads one, /skills search <query> narrows\n  a — local\n  b — plugin · desc"}}
+{"id":"input:34","fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":"  doc  ","complete":false}],"expect":{"ok":"Skills matching \"doc\" (1, discovery incomplete) · /skills <name> loads one\n  a — local"}}
+{"id":"input:35","fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":"","complete":true}],"expect":{"ok":"Skills (1) · /skills <name> loads one, /skills search <query> narrows\n  a — local"}}
+{"id":"input:36","fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":null,"complete":true}],"expect":{"ok":"Skills (1) · /skills <name> loads one, /skills search <query> narrows\n  a — local"}}
+{"id":"input:37","fn":"formatSkillRows","args":[[{"name":"a","description":"","source":"local"}],{"query":"doc"}],"expect":{"ok":"Skills matching \"doc\" (1, discovery incomplete) · /skills <name> loads one\n  a — local"}}

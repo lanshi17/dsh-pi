@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:08:42Z",
+  "unit": {
+    "name": "skill-registry",
+    "module": "src.evolution.skill-registry",
+    "file": "../../src/evolution/skill-registry.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 512
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/evolution/skill-registry.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "createSkillRegistryClient",
+      "line": 284,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "workspace",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the SkillRegistry client from config and environment; resolution order is `evolutionCommand`, then `evolutionServicePath` / `DSH_PI_SKILL_REGISTRY_HOME` / `SKILL_REGISTRY_HOME` with a project virtualenv or `uv run --directory`; config is resolved plugin config; workspace is session workspace for defaults and prompt registry state; returns a client where unavailable clients report a diagnostic instead of throwing."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

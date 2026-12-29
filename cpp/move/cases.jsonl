@@ -1,0 +1,20 @@
+{"id":"expandMoveHome:0","fn":"expandMoveHome","args":["",""],"expect":{"ok":""}}
+{"id":"resolveMoveTarget:0","fn":"resolveMoveTarget","args":["","",null,""],"expect":{"ok":{"error":"Usage: /move <directory>"}}}
+{"id":"input:0","fn":"expandMoveHome","args":["~","/home/u"],"expect":{"ok":"/home/u"}}
+{"id":"input:1","fn":"expandMoveHome","args":["~/","/home/u"],"expect":{"ok":"/home/u"}}
+{"id":"input:2","fn":"expandMoveHome","args":["~/a/b","/home/u"],"expect":{"ok":"/home/u/a/b"}}
+{"id":"input:3","fn":"expandMoveHome","args":["~/a/../b","/home/u"],"expect":{"ok":"/home/u/b"}}
+{"id":"input:4","fn":"expandMoveHome","args":["~//a//b/","/home/u/"],"expect":{"ok":"/home/u/a/b/"}}
+{"id":"input:5","fn":"expandMoveHome","args":["~x/y","/home/u"],"expect":{"ok":"~x/y"}}
+{"id":"input:6","fn":"expandMoveHome","args":["a/b","/home/u"],"expect":{"ok":"a/b"}}
+{"id":"input:7","fn":"expandMoveHome","args":["","/home/u"],"expect":{"ok":""}}
+{"id":"input:8","fn":"expandMoveHome","args":["~/x","relative/home"],"expect":{"ok":"relative/home/x"}}
+{"id":"input:9","fn":"resolveMoveTarget","args":["/work","",null,"/home/u"],"expect":{"ok":{"error":"Usage: /move <directory>"}}}
+{"id":"input:10","fn":"resolveMoveTarget","args":["/work","   ",null,"/home/u"],"expect":{"ok":{"error":"Usage: /move <directory>"}}}
+{"id":"input:11","fn":"resolveMoveTarget","args":["/work","dir",null,"/home/u"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'exists')"}}}
+{"id":"input:12","fn":"resolveMoveTarget","args":["/work","dir",{},"/home/u"],"expect":{"err":{"type":"TypeError","msg":"fs.exists is not a function"}}}
+{"id":"input:13","fn":"resolveMoveTarget","args":["/work","dir",{"exists":1},"/home/u"],"expect":{"err":{"type":"TypeError","msg":"fs.exists is not a function"}}}
+{"id":"input:14","fn":"resolveMoveTarget","args":["/work","/abs/path",null,"/home/u"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'exists')"}}}
+{"id":"input:15","fn":"resolveMoveTarget","args":["/work","~/sub",null,"/home/u"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'exists')"}}}
+{"id":"input:16","fn":"resolveMoveTarget","args":["/work/sub","../x",null,"/home/u"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'exists')"}}}
+{"id":"input:17","fn":"resolveMoveTarget","args":["/work","dir","fs","/home/u"],"expect":{"err":{"type":"TypeError","msg":"fs.exists is not a function"}}}

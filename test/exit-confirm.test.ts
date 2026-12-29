@@ -15,7 +15,7 @@ import {
   isInterruptBurst,
   isTerminalReport,
   type ExitPress,
-} from '../src/terminal/chat/exit-confirm.ts'
+} from '../src/terminal/chat/session/exit-confirm.ts'
 
 /** A state machine on a hand-driven clock. */
 function guard(): { confirm: ExitConfirm; at: (ms: number) => void } {

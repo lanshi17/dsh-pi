@@ -1,0 +1,77 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:50:01Z",
+  "unit": {
+    "name": "builtin-plugins",
+    "module": "src.app.builtin-plugins",
+    "file": "../../src/app/builtin-plugins.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 337
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/app/builtin-plugins.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "builtinPlugin",
+      "line": 254,
+      "params": [
+        {
+          "name": "id",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Look up one built-in definition by id."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sharedPluginStatePath",
+      "line": 265,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Shared, launcher-wide built-in plugin choices: `~/.dsh-pi/builtin-plugins.json`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "emptySharedPlugins",
+      "line": 270,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Empty override state, used when the launcher-wide file is absent."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

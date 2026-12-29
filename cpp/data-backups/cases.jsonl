@@ -1,0 +1,16 @@
+{"id":"listBackups:0","fn":"listBackups","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"deleteBackup:0","fn":"deleteBackup","args":[""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:0","fn":"listBackups","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:1","fn":"listBackups","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:2","fn":"listBackups","args":[],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:3","fn":"deleteBackup","args":[""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:4","fn":"deleteBackup","args":["00000000000000000000000000000000"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:5","fn":"deleteBackup","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:6","fn":"deleteBackup","args":["bad"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:7","fn":"deleteBackup","args":["00000000000000000000000000000000"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:8","fn":"deleteBackup","args":["中文"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:9","fn":"deleteBackup","args":["abc/def"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:10","fn":"deleteBackup","args":["  "],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:11","fn":"deleteBackup","args":["fffffffffffffffffffffffffffffff"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:12","fn":"deleteBackup","args":["fffffffffffffffffffffffffffffffff"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}
+{"id":"input:13","fn":"deleteBackup","args":["deadbeefdeadbeefdeadbeefdeadbeef"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized"}}}

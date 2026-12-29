@@ -1,0 +1,8 @@
+{"fn":"readAuxiliaryModels","args":[null]}
+{"fn":"readAuxiliaryModels","args":[{}]}
+{"fn":"readAuxiliaryModels","args":[{"get":"x"}]}
+{"fn":"readAuxiliaryModels","args":[{"get":1}]}
+{"fn":"readAuxiliaryModels","args":["ctx"]}
+{"fn":"readAuxiliaryModels","args":[42]}
+{"fn":"readAuxiliaryModels","args":[[]]}
+{"fn":"readAuxiliaryModels","args":[true]}

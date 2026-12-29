@@ -1,0 +1,72 @@
+{
+  "unit": "config",
+  "module": "src.shared.config.config",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/config/config.ts",
+  "lines": 724,
+  "functions": [
+    {
+      "name": "swarmConfigIssues",
+      "line": 649,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Validate cross-field invariants that per-key parsing cannot express; config is resolved swarm policy; returns human-readable issues naming the offending fields, empty when valid."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assertSwarmConfig",
+      "line": 670,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Throw before the first dispatch when a resolved policy cannot be enforced."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveConfig",
+      "line": 695,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve a row config into a live view. Volatile fields are read through getters so in-place DSH settings updates take effect live; non-volatile fields are validated once at resolution time."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,22 @@
+{"fn":"declaredModelCount","args":[null]}
+{"fn":"declaredModelCount","args":[{}]}
+{"fn":"declaredModelCount","args":[{"models":null}]}
+{"fn":"declaredModelCount","args":[{"models":[]}]}
+{"fn":"declaredModelCount","args":[{"models":[{"id":"a"},{"id":""},{"id":1},null,[],{"id":"b"},{"id":" c "},{"id":"   "}]}]}
+{"fn":"declaredModelCount","args":[[{"id":"x"}]]}
+{"fn":"modelProviderRow","args":[null,null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{},"registered":true,"current":false,"isDefault":false,"configurable":false,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{"displayName":"  OpenAI  "},"label":"Raw","registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":false},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{"displayName":"openai"},"label":"OpenAI","registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{"apiKeyEnv":"   "},"label":"","registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{"models":"bad"},"label":null,"registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","registered":false,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{"models":[]},"registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{"models":[{"id":"m1"}]},"registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{"apiKeyEnv":"OPENAI_KEY"},"registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{},"registered":false,"current":false,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{},"registered":true,"current":false,"isDefault":true,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{},"registered":true,"current":true,"isDefault":false,"configurable":true,"actionable":true},null]}
+{"fn":"modelProviderRow","args":[{"name":"openai","profile":{},"registered":true,"current":false,"isDefault":false,"configurable":true,"actionable":true},{}]}
+{"fn":"providerSectionRow","args":[""]}
+{"fn":"providerSectionRow","args":["Providers"]}

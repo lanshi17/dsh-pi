@@ -1,0 +1,34 @@
+{
+  "unit": "retry",
+  "module": "src.terminal.chat.session.retry",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/retry.ts",
+  "lines": 132,
+  "functions": [
+    {
+      "name": "retryablePrompt",
+      "line": 111,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Find the prompt that started the last failed turn; events is durable session events in log order; returns the prompt to re-queue, or the reason there is none."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

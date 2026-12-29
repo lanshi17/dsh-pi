@@ -1,0 +1,7 @@
+{"fn":"planPrompt","args":["Do X",1]}
+{"fn":"planPrompt","args":["Do X",3]}
+{"fn":"planPrompt","args":["",0]}
+{"fn":"planPrompt","args":["Use {{workers}} now",2]}
+{"fn":"workerBrief","args":["Task A",{"name":"n1","title":"T1","instructions":"Do stuff"}]}
+{"fn":"workerBrief","args":["{{title}} careful",{"name":"n2","title":"Real","instructions":"Go"}]}
+{"fn":"workerBrief","args":["",{"name":"","title":"","instructions":""}]}

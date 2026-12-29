@@ -1,0 +1,243 @@
+{"fn": "formatBytes", "args": [0]}
+{"fn": "formatBytes", "args": [1]}
+{"fn": "formatBytes", "args": [0.5]}
+{"fn": "formatBytes", "args": [1023]}
+{"fn": "formatBytes", "args": [1023.9]}
+{"fn": "formatBytes", "args": [1024]}
+{"fn": "formatBytes", "args": [1025]}
+{"fn": "formatBytes", "args": [1280]}
+{"fn": "formatBytes", "args": [1536]}
+{"fn": "formatBytes", "args": [2048]}
+{"fn": "formatBytes", "args": [2560]}
+{"fn": "formatBytes", "args": [10240]}
+{"fn": "formatBytes", "args": [1048064]}
+{"fn": "formatBytes", "args": [1048575]}
+{"fn": "formatBytes", "args": [1048576]}
+{"fn": "formatBytes", "args": [1048577]}
+{"fn": "formatBytes", "args": [1280000]}
+{"fn": "formatBytes", "args": [1500000]}
+{"fn": "formatBytes", "args": [1572864]}
+{"fn": "formatBytes", "args": [10485760]}
+{"fn": "formatBytes", "args": [1000000000.0]}
+{"fn": "formatBytes", "args": [1000000000000.0]}
+{"fn": "formatBytes", "args": [1000000000000000.0]}
+{"fn": "formatBytes", "args": [-1]}
+{"fn": "formatBytes", "args": [-2048]}
+{"fn": "formatBytes", "args": [-1048576]}
+{"fn": "formatBytes", "args": [1.2345]}
+{"fn": "formatBytes", "args": [1075.2]}
+{"fn": "formatBytes", "args": [1177.6]}
+{"fn": "formatBytes", "args": [2508.8]}
+{"fn": "formatBytes", "args": [2611.2]}
+{"fn": "updateModels", "args": [null, "a", null]}
+{"fn": "updateModels", "args": [null, "b", null]}
+{"fn": "updateModels", "args": [null, "target", null]}
+{"fn": "updateModels", "args": [null, "", null]}
+{"fn": "updateModels", "args": [null, "😀", null]}
+{"fn": "updateModels", "args": [null, "missing", null]}
+{"fn": "updateModels", "args": [5, "a", null]}
+{"fn": "updateModels", "args": [5, "b", null]}
+{"fn": "updateModels", "args": [5, "target", null]}
+{"fn": "updateModels", "args": [5, "", null]}
+{"fn": "updateModels", "args": [5, "😀", null]}
+{"fn": "updateModels", "args": [5, "missing", null]}
+{"fn": "updateModels", "args": ["str", "a", null]}
+{"fn": "updateModels", "args": ["str", "b", null]}
+{"fn": "updateModels", "args": ["str", "target", null]}
+{"fn": "updateModels", "args": ["str", "", null]}
+{"fn": "updateModels", "args": ["str", "😀", null]}
+{"fn": "updateModels", "args": ["str", "missing", null]}
+{"fn": "updateModels", "args": [[], "a", null]}
+{"fn": "updateModels", "args": [[], "b", null]}
+{"fn": "updateModels", "args": [[], "target", null]}
+{"fn": "updateModels", "args": [[], "", null]}
+{"fn": "updateModels", "args": [[], "😀", null]}
+{"fn": "updateModels", "args": [[], "missing", null]}
+{"fn": "updateModels", "args": [{}, "a", null]}
+{"fn": "updateModels", "args": [{}, "b", null]}
+{"fn": "updateModels", "args": [{}, "target", null]}
+{"fn": "updateModels", "args": [{}, "", null]}
+{"fn": "updateModels", "args": [{}, "😀", null]}
+{"fn": "updateModels", "args": [{}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": []}, "a", null]}
+{"fn": "updateModels", "args": [{"models": []}, "b", null]}
+{"fn": "updateModels", "args": [{"models": []}, "target", null]}
+{"fn": "updateModels", "args": [{"models": []}, "", null]}
+{"fn": "updateModels", "args": [{"models": []}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": []}, "missing", null]}
+{"fn": "updateModels", "args": [{}, "a", null]}
+{"fn": "updateModels", "args": [{}, "b", null]}
+{"fn": "updateModels", "args": [{}, "target", null]}
+{"fn": "updateModels", "args": [{}, "", null]}
+{"fn": "updateModels", "args": [{}, "😀", null]}
+{"fn": "updateModels", "args": [{}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": "x"}, "a", null]}
+{"fn": "updateModels", "args": [{"models": "x"}, "b", null]}
+{"fn": "updateModels", "args": [{"models": "x"}, "target", null]}
+{"fn": "updateModels", "args": [{"models": "x"}, "", null]}
+{"fn": "updateModels", "args": [{"models": "x"}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": "x"}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": {}}, "a", null]}
+{"fn": "updateModels", "args": [{"models": {}}, "b", null]}
+{"fn": "updateModels", "args": [{"models": {}}, "target", null]}
+{"fn": "updateModels", "args": [{"models": {}}, "", null]}
+{"fn": "updateModels", "args": [{"models": {}}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": {}}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "contextWindow": 1000, "nested": {"x": 1}}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "contextWindow": 1000, "nested": {"x": 1}}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "contextWindow": 1000, "nested": {"x": 1}}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "contextWindow": 1000, "nested": {"x": 1}}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "contextWindow": 1000, "nested": {"x": 1}}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "contextWindow": 1000, "nested": {"x": 1}}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A"}, {"id": "b", "name": "B", "maxTokens": 500}, {"id": "c"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A"}, {"id": "b", "name": "B", "maxTokens": 500}, {"id": "c"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A"}, {"id": "b", "name": "B", "maxTokens": 500}, {"id": "c"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A"}, {"id": "b", "name": "B", "maxTokens": 500}, {"id": "c"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A"}, {"id": "b", "name": "B", "maxTokens": 500}, {"id": "c"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A"}, {"id": "b", "name": "B", "maxTokens": 500}, {"id": "c"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "a", "dup": true}, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "a", "dup": true}, {"id": "b"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "a", "dup": true}, {"id": "b"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "a", "dup": true}, {"id": "b"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "a", "dup": true}, {"id": "b"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "a", "dup": true}, {"id": "b"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"name": "no-id"}, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"name": "no-id"}, {"id": "b"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"name": "no-id"}, {"id": "b"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"name": "no-id"}, {"id": "b"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"name": "no-id"}, {"id": "b"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"name": "no-id"}, {"id": "b"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "b"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "b"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "b"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "b"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "b"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b"}, null]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b"}, null]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b"}, null]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b"}, null]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b"}, null]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b"}, null]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [5, "x", true, [], {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [5, "x", true, [], {"id": "b"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [5, "x", true, [], {"id": "b"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [5, "x", true, [], {"id": "b"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [5, "x", true, [], {"id": "b"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [5, "x", true, [], {"id": "b"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": ["a", null, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": ["a", null, {"id": "b"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": ["a", null, {"id": "b"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": ["a", null, {"id": "b"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": ["a", null, {"id": "b"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": ["a", null, {"id": "b"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "", "empty": 1}, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "", "empty": 1}, {"id": "b"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "", "empty": 1}, {"id": "b"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "", "empty": 1}, {"id": "b"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "", "empty": 1}, {"id": "b"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "", "empty": 1}, {"id": "b"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "v": 1}, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "v": 1}, {"id": "b"}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "v": 1}, {"id": "b"}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "v": 1}, {"id": "b"}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "v": 1}, {"id": "b"}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "v": 1}, {"id": "b"}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "target", "keep": 1, "id2": "x", "num": 2}, {"id": "other", "num": 3}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "target", "keep": 1, "id2": "x", "num": 2}, {"id": "other", "num": 3}]}, "b", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "target", "keep": 1, "id2": "x", "num": 2}, {"id": "other", "num": 3}]}, "target", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "target", "keep": 1, "id2": "x", "num": 2}, {"id": "other", "num": 3}]}, "", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "target", "keep": 1, "id2": "x", "num": 2}, {"id": "other", "num": 3}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "target", "keep": 1, "id2": "x", "num": 2}, {"id": "other", "num": 3}]}, "missing", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "b"}]}, "a", false]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}]}, "a", false]}
+{"fn": "updateModels", "args": [{"models": []}, "a", false]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "b"}]}, "a", 0]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}]}, "a", 0]}
+{"fn": "updateModels", "args": [{"models": []}, "a", 0]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "b"}]}, "a", ""]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}]}, "a", ""]}
+{"fn": "updateModels", "args": [{"models": []}, "a", ""]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": []}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}, {"id": "b"}]}, "a", []]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a"}]}, "a", []]}
+{"fn": "updateModels", "args": [{"models": []}, "a", []]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", {}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", {}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", {}]}
+{"fn": "updateModels", "args": [{"models": []}, "a", {}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", {}]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", {}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", {"name": "New"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", {"name": "New"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", {"name": "New"}]}
+{"fn": "updateModels", "args": [{"models": []}, "a", {"name": "New"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", {"name": "New"}]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", {"name": "New"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", {"id": "different", "name": "N"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", {"id": "different", "name": "N"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", {"id": "different", "name": "N"}]}
+{"fn": "updateModels", "args": [{"models": []}, "a", {"id": "different", "name": "N"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", {"id": "different", "name": "N"}]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", {"id": "different", "name": "N"}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", {"contextWindow": 2000, "maxTokens": 100, "name": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", {"contextWindow": 2000, "maxTokens": 100, "name": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", {"contextWindow": 2000, "maxTokens": 100, "name": null}]}
+{"fn": "updateModels", "args": [{"models": []}, "a", {"contextWindow": 2000, "maxTokens": 100, "name": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", {"contextWindow": 2000, "maxTokens": 100, "name": null}]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", {"contextWindow": 2000, "maxTokens": 100, "name": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", {"nested": {"x": 2, "y": [1, 2, 3]}}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", {"nested": {"x": 2, "y": [1, 2, 3]}}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", {"nested": {"x": 2, "y": [1, 2, 3]}}]}
+{"fn": "updateModels", "args": [{"models": []}, "a", {"nested": {"x": 2, "y": [1, 2, 3]}}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", {"nested": {"x": 2, "y": [1, 2, 3]}}]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", {"nested": {"x": 2, "y": [1, 2, 3]}}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", {"id": 5}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", {"id": 5}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", {"id": 5}]}
+{"fn": "updateModels", "args": [{"models": []}, "a", {"id": 5}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", {"id": 5}]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", {"id": 5}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", {"id": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", {"id": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", {"id": null}]}
+{"fn": "updateModels", "args": [{"models": []}, "a", {"id": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", {"id": null}]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", {"id": null}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", ["x", "y", 3]]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", ["x", "y", 3]]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", ["x", "y", 3]]}
+{"fn": "updateModels", "args": [{"models": []}, "a", ["x", "y", 3]]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", ["x", "y", 3]]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", ["x", "y", 3]]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", "ab"]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", "ab"]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", "ab"]}
+{"fn": "updateModels", "args": [{"models": []}, "a", "ab"]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", "ab"]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", "ab"]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", 5]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", 5]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", 5]}
+{"fn": "updateModels", "args": [{"models": []}, "a", 5]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", 5]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", 5]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", true]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", true]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", true]}
+{"fn": "updateModels", "args": [{"models": []}, "a", true]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", true]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", true]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "name": "A", "num": 1}, {"id": "b", "name": "B"}]}, "a", false]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "keep": 1}]}, "a", false]}
+{"fn": "updateModels", "args": [{"models": [{"id": "b", "name": "B"}]}, "a", false]}
+{"fn": "updateModels", "args": [{"models": []}, "a", false]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "num": 1}, {"id": "b"}, null]}, "a", false]}
+{"fn": "updateModels", "args": [{"models": [null, {"id": "a"}]}, "a", false]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "v": 1}, {"id": "a", "v": 2}, {"id": "b"}]}, "a", {"x": 1}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "a", "v": 1}, {"id": "a", "v": 2}, {"id": "b"}]}, "a", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "", "x": 1}, {"id": "b"}]}, "", {"y": 2}]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "x": 1}]}, "😀", null]}
+{"fn": "updateModels", "args": [{"models": [{"id": "😀", "x": 1}]}, "😀", {"y": 2}]}

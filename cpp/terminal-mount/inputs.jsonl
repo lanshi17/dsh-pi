@@ -1,0 +1,100 @@
+{"fn": "mountTuiWith", "args": [null, {}, null, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, 5, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, "x", {}]}
+{"fn": "mountTuiWith", "args": [null, {}, true, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, false, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, [], {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": null}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": 5}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": {"a": 1}}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": ["a"]}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"initialSkill": null}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"initialSkill": "x"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, null]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, 5]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, true]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, false]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, []]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, {"initialPrompt": null}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, {"initialPrompt": "hi"}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, {"initialPrompt": 5}]}
+{"fn": "mountTuiWith", "args": [null, null, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, 5, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, "x", {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, true, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, false, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, [], {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {"effect": null}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {"effect": 5}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {"effect": {}}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {"effect": []}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {"effect": "x"}, {"sessionId": "main"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, null, null]}
+{"fn": "mountTuiWith", "args": [null, {}, null, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, null, 5]}
+{"fn": "mountTuiWith", "args": [null, {}, null, "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, null, true]}
+{"fn": "mountTuiWith", "args": [null, {}, 5, null]}
+{"fn": "mountTuiWith", "args": [null, {}, 5, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, 5, 5]}
+{"fn": "mountTuiWith", "args": [null, {}, 5, "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, 5, true]}
+{"fn": "mountTuiWith", "args": [null, {}, "x", null]}
+{"fn": "mountTuiWith", "args": [null, {}, "x", {}]}
+{"fn": "mountTuiWith", "args": [null, {}, "x", 5]}
+{"fn": "mountTuiWith", "args": [null, {}, "x", "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, "x", true]}
+{"fn": "mountTuiWith", "args": [null, {}, true, null]}
+{"fn": "mountTuiWith", "args": [null, {}, true, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, true, 5]}
+{"fn": "mountTuiWith", "args": [null, {}, true, "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, true, true]}
+{"fn": "mountTuiWith", "args": [null, {}, false, null]}
+{"fn": "mountTuiWith", "args": [null, {}, false, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, false, 5]}
+{"fn": "mountTuiWith", "args": [null, {}, false, "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, false, true]}
+{"fn": "mountTuiWith", "args": [null, {}, [], null]}
+{"fn": "mountTuiWith", "args": [null, {}, [], {}]}
+{"fn": "mountTuiWith", "args": [null, {}, [], 5]}
+{"fn": "mountTuiWith", "args": [null, {}, [], "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, [], true]}
+{"fn": "mountTuiWith", "args": [null, {}, {}, null]}
+{"fn": "mountTuiWith", "args": [null, {}, {}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {}, 5]}
+{"fn": "mountTuiWith", "args": [null, {}, {}, "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, {}, true]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": null}, null]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": null}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": null}, 5]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": null}, "x"]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": null}, true]}
+{"fn": "mountTuiWith", "args": [null, null, null, null]}
+{"fn": "mountTuiWith", "args": [null, null, {}, null]}
+{"fn": "mountTuiWith", "args": [null, null, {"sessionId": "s"}, {}]}
+{"fn": "mountTuiWith", "args": [null, 5, null, null]}
+{"fn": "mountTuiWith", "args": [null, 5, {}, null]}
+{"fn": "mountTuiWith", "args": [null, 5, {"sessionId": "s"}, {}]}
+{"fn": "mountTuiWith", "args": [null, "x", null, null]}
+{"fn": "mountTuiWith", "args": [null, "x", {}, null]}
+{"fn": "mountTuiWith", "args": [null, "x", {"sessionId": "s"}, {}]}
+{"fn": "mountTuiWith", "args": [null, true, null, null]}
+{"fn": "mountTuiWith", "args": [null, true, {}, null]}
+{"fn": "mountTuiWith", "args": [null, true, {"sessionId": "s"}, {}]}
+{"fn": "mountTuiWith", "args": [null, false, null, null]}
+{"fn": "mountTuiWith", "args": [null, false, {}, null]}
+{"fn": "mountTuiWith", "args": [null, false, {"sessionId": "s"}, {}]}
+{"fn": "mountTuiWith", "args": [null, [], null, null]}
+{"fn": "mountTuiWith", "args": [null, [], {}, null]}
+{"fn": "mountTuiWith", "args": [null, [], {"sessionId": "s"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {}, null, null]}
+{"fn": "mountTuiWith", "args": [null, {}, {}, null]}
+{"fn": "mountTuiWith", "args": [null, {}, {"sessionId": "s"}, {}]}
+{"fn": "mountTuiWith", "args": [null, {"effect": null}, null, null]}
+{"fn": "mountTuiWith", "args": [null, {"effect": null}, {}, null]}
+{"fn": "mountTuiWith", "args": [null, {"effect": null}, {"sessionId": "s"}, {}]}

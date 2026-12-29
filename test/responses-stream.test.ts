@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { BlockAssembler, type StreamChunk } from '@deepseek-ai/dsh-llm'
-import { responseChunks } from '../src/responses-stream.ts'
+import { responseChunks } from '../src/providers/responses/stream.ts'
 
 function sse(...events: unknown[]): Response {
   return new Response(events.map(event => `data: ${JSON.stringify(event)}\n\n`).join(''), {

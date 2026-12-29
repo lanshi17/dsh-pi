@@ -1,0 +1,63 @@
+{"fn":"parseFileLocation","args":["",false]}
+{"fn":"parseFileLocation","args":["  @path/to/file.ts:12:3  ",false]}
+{"fn":"parseFileLocation","args":["file.ts:0",false]}
+{"fn":"parseFileLocation","args":["path:12:34",false]}
+{"fn":"parseFileLocation","args":["path#L15",false]}
+{"fn":"parseFileLocation","args":["path#L15C4",false]}
+{"fn":"parseFileLocation","args":["path#L15-L20",false]}
+{"fn":"parseFileLocation","args":["path#L0",false]}
+{"fn":"parseFileLocation","args":["\"path with spaces/file.ts:5\"",false]}
+{"fn":"parseFileLocation","args":["@'q file.ts:8'",false]}
+{"fn":"parseFileLocation","args":["`tick.ts`",false]}
+{"fn":"parseFileLocation","args":["a\u0000b",false]}
+{"fn":"parseFileLocation","args":["a\u007fb",false]}
+{"fn":"parseFileLocation","args":["file:///tmp/a.ts:5",false]}
+{"fn":"parseFileLocation","args":["file://localhost/tmp/a.ts",false]}
+{"fn":"parseFileLocation","args":["file:///tmp/a.ts?x=1",false]}
+{"fn":"parseFileLocation","args":["file:///tmp/a%20b.ts",false]}
+{"fn":"parseFileLocation","args":["some%20file.ts#section",false]}
+{"fn":"parseFileLocation","args":["some%20file.ts#section",true]}
+{"fn":"parseFileLocation","args":["%ZZ.ts",true]}
+{"fn":"parseFileLocation","args":["//server/share",false]}
+{"fn":"parseFileLocation","args":["http://example.com/x",false]}
+{"fn":"parseFileLocation","args":["C:\\file.ts",false]}
+{"fn":"parseFileLocation","args":["C:file.ts",false]}
+{"fn":"parseFileLocation","args":["mailto:x",false]}
+{"fn":"parseFileLocation","args":["a+b:c",false]}
+{"fn":"parseFileLocation","args":["dir/a:b",false]}
+{"fn":"parseFileLocation","args":["~/x.ts",false]}
+{"fn":"previewText","args":["",null]}
+{"fn":"previewText","args":["a\nb\n",false]}
+{"fn":"previewText","args":["a\nb",true]}
+{"fn":"previewText","args":["\n",false]}
+{"fn":"previewText","args":["\n\n",false]}
+{"fn":"previewText","args":["a\r\nb\r\n",null]}
+{"fn":"previewText","args":["a\tb\u0001c\u007fd",false]}
+{"fn":"previewText","args":["a\rb",false]}
+{"fn":"previewText","args":["x",1]}
+{"fn":"previewText","args":["x",0]}
+{"fn":"previewText","args":["x","yes"]}
+{"fn":"previewText","args":["x",{}]}
+{"fn":"pathAtPosition","args":[null,0,0,80,null]}
+{"fn":"pathAtPosition","args":[{},0,0,80,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts",-1,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts",0,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts",3,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts",9,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts",10,null]}
+{"fn":"pathAtColumn","args":["\u001b[31msrc/foo.ts\u001b[0m",3,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts.",6,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts.",10,null]}
+{"fn":"pathAtColumn","args":["see README ok",5,null]}
+{"fn":"pathAtColumn","args":["see README ok",11,null]}
+{"fn":"pathAtColumn","args":["@foo.ts",1,null]}
+{"fn":"pathAtColumn","args":["\"my file.txt\"",4,null]}
+{"fn":"pathAtColumn","args":["'a b.ts:5'",3,null]}
+{"fn":"pathAtColumn","args":["[click](src/foo.ts)",3,null]}
+{"fn":"pathAtColumn","args":["\u001b]8;;src/foo.ts\u0007label\u001b]8;;\u0007",2,null]}
+{"fn":"pathAtColumn","args":["src/\u001b_pi:c\u0007foo.ts",5,null]}
+{"fn":"pathAtColumn","args":["hello",2,null]}
+{"fn":"pathAtColumn","args":["plain/path",3,null]}
+{"fn":"pathAtColumn","args":[".hidden",2,null]}
+{"fn":"pathAtColumn","args":["`code.ts`",2,null]}
+{"fn":"pathAtColumn","args":["src/foo.ts",3,{}]}

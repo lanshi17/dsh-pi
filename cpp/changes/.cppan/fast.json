@@ -1,0 +1,25 @@
+{
+  "structs": {
+    "ChatChangesFast": [
+      {
+        "type": "std::string_view",
+        "name": "root"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "files"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "title"
+      },
+      {
+        "type": "const char*",
+        "name": "empty_text"
+      }
+    ]
+  },
+  "functions": {
+    "chatChanges": "ChatChangesFast"
+  }
+}

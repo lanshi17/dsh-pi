@@ -1,0 +1,410 @@
+{"id":"timeline:0","fn":"timeline","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ctx')"}}}
+{"id":"completionDenial:0","fn":"completionDenial","args":[null,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"timeline","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'ctx')"}}}
+{"id":"input:1","fn":"timeline","args":[5],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:2","fn":"timeline","args":["x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:3","fn":"timeline","args":[true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:4","fn":"timeline","args":[false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:5","fn":"timeline","args":[[]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:6","fn":"timeline","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:7","fn":"timeline","args":[{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:8","fn":"timeline","args":[{"ctx":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:9","fn":"timeline","args":[{"ctx":5}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:10","fn":"timeline","args":[{"ctx":"x"}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:11","fn":"timeline","args":[{"ctx":[]}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:12","fn":"timeline","args":[{"ctx":{}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:13","fn":"timeline","args":[{"ctx":{"get":null}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:14","fn":"timeline","args":[{"ctx":{"get":5}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:15","fn":"timeline","args":[{"ctx":{"get":{}}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:16","fn":"timeline","args":[{"ctx":{"get":"x"}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:17","fn":"timeline","args":[{"ctx":{"get":[]}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:18","fn":"timeline","args":[{"ctx":{"get":{"$opaque":"function"}}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:19","fn":"timeline","args":[{"ctx":{}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:20","fn":"timeline","args":[{"session":{}}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'get')"}}}
+{"id":"input:21","fn":"timeline","args":[{"ctx":{"tools":null}}],"expect":{"err":{"type":"TypeError","msg":"agent.ctx.get is not a function"}}}
+{"id":"input:22","fn":"completionDenial","args":[null,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:23","fn":"completionDenial","args":[null,5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:24","fn":"completionDenial","args":[null,"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:25","fn":"completionDenial","args":[null,true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:26","fn":"completionDenial","args":[null,false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:27","fn":"completionDenial","args":[null,[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:28","fn":"completionDenial","args":[null,[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:29","fn":"completionDenial","args":[null,{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:30","fn":"completionDenial","args":[null,{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:31","fn":"completionDenial","args":[null,{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:32","fn":"completionDenial","args":[null,{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:33","fn":"completionDenial","args":[null,{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:34","fn":"completionDenial","args":[null,{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:35","fn":"completionDenial","args":[null,{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:36","fn":"completionDenial","args":[null,{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:37","fn":"completionDenial","args":[null,{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:38","fn":"completionDenial","args":[null,{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:39","fn":"completionDenial","args":[null,{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:40","fn":"completionDenial","args":[null,{"tasks":[[]]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:41","fn":"completionDenial","args":[null,{"tasks":[{}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:42","fn":"completionDenial","args":[null,{"tasks":[{"id":null}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:43","fn":"completionDenial","args":[null,{"tasks":[{"id":5}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:44","fn":"completionDenial","args":[null,{"tasks":[{"id":true}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:45","fn":"completionDenial","args":[null,{"tasks":[{"id":[]}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:46","fn":"completionDenial","args":[null,{"tasks":[{"id":{}}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:47","fn":"completionDenial","args":[null,{"tasks":[{"id":""}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:48","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:49","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:50","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:51","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:52","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:53","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:54","fn":"completionDenial","args":[null,{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:55","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:56","fn":"completionDenial","args":[{},null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:57","fn":"completionDenial","args":[{},5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:58","fn":"completionDenial","args":[{},"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:59","fn":"completionDenial","args":[{},true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:60","fn":"completionDenial","args":[{},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:61","fn":"completionDenial","args":[{},[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:62","fn":"completionDenial","args":[{},[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:63","fn":"completionDenial","args":[{},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:64","fn":"completionDenial","args":[{},{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:65","fn":"completionDenial","args":[{},{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:66","fn":"completionDenial","args":[{},{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:67","fn":"completionDenial","args":[{},{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:68","fn":"completionDenial","args":[{},{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:69","fn":"completionDenial","args":[{},{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:70","fn":"completionDenial","args":[{},{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:71","fn":"completionDenial","args":[{},{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:72","fn":"completionDenial","args":[{},{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:73","fn":"completionDenial","args":[{},{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:74","fn":"completionDenial","args":[{},{"tasks":[[]]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:75","fn":"completionDenial","args":[{},{"tasks":[{}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:76","fn":"completionDenial","args":[{},{"tasks":[{"id":null}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:77","fn":"completionDenial","args":[{},{"tasks":[{"id":5}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:78","fn":"completionDenial","args":[{},{"tasks":[{"id":true}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:79","fn":"completionDenial","args":[{},{"tasks":[{"id":[]}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:80","fn":"completionDenial","args":[{},{"tasks":[{"id":{}}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:81","fn":"completionDenial","args":[{},{"tasks":[{"id":""}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:82","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:83","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:84","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:85","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:86","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:87","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:88","fn":"completionDenial","args":[{},{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:89","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:90","fn":"completionDenial","args":[5,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:91","fn":"completionDenial","args":[5,5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:92","fn":"completionDenial","args":[5,"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:93","fn":"completionDenial","args":[5,true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:94","fn":"completionDenial","args":[5,false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:95","fn":"completionDenial","args":[5,[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:96","fn":"completionDenial","args":[5,[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:97","fn":"completionDenial","args":[5,{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:98","fn":"completionDenial","args":[5,{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:99","fn":"completionDenial","args":[5,{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:100","fn":"completionDenial","args":[5,{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:101","fn":"completionDenial","args":[5,{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:102","fn":"completionDenial","args":[5,{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:103","fn":"completionDenial","args":[5,{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:104","fn":"completionDenial","args":[5,{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:105","fn":"completionDenial","args":[5,{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:106","fn":"completionDenial","args":[5,{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:107","fn":"completionDenial","args":[5,{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:108","fn":"completionDenial","args":[5,{"tasks":[[]]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:109","fn":"completionDenial","args":[5,{"tasks":[{}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:110","fn":"completionDenial","args":[5,{"tasks":[{"id":null}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:111","fn":"completionDenial","args":[5,{"tasks":[{"id":5}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:112","fn":"completionDenial","args":[5,{"tasks":[{"id":true}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:113","fn":"completionDenial","args":[5,{"tasks":[{"id":[]}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:114","fn":"completionDenial","args":[5,{"tasks":[{"id":{}}]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:115","fn":"completionDenial","args":[5,{"tasks":[{"id":""}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:116","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:117","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:118","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:119","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:120","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:121","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:122","fn":"completionDenial","args":[5,{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:123","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:124","fn":"completionDenial","args":["x",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:125","fn":"completionDenial","args":["x",5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:126","fn":"completionDenial","args":["x","x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:127","fn":"completionDenial","args":["x",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:128","fn":"completionDenial","args":["x",false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:129","fn":"completionDenial","args":["x",[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:130","fn":"completionDenial","args":["x",[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:131","fn":"completionDenial","args":["x",{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:132","fn":"completionDenial","args":["x",{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:133","fn":"completionDenial","args":["x",{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:134","fn":"completionDenial","args":["x",{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:135","fn":"completionDenial","args":["x",{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:136","fn":"completionDenial","args":["x",{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:137","fn":"completionDenial","args":["x",{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:138","fn":"completionDenial","args":["x",{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:139","fn":"completionDenial","args":["x",{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:140","fn":"completionDenial","args":["x",{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:141","fn":"completionDenial","args":["x",{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:142","fn":"completionDenial","args":[true,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:143","fn":"completionDenial","args":[true,5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:144","fn":"completionDenial","args":[true,"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:145","fn":"completionDenial","args":[true,true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:146","fn":"completionDenial","args":[true,false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:147","fn":"completionDenial","args":[true,[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:148","fn":"completionDenial","args":[true,[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:149","fn":"completionDenial","args":[true,{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:150","fn":"completionDenial","args":[true,{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:151","fn":"completionDenial","args":[true,{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:152","fn":"completionDenial","args":[true,{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:153","fn":"completionDenial","args":[true,{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:154","fn":"completionDenial","args":[true,{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:155","fn":"completionDenial","args":[true,{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:156","fn":"completionDenial","args":[true,{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:157","fn":"completionDenial","args":[true,{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:158","fn":"completionDenial","args":[true,{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:159","fn":"completionDenial","args":[true,{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:160","fn":"completionDenial","args":[false,null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:161","fn":"completionDenial","args":[false,5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:162","fn":"completionDenial","args":[false,"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:163","fn":"completionDenial","args":[false,true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:164","fn":"completionDenial","args":[false,false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:165","fn":"completionDenial","args":[false,[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:166","fn":"completionDenial","args":[false,[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:167","fn":"completionDenial","args":[false,{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:168","fn":"completionDenial","args":[false,{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:169","fn":"completionDenial","args":[false,{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:170","fn":"completionDenial","args":[false,{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:171","fn":"completionDenial","args":[false,{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:172","fn":"completionDenial","args":[false,{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:173","fn":"completionDenial","args":[false,{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:174","fn":"completionDenial","args":[false,{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:175","fn":"completionDenial","args":[false,{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:176","fn":"completionDenial","args":[false,{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:177","fn":"completionDenial","args":[false,{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:178","fn":"completionDenial","args":[[],null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:179","fn":"completionDenial","args":[[],5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:180","fn":"completionDenial","args":[[],"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:181","fn":"completionDenial","args":[[],true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:182","fn":"completionDenial","args":[[],false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:183","fn":"completionDenial","args":[[],[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:184","fn":"completionDenial","args":[[],[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:185","fn":"completionDenial","args":[[],{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:186","fn":"completionDenial","args":[[],{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:187","fn":"completionDenial","args":[[],{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:188","fn":"completionDenial","args":[[],{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:189","fn":"completionDenial","args":[[],{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:190","fn":"completionDenial","args":[[],{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:191","fn":"completionDenial","args":[[],{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:192","fn":"completionDenial","args":[[],{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:193","fn":"completionDenial","args":[[],{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:194","fn":"completionDenial","args":[[],{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:195","fn":"completionDenial","args":[[],{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:196","fn":"completionDenial","args":[[1],null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:197","fn":"completionDenial","args":[[1],5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:198","fn":"completionDenial","args":[[1],"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:199","fn":"completionDenial","args":[[1],true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:200","fn":"completionDenial","args":[[1],false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:201","fn":"completionDenial","args":[[1],[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:202","fn":"completionDenial","args":[[1],[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:203","fn":"completionDenial","args":[[1],{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:204","fn":"completionDenial","args":[[1],{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:205","fn":"completionDenial","args":[[1],{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:206","fn":"completionDenial","args":[[1],{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:207","fn":"completionDenial","args":[[1],{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:208","fn":"completionDenial","args":[[1],{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:209","fn":"completionDenial","args":[[1],{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:210","fn":"completionDenial","args":[[1],{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:211","fn":"completionDenial","args":[[1],{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:212","fn":"completionDenial","args":[[1],{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:213","fn":"completionDenial","args":[[1],{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:214","fn":"completionDenial","args":[{"a":1},null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:215","fn":"completionDenial","args":[{"a":1},5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:216","fn":"completionDenial","args":[{"a":1},"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:217","fn":"completionDenial","args":[{"a":1},true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:218","fn":"completionDenial","args":[{"a":1},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:219","fn":"completionDenial","args":[{"a":1},[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:220","fn":"completionDenial","args":[{"a":1},[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:221","fn":"completionDenial","args":[{"a":1},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:222","fn":"completionDenial","args":[{"a":1},{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:223","fn":"completionDenial","args":[{"a":1},{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:224","fn":"completionDenial","args":[{"a":1},{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:225","fn":"completionDenial","args":[{"a":1},{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:226","fn":"completionDenial","args":[{"a":1},{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:227","fn":"completionDenial","args":[{"a":1},{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:228","fn":"completionDenial","args":[{"a":1},{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:229","fn":"completionDenial","args":[{"a":1},{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:230","fn":"completionDenial","args":[{"a":1},{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:231","fn":"completionDenial","args":[{"a":1},{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:232","fn":"completionDenial","args":[{"get":null},null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:233","fn":"completionDenial","args":[{"get":null},5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:234","fn":"completionDenial","args":[{"get":null},"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:235","fn":"completionDenial","args":[{"get":null},true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:236","fn":"completionDenial","args":[{"get":null},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:237","fn":"completionDenial","args":[{"get":null},[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:238","fn":"completionDenial","args":[{"get":null},[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:239","fn":"completionDenial","args":[{"get":null},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:240","fn":"completionDenial","args":[{"get":null},{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:241","fn":"completionDenial","args":[{"get":null},{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:242","fn":"completionDenial","args":[{"get":null},{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:243","fn":"completionDenial","args":[{"get":null},{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:244","fn":"completionDenial","args":[{"get":null},{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:245","fn":"completionDenial","args":[{"get":null},{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:246","fn":"completionDenial","args":[{"get":null},{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:247","fn":"completionDenial","args":[{"get":null},{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:248","fn":"completionDenial","args":[{"get":null},{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:249","fn":"completionDenial","args":[{"get":null},{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:250","fn":"completionDenial","args":[{"get":5},null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:251","fn":"completionDenial","args":[{"get":5},5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:252","fn":"completionDenial","args":[{"get":5},"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:253","fn":"completionDenial","args":[{"get":5},true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:254","fn":"completionDenial","args":[{"get":5},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:255","fn":"completionDenial","args":[{"get":5},[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:256","fn":"completionDenial","args":[{"get":5},[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:257","fn":"completionDenial","args":[{"get":5},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:258","fn":"completionDenial","args":[{"get":5},{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:259","fn":"completionDenial","args":[{"get":5},{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:260","fn":"completionDenial","args":[{"get":5},{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:261","fn":"completionDenial","args":[{"get":5},{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:262","fn":"completionDenial","args":[{"get":5},{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:263","fn":"completionDenial","args":[{"get":5},{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:264","fn":"completionDenial","args":[{"get":5},{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:265","fn":"completionDenial","args":[{"get":5},{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:266","fn":"completionDenial","args":[{"get":5},{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:267","fn":"completionDenial","args":[{"get":5},{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:268","fn":"completionDenial","args":[{"get":{}},null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:269","fn":"completionDenial","args":[{"get":{}},5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:270","fn":"completionDenial","args":[{"get":{}},"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:271","fn":"completionDenial","args":[{"get":{}},true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:272","fn":"completionDenial","args":[{"get":{}},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:273","fn":"completionDenial","args":[{"get":{}},[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:274","fn":"completionDenial","args":[{"get":{}},[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:275","fn":"completionDenial","args":[{"get":{}},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:276","fn":"completionDenial","args":[{"get":{}},{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:277","fn":"completionDenial","args":[{"get":{}},{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:278","fn":"completionDenial","args":[{"get":{}},{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:279","fn":"completionDenial","args":[{"get":{}},{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:280","fn":"completionDenial","args":[{"get":{}},{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:281","fn":"completionDenial","args":[{"get":{}},{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:282","fn":"completionDenial","args":[{"get":{}},{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:283","fn":"completionDenial","args":[{"get":{}},{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:284","fn":"completionDenial","args":[{"get":{}},{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:285","fn":"completionDenial","args":[{"get":{}},{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:286","fn":"completionDenial","args":[{"get":[]},null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:287","fn":"completionDenial","args":[{"get":[]},5],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:288","fn":"completionDenial","args":[{"get":[]},"x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:289","fn":"completionDenial","args":[{"get":[]},true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:290","fn":"completionDenial","args":[{"get":[]},false],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:291","fn":"completionDenial","args":[{"get":[]},[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:292","fn":"completionDenial","args":[{"get":[]},[1]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:293","fn":"completionDenial","args":[{"get":[]},{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:294","fn":"completionDenial","args":[{"get":[]},{"tasks":null}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:295","fn":"completionDenial","args":[{"get":[]},{"tasks":5}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:296","fn":"completionDenial","args":[{"get":[]},{"tasks":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:297","fn":"completionDenial","args":[{"get":[]},{"tasks":true}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:298","fn":"completionDenial","args":[{"get":[]},{"tasks":{}}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:299","fn":"completionDenial","args":[{"get":[]},{"tasks":[]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:300","fn":"completionDenial","args":[{"get":[]},{"tasks":[null]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:301","fn":"completionDenial","args":[{"get":[]},{"tasks":[5]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:302","fn":"completionDenial","args":[{"get":[]},{"tasks":["x"]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:303","fn":"completionDenial","args":[{"get":[]},{"tasks":[true]}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:304","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:305","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:306","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:307","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:308","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:309","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:310","fn":"completionDenial","args":[null,{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:311","fn":"completionDenial","args":[null,{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:312","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:313","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:314","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:315","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:316","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:317","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:318","fn":"completionDenial","args":[{},{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:319","fn":"completionDenial","args":[{},{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:320","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:321","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:322","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:323","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:324","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:325","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:326","fn":"completionDenial","args":[5,{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:327","fn":"completionDenial","args":[5,{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:328","fn":"completionDenial","args":["x",{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:329","fn":"completionDenial","args":["x",{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:330","fn":"completionDenial","args":["x",{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:331","fn":"completionDenial","args":["x",{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:332","fn":"completionDenial","args":["x",{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:333","fn":"completionDenial","args":["x",{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:334","fn":"completionDenial","args":["x",{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:335","fn":"completionDenial","args":["x",{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:336","fn":"completionDenial","args":[true,{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:337","fn":"completionDenial","args":[true,{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:338","fn":"completionDenial","args":[true,{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:339","fn":"completionDenial","args":[true,{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:340","fn":"completionDenial","args":[true,{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:341","fn":"completionDenial","args":[true,{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:342","fn":"completionDenial","args":[true,{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:343","fn":"completionDenial","args":[true,{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:344","fn":"completionDenial","args":[false,{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:345","fn":"completionDenial","args":[false,{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:346","fn":"completionDenial","args":[false,{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:347","fn":"completionDenial","args":[false,{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:348","fn":"completionDenial","args":[false,{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:349","fn":"completionDenial","args":[false,{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:350","fn":"completionDenial","args":[false,{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:351","fn":"completionDenial","args":[false,{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:352","fn":"completionDenial","args":[[],{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:353","fn":"completionDenial","args":[[],{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:354","fn":"completionDenial","args":[[],{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:355","fn":"completionDenial","args":[[],{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:356","fn":"completionDenial","args":[[],{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:357","fn":"completionDenial","args":[[],{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:358","fn":"completionDenial","args":[[],{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:359","fn":"completionDenial","args":[[],{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:360","fn":"completionDenial","args":[[1],{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:361","fn":"completionDenial","args":[[1],{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:362","fn":"completionDenial","args":[[1],{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:363","fn":"completionDenial","args":[[1],{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:364","fn":"completionDenial","args":[[1],{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:365","fn":"completionDenial","args":[[1],{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:366","fn":"completionDenial","args":[[1],{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:367","fn":"completionDenial","args":[[1],{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:368","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:369","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:370","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:371","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:372","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:373","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:374","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:375","fn":"completionDenial","args":[{"a":1},{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:376","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:377","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:378","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:379","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:380","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:381","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:382","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:383","fn":"completionDenial","args":[{"get":null},{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:384","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:385","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:386","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:387","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:388","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:389","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:390","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:391","fn":"completionDenial","args":[{"get":5},{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:392","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:393","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:394","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:395","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:396","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:397","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:398","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:399","fn":"completionDenial","args":[{"get":{}},{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:400","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:401","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":"t1","status":"todo"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:402","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":"t1","status":"done"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:403","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":"t1","done":[true,true]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:404","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":"t1","done":[1,1]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:405","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":"t1","done":[1,2]}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:406","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":null},{"id":5},{"id":"t1"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}
+{"id":"input:407","fn":"completionDenial","args":[{"get":[]},{"tasks":[{"id":"t1"},{"id":"t2"}]}],"expect":{"err":{"type":"TypeError","msg":"work.get is not a function"}}}

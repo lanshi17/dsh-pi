@@ -1,0 +1,7 @@
+{"fn":"renderSessionJson","args":[[],{}]}
+{"fn":"renderSessionJson","args":[[{"seq":0}],{"title":"T","id":"1"}]}
+{"fn":"renderSessionJson","args":[[[1]],{"a":1,"events":"old","b":2}]}
+{"fn":"renderSessionJson","args":[[{"seq":0,"data":{"x":1}}],{"n":2.5,"flag":true,"none":null}]}
+{"fn":"renderSessionJson","args":[[],null]}
+{"fn":"renderSessionJson","args":[null,{"a":1}]}
+{"fn":"renderSessionJson","args":[[{"s":"line\n\"quote\"\\"}],{"ctrl":"\u0001\t","emoji":"😀"}]}

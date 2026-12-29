@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { ResumePicker, summarizeResumeCandidate, type ResumeCandidate } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { ResumePicker, summarizeResumeCandidate, type ResumeCandidate } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 function candidate(id: string, title: string, index: number): ResumeCandidate {
   return {

@@ -1,0 +1,13 @@
+{"id":"readDeclaredProviderModels:0","fn":"readDeclaredProviderModels","args":[null],"expect":{"ok":{"$opaque":"Map"}}}
+{"id":"mergeDeclaredModels:0","fn":"mergeDeclaredModels","args":["",[],null],"expect":{"err":{"type":"TypeError","msg":"declared is not iterable"}}}
+{"id":"input:0","fn":"readDeclaredProviderModels","args":[null],"expect":{"ok":{"$opaque":"Map"}}}
+{"id":"input:1","fn":"readDeclaredProviderModels","args":[{}],"expect":{"ok":{"$opaque":"Map"}}}
+{"id":"input:2","fn":"mergeDeclaredModels","args":["prov",[],[]],"expect":{"ok":[]}}
+{"id":"input:3","fn":"mergeDeclaredModels","args":["prov",[],null],"expect":{"err":{"type":"TypeError","msg":"declared is not iterable"}}}
+{"id":"input:4","fn":"mergeDeclaredModels","args":["prov",[{"id":"a","name":"A","provider":"p","contextWindow":1000}],[]],"expect":{"ok":[{"id":"a","name":"A","provider":"p","contextWindow":1000.0}]}}
+{"id":"input:5","fn":"mergeDeclaredModels","args":["prov",[{"id":"a","name":"A"}],[{"id":"a","name":"Other"},{"id":"b"},{"id":"c","name":"C"},{"id":"c","name":"C2"}]],"expect":{"ok":[{"id":"a","name":"A"},{"provider":"prov","id":"b","name":"b"},{"provider":"prov","id":"c","name":"C"}]}}
+{"id":"input:6","fn":"mergeDeclaredModels","args":["prov",[],[{"id":"a","name":null},{"id":"b","name":""},{"id":"c","name":"C","contextWindow":123}]],"expect":{"ok":[{"provider":"prov","id":"a","name":"a"},{"provider":"prov","id":"b","name":""},{"provider":"prov","id":"c","name":"C"}]}}
+{"id":"input:7","fn":"mergeDeclaredModels","args":["prov",null,null],"expect":{"err":{"type":"TypeError","msg":"advertised is not iterable"}}}
+{"id":"input:8","fn":"mergeDeclaredModels","args":["prov",[],[null]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'id')"}}}
+{"id":"input:9","fn":"mergeDeclaredModels","args":["prov",{},null],"expect":{"err":{"type":"TypeError","msg":"advertised is not iterable"}}}
+{"id":"input:10","fn":"mergeDeclaredModels","args":["",[{"id":"x"}],[{"id":"x"},{"id":"y"}]],"expect":{"ok":[{"id":"x"},{"provider":"","id":"y","name":"y"}]}}

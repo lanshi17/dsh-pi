@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "commandRoots": "const cppan::Json*",
+    "loadPromptCommandsDetailed": "const cppan::Json*",
+    "loadPromptCommands": "const cppan::Json*",
+    "readCommandFile": "const cppan::Json*",
+    "expandCommandBody": "std::string_view"
+  }
+}

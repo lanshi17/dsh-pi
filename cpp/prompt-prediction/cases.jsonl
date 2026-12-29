@@ -1,0 +1,85 @@
+{"id":"sanitizePrediction:0","fn":"sanitizePrediction","args":["",null],"expect":{"ok":""}}
+{"id":"ghostSuffix:0","fn":"ghostSuffix","args":[null,""],"expect":{"ok":null}}
+{"id":"buildPromptPredictionInput:0","fn":"buildPromptPredictionInput","args":["",null],"expect":{"ok":"Current partial user draft (complete this exact input):\nnull"}}
+{"id":"input:0","fn":"sanitizePrediction","args":["hello",""],"expect":{"ok":"hello"}}
+{"id":"input:1","fn":"sanitizePrediction","args":["  hello   world  ",""],"expect":{"ok":"hello world"}}
+{"id":"input:2","fn":"sanitizePrediction","args":["USER: hello there",""],"expect":{"ok":"hello there"}}
+{"id":"input:3","fn":"sanitizePrediction","args":["User: - item",""],"expect":{"ok":"item"}}
+{"id":"input:4","fn":"sanitizePrediction","args":["Follow-up: next step",""],"expect":{"ok":"next step"}}
+{"id":"input:5","fn":"sanitizePrediction","args":["follow up: go",""],"expect":{"ok":"go"}}
+{"id":"input:6","fn":"sanitizePrediction","args":["用户：你好",""],"expect":{"ok":"你好"}}
+{"id":"input:7","fn":"sanitizePrediction","args":["下一句: 继续",""],"expect":{"ok":"继续"}}
+{"id":"input:8","fn":"sanitizePrediction","args":["建议: test",""],"expect":{"ok":"test"}}
+{"id":"input:9","fn":"sanitizePrediction","args":["- bullet",""],"expect":{"ok":"bullet"}}
+{"id":"input:10","fn":"sanitizePrediction","args":["* star",""],"expect":{"ok":"star"}}
+{"id":"input:11","fn":"sanitizePrediction","args":["• dot",""],"expect":{"ok":"dot"}}
+{"id":"input:12","fn":"sanitizePrediction","args":["> gt",""],"expect":{"ok":"gt"}}
+{"id":"input:13","fn":"sanitizePrediction","args":["1. one",""],"expect":{"ok":"one"}}
+{"id":"input:14","fn":"sanitizePrediction","args":["2) two",""],"expect":{"ok":"two"}}
+{"id":"input:15","fn":"sanitizePrediction","args":["\"quoted\"",""],"expect":{"ok":"quoted"}}
+{"id":"input:16","fn":"sanitizePrediction","args":["'single'",""],"expect":{"ok":"single"}}
+{"id":"input:17","fn":"sanitizePrediction","args":["`code`",""],"expect":{"ok":"code"}}
+{"id":"input:18","fn":"sanitizePrediction","args":["“curly”",""],"expect":{"ok":"curly"}}
+{"id":"input:19","fn":"sanitizePrediction","args":["「bracket」",""],"expect":{"ok":"bracket"}}
+{"id":"input:20","fn":"sanitizePrediction","args":["『double』",""],"expect":{"ok":"double"}}
+{"id":"input:21","fn":"sanitizePrediction","args":["\"\"",""],"expect":{"ok":""}}
+{"id":"input:22","fn":"sanitizePrediction","args":["\"",""],"expect":{"ok":"\""}}
+{"id":"input:23","fn":"sanitizePrediction","args":["\" hello \"",""],"expect":{"ok":"hello"}}
+{"id":"input:24","fn":"sanitizePrediction","args":["\"\"abc\"\"",""],"expect":{"ok":"\"abc\""}}
+{"id":"input:25","fn":"sanitizePrediction","args":["```js\ncode line\n```",""],"expect":{"ok":"code line"}}
+{"id":"input:26","fn":"sanitizePrediction","args":["\n\n  ```\nreal\n",""],"expect":{"ok":"real"}}
+{"id":"input:27","fn":"sanitizePrediction","args":["\r\nfirst\r\nsecond",""],"expect":{"ok":"first"}}
+{"id":"input:28","fn":"sanitizePrediction","args":["a\rb\rc",""],"expect":{"ok":"a"}}
+{"id":"input:29","fn":"sanitizePrediction","args":["/help",""],"expect":{"ok":""}}
+{"id":"input:30","fn":"sanitizePrediction","args":["/help","/"],"expect":{"ok":"/help"}}
+{"id":"input:31","fn":"sanitizePrediction","args":["/help"," /he"],"expect":{"ok":" /he/help"}}
+{"id":"input:32","fn":"sanitizePrediction","args":["!cmd",""],"expect":{"ok":""}}
+{"id":"input:33","fn":"sanitizePrediction","args":["!cmd","!"],"expect":{"ok":"!cmd"}}
+{"id":"input:34","fn":"sanitizePrediction","args":["!cmd","?"],"expect":{"ok":""}}
+{"id":"input:35","fn":"sanitizePrediction","args":["/help"," /"],"expect":{"ok":" //help"}}
+{"id":"input:36","fn":"sanitizePrediction","args":["hello world","HELLO"],"expect":{"ok":"HELLO world"}}
+{"id":"input:37","fn":"sanitizePrediction","args":["hello world","hello world"],"expect":{"ok":""}}
+{"id":"input:38","fn":"sanitizePrediction","args":["world","hello"],"expect":{"ok":"hello world"}}
+{"id":"input:39","fn":"sanitizePrediction","args":["world","hello "],"expect":{"ok":"hello world"}}
+{"id":"input:40","fn":"sanitizePrediction","args":["Hello","hello"],"expect":{"ok":""}}
+{"id":"input:41","fn":"sanitizePrediction","args":["hello world"," x "],"expect":{"ok":" x hello world"}}
+{"id":"input:42","fn":"sanitizePrediction","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",""],"expect":{"ok":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
+{"id":"input:43","fn":"sanitizePrediction","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",""],"expect":{"ok":""}}
+{"id":"input:44","fn":"sanitizePrediction","args":["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",""],"expect":{"ok":"😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"}}
+{"id":"input:45","fn":"sanitizePrediction","args":["😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",""],"expect":{"ok":""}}
+{"id":"input:46","fn":"sanitizePrediction","args":["foo",""],"expect":{"ok":"foo"}}
+{"id":"input:47","fn":"sanitizePrediction","args":["prefix:  `\"inner\"`  ",""],"expect":{"ok":"prefix: `\"inner\"`"}}
+{"id":"input:48","fn":"sanitizePrediction","args":["follow-up: - \"  quoted text  \"",""],"expect":{"ok":"quoted text"}}
+{"id":"input:49","fn":"sanitizePrediction","args":["\t\n   \n",""],"expect":{"ok":""}}
+{"id":"input:50","fn":"sanitizePrediction","args":["    ```json\nline one here\nline two\n",""],"expect":{"ok":"line one here"}}
+{"id":"input:51","fn":"ghostSuffix","args":["hello world",""],"expect":{"ok":"hello world"}}
+{"id":"input:52","fn":"ghostSuffix","args":["",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:53","fn":"ghostSuffix","args":[null,""],"expect":{"ok":null}}
+{"id":"input:54","fn":"ghostSuffix","args":["hello world","hello"],"expect":{"ok":" world"}}
+{"id":"input:55","fn":"ghostSuffix","args":["hello world","hello "],"expect":{"ok":"world"}}
+{"id":"input:56","fn":"ghostSuffix","args":["hello world","HELLO"],"expect":{"ok":" world"}}
+{"id":"input:57","fn":"ghostSuffix","args":["hello world","world"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:58","fn":"ghostSuffix","args":["abc","abcd"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:59","fn":"ghostSuffix","args":["hello","hello"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:60","fn":"ghostSuffix","args":["line1\nline2","line"],"expect":{"ok":"1\nline2"}}
+{"id":"input:61","fn":"ghostSuffix","args":["abcd","a\nb"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:62","fn":"ghostSuffix","args":["abc","/x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:63","fn":"ghostSuffix","args":["abc","!x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:64","fn":"ghostSuffix","args":["abc"," /x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:65","fn":"ghostSuffix","args":[" /cmd"," /"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:66","fn":"ghostSuffix","args":["hello",""],"expect":{"ok":"hello"}}
+{"id":"input:67","fn":"ghostSuffix","args":[null,"a"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:68","fn":"ghostSuffix","args":[null,"/x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:69","fn":"ghostSuffix","args":["café au lait","CAFÉ"],"expect":{"ok":" au lait"}}
+{"id":"input:70","fn":"ghostSuffix","args":["emoji 😀 hi","emoji 😀"],"expect":{"ok":" hi"}}
+{"id":"input:71","fn":"buildPromptPredictionInput","args":["",""],"expect":{"ok":"Predict the single most likely next user prompt."}}
+{"id":"input:72","fn":"buildPromptPredictionInput","args":["You: hi",""],"expect":{"ok":"Recent conversation (most recent last):\n\nYou: hi\n\nPredict the single most likely next user prompt."}}
+{"id":"input:73","fn":"buildPromptPredictionInput","args":["","hel"],"expect":{"ok":"Current partial user draft (complete this exact input):\nhel"}}
+{"id":"input:74","fn":"buildPromptPredictionInput","args":["You: hi\nAssistant: yo","dr"],"expect":{"ok":"Recent conversation (most recent last):\n\nYou: hi\nAssistant: yo\n\nCurrent partial user draft (complete this exact input):\ndr"}}
+{"id":"input:75","fn":"buildPromptPredictionInput","args":["conv"," "],"expect":{"ok":"Recent conversation (most recent last):\n\nconv\n\nCurrent partial user draft (complete this exact input):\n "}}
+{"id":"input:76","fn":"buildPromptPredictionInput","args":["","  "],"expect":{"ok":"Current partial user draft (complete this exact input):\n  "}}
+{"id":"input:77","fn":"buildPromptPredictionInput","args":[" a\n b ","x"],"expect":{"ok":"Recent conversation (most recent last):\n\n a\n b \n\nCurrent partial user draft (complete this exact input):\nx"}}
+{"id":"input:78","fn":"buildPromptPredictionInput","args":["","null"],"expect":{"ok":"Current partial user draft (complete this exact input):\nnull"}}
+{"id":"input:79","fn":"buildPromptPredictionInput","args":["",5],"expect":{"ok":"Current partial user draft (complete this exact input):\n5"}}
+{"id":"input:80","fn":"buildPromptPredictionInput","args":["",false],"expect":{"ok":"Current partial user draft (complete this exact input):\nfalse"}}
+{"id":"input:81","fn":"buildPromptPredictionInput","args":["",null],"expect":{"ok":"Current partial user draft (complete this exact input):\nnull"}}

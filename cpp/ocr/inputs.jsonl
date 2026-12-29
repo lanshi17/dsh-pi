@@ -1,0 +1,19 @@
+{"fn": "readOcrSettings", "args": [null]}
+{"fn": "readOcrSettings", "args": [5]}
+{"fn": "readOcrSettings", "args": ["x"]}
+{"fn": "readOcrSettings", "args": [true]}
+{"fn": "readOcrSettings", "args": [false]}
+{"fn": "readOcrSettings", "args": [[]]}
+{"fn": "readOcrSettings", "args": [{}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": "mineru", "ocrMineruPreset": "precise", "ocrMineruEndpoint": "https://m", "ocrMineruApiKeyEnv": "M_KEY", "ocrPaddlePreset": "cloud", "ocrPaddleEndpoint": "https://p", "ocrPaddleApiKeyEnv": "P_KEY", "responsesMedia": "inline", "responsesFilePurpose": "text", "anthropicMedia": "file", "anthropicFilePurpose": "rich_layout"}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": null, "ocrMineruPreset": null, "ocrMineruEndpoint": null, "ocrMineruApiKeyEnv": null, "ocrPaddlePreset": null, "ocrPaddleEndpoint": null, "ocrPaddleApiKeyEnv": null, "responsesMedia": null, "responsesFilePurpose": null, "anthropicMedia": null, "anthropicFilePurpose": null}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": false, "ocrMineruPreset": false, "ocrMineruEndpoint": false, "ocrMineruApiKeyEnv": false, "ocrPaddlePreset": false, "ocrPaddleEndpoint": false, "ocrPaddleApiKeyEnv": false, "responsesMedia": false, "responsesFilePurpose": false, "anthropicMedia": false, "anthropicFilePurpose": false}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": 0, "ocrMineruPreset": 0, "ocrMineruEndpoint": 0, "ocrMineruApiKeyEnv": 0, "ocrPaddlePreset": 0, "ocrPaddleEndpoint": 0, "ocrPaddleApiKeyEnv": 0, "responsesMedia": 0, "responsesFilePurpose": 0, "anthropicMedia": 0, "anthropicFilePurpose": 0}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": "", "ocrMineruPreset": "", "ocrMineruEndpoint": "", "ocrMineruApiKeyEnv": "", "ocrPaddlePreset": "", "ocrPaddleEndpoint": "", "ocrPaddleApiKeyEnv": "", "responsesMedia": "", "responsesFilePurpose": "", "anthropicMedia": "", "anthropicFilePurpose": ""}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": 5, "ocrMineruPreset": 5, "ocrMineruEndpoint": 5, "ocrMineruApiKeyEnv": 5, "ocrPaddlePreset": 5, "ocrPaddleEndpoint": 5, "ocrPaddleApiKeyEnv": 5, "responsesMedia": 5, "responsesFilePurpose": 5, "anthropicMedia": 5, "anthropicFilePurpose": 5}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": ["a", "b"], "ocrMineruPreset": ["a", "b"], "ocrMineruEndpoint": ["a", "b"], "ocrMineruApiKeyEnv": ["a", "b"], "ocrPaddlePreset": ["a", "b"], "ocrPaddleEndpoint": ["a", "b"], "ocrPaddleApiKeyEnv": ["a", "b"], "responsesMedia": ["a", "b"], "responsesFilePurpose": ["a", "b"], "anthropicMedia": ["a", "b"], "anthropicFilePurpose": ["a", "b"]}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": {"x": 1, "n": 2}, "ocrMineruPreset": {"x": 1, "n": 2}, "ocrMineruEndpoint": {"x": 1, "n": 2}, "ocrMineruApiKeyEnv": {"x": 1, "n": 2}, "ocrPaddlePreset": {"x": 1, "n": 2}, "ocrPaddleEndpoint": {"x": 1, "n": 2}, "ocrPaddleApiKeyEnv": {"x": 1, "n": 2}, "responsesMedia": {"x": 1, "n": 2}, "responsesFilePurpose": {"x": 1, "n": 2}, "anthropicMedia": {"x": 1, "n": 2}, "anthropicFilePurpose": {"x": 1, "n": 2}}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": true, "ocrMineruPreset": true, "ocrMineruEndpoint": true, "ocrMineruApiKeyEnv": true, "ocrPaddlePreset": true, "ocrPaddleEndpoint": true, "ocrPaddleApiKeyEnv": true, "responsesMedia": true, "responsesFilePurpose": true, "anthropicMedia": true, "anthropicFilePurpose": true}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": "off"}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": "paddle", "anthropicMedia": "native", "extra": 1}]}
+{"fn": "readOcrSettings", "args": [{"ocrProvider": 5, "responsesMedia": ["inline"], "responsesFilePurpose": {"a": 1}, "anthropicFilePurpose": null}]}

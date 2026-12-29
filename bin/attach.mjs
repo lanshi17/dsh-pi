@@ -3,8 +3,8 @@ import { spawnSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'
 import { basename, extname } from 'node:path'
 import { promisify } from 'node:util'
-import { nativeClipboardCommands } from '../lib/types/terminal/chat/clipboard.js'
-import { MAX_PASTED_IMAGE_BYTES, decodeAttachmentUri, readClipboardImage } from '../lib/types/terminal/chat/paste-attachments.js'
+import { nativeClipboardCommands } from '../lib/types/terminal/core/clipboard.js'
+import { MAX_PASTED_IMAGE_BYTES, decodeAttachmentUri, readClipboardImage } from '../lib/types/terminal/chat/composer/paste-attachments.js'
 
 const images = new Map([['.png', 'png'], ['.jpg', 'jpeg'], ['.jpeg', 'jpeg'], ['.gif', 'gif'], ['.webp', 'webp']])
 

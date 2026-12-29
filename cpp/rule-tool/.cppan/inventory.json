@@ -1,0 +1,81 @@
+{
+  "unit": "tool",
+  "module": "src.tools.tool",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/tool.ts",
+  "lines": 65,
+  "functions": [
+    {
+      "name": "createRuleTool",
+      "line": 22,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `dsh_rule` definition; config is resolved plugin config; cwd is session directory provider defaulting to the process directory; returns a registry-ready tool definition."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerRuleTool",
+      "line": 58,
+      "params": [
+        {
+          "name": "tools",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Register `dsh_rule` with the host tool registry; tools is ctx.tools surface; config is resolved plugin config; logger is host logger; cwd is session directory provider defaulting to the process directory; returns the registration disposer, or undefined when the registry refuses it."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

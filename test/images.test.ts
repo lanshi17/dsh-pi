@@ -9,8 +9,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { homeDirectory } from '../src/utils.ts'
-import { imageLine, readLocalImage, resolveImagePath, splitImages } from '../src/terminal/chat/images.ts'
+import { homeDirectory } from '../src/shared/text/utils.ts'
+import { imageLine, readLocalImage, resolveImagePath, splitImages } from '../src/terminal/core/images.ts'
 
 // 1x1 transparent PNG.
 const PNG = Buffer.from(

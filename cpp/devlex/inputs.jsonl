@@ -1,0 +1,94 @@
+{"fn":"devlexConfigPath","args":[""]}
+{"fn":"parseDevlexConfig","args":[""]}
+{"fn":"devlexConfigPath","args":["/home/u"]}
+{"fn":"devlexConfigPath","args":["/home/u/"]}
+{"fn":"devlexConfigPath","args":[""]}
+{"fn":"devlexConfigPath","args":["/"]}
+{"fn":"devlexConfigPath","args":["a/b"]}
+{"fn":"devlexConfigPath","args":["a/../b"]}
+{"fn":"devlexConfigPath","args":["./x/./y"]}
+{"fn":"devlexConfigPath","args":["a//b//"]}
+{"fn":"devlexConfigPath","args":["a/../.."]}
+{"fn":"devlexConfigPath","args":["."]}
+{"fn":"devlexConfigPath","args":["/a/../../b"]}
+{"fn":"devlexConfigPath","args":["relative"]}
+{"fn":"devlexConfigPath","args":["/home/u/.dsh-pi"]}
+{"fn":"parseDevlexConfig","args":[""]}
+{"fn":"parseDevlexConfig","args":["   "]}
+{"fn":"parseDevlexConfig","args":["\t\n"]}
+{"fn":"parseDevlexConfig","args":["null"]}
+{"fn":"parseDevlexConfig","args":["true"]}
+{"fn":"parseDevlexConfig","args":["false"]}
+{"fn":"parseDevlexConfig","args":["5"]}
+{"fn":"parseDevlexConfig","args":["1.5"]}
+{"fn":"parseDevlexConfig","args":["\"str\""]}
+{"fn":"parseDevlexConfig","args":["[]"]}
+{"fn":"parseDevlexConfig","args":["[{}]"]}
+{"fn":"parseDevlexConfig","args":["{}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": null}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": []}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": \"x\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": 5}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": true}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"other\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": null}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": []}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {}}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"other\": {\"x\": 1}, \"devlex\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}}, \"command\": \"flat\", \"timeoutMs\": 5}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \" devlex-mcp \", \"args\": [\"-m\", \"devlex_ml.mcp_server\", \"--flag\"], \"env\": {\"PYTHONPATH\": \"/x/python\", \"EMPTY\": \"\"}, \"cwd\": \" /tmp/work \", \"timeoutMs\": 30000}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"only\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": []}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {}}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 600000}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 99}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100.0}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100.5}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 600001}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 0}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": -5}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": \"5000\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": null}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": true}"]}
+{"fn":"parseDevlexConfig","args":["{\"args\": [\"a\"]}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": null}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": 5}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"   \"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"\\u00a0\\t\\n\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": true}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": [\"x\"]}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": null}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": \"no\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": {}}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [\"ok\", 5]}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [\"ok\", null]}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [\"ok\", [\"nested\"]]}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"args\": [true, \"ok\"]}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": null}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": []}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": \"no\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": 5}}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": null}}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": true}}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"env\": {\"A\": \"ok\", \"B\": \"2\"}}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": null}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": 5}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": \"\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": \"  \"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"cwd\": \"/raw/path\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"\", \"args\": [\"a\", 1], \"env\": {\"A\": 2}, \"cwd\": 5, \"timeoutMs\": \"x\"}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \"\", \"args\": null, \"env\": {\"A\": 1}, \"cwd\": \"\", \"timeoutMs\": 50}}}"]}
+{"fn":"parseDevlexConfig","args":["{\"mcpServers\": {\"devlex\": {\"command\": \"x\", \"args\": [\"ok\"], \"env\": {\"K\": \"v\"}, \"cwd\": \"dir\", \"timeoutMs\": 1234}}}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \" \\u547d\\u4ee4 \", \"cwd\": \"\\u8def\\u5f84\", \"env\": {\"\\u952e\": \"\\u503c\"}, \"timeoutMs\": 200}"]}
+{"fn":"parseDevlexConfig","args":["{\"command\": \"x\", \"timeoutMs\": 100000000000000000000000000000000000}"]}
+{"fn":"readDevlexConfig","args":["/proc/self/cwd/fixtures/home-valid",{}]}
+{"fn":"readDevlexConfig","args":["/proc/self/cwd/fixtures/home-invalid",{}]}
+{"fn":"readDevlexConfig","args":["/proc/self/cwd/fixtures/home-jsonarr",{}]}
+{"fn":"readDevlexConfig","args":["/proc/self/cwd/fixtures/home-missing",{}]}
+{"fn":"readDevlexConfig","args":["/proc/self/cwd/fixtures/home-missing",{"DEVLEX_ROOT":"/opt/devlex"}]}
+{"fn":"readDevlexConfig","args":["/proc/self/cwd/fixtures/home-missing",{"DEVLEX_ROOT":"  "}]}
+{"fn":"readDevlexConfig","args":["/proc/self/cwd/fixtures/home-missing",{"DEVLEX_ROOT":"/a/b/"}]}

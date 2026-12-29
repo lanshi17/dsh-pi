@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "contentText": "std::string_view",
+    "isAttachmentContextText": "bool",
+    "withoutAttachmentContext": "const cppan::Json*",
+    "transcriptUserText": "std::string_view",
+    "assistantText": "std::string_view",
+    "parseArguments": "const cppan::Json*"
+  }
+}

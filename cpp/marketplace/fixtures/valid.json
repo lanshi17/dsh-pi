@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "zeta": "1.0.0",
+    "alpha": "2.0.0",
+    "pkg1": 123,
+    "beta": "^3.0.0"
+  },
+  "dsh": {
+    "profile": {
+      "bundles": ["z-bundle", "a-bundle", 5, "m-bundle"]
+    }
+  }
+}

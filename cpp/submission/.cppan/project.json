@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:02:54Z",
+  "unit": {
+    "name": "submission",
+    "module": "src.terminal.app.submission",
+    "file": "../../src/terminal/app/submission.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 459
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/app/submission.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "createSubmissionHandler",
+      "line": 88,
+      "params": [
+        {
+          "name": "deps",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Create the editor submission callback for one mounted chat; deps supplies chat state accessors and dispatch collaborators; returns callback invoked by the editor when the user submits a draft."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

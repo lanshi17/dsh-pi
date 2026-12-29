@@ -20,7 +20,7 @@ import {
   profileDir,
   profilePackagePath,
   readProfilePackages,
-} from '../src/terminal/chat/marketplace.ts'
+} from '../src/terminal/chat/marketplace/marketplace.ts'
 
 function tempFile(t: { after(fn: () => void): void }, content: string): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-market-'))

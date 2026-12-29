@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import type { Agent, ModelSelection } from '@deepseek-ai/dsh-agent'
 import type { LlmCallConfig, ReasoningEffortId } from '@deepseek-ai/dsh-llm'
-import { createModelOptions } from '../src/terminal/chat/model-options.ts'
+import { createModelOptions } from '../src/terminal/chat/providers/model-options.ts'
 import { createFakeContext } from './helpers.ts'
 
 const original = { provider: 'local', model: 'fast', reasoningEffort: 'high' as ReasoningEffortId }

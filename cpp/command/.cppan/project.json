@@ -1,0 +1,196 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:23:48Z",
+  "unit": {
+    "name": "command",
+    "module": "src.evolution.command",
+    "file": "../../src/evolution/command.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 313
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "formatTargets",
+      "line": 68,
+      "params": [
+        {
+          "name": "targets",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format the target list."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatSignals",
+      "line": 79,
+      "params": [
+        {
+          "name": "signals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format one signals snapshot."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCandidateSummary",
+      "line": 102,
+      "params": [
+        {
+          "name": "candidate",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "One-line ledger row."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCandidateList",
+      "line": 110,
+      "params": [
+        {
+          "name": "candidates",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Candidate list."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCandidateDetails",
+      "line": 116,
+      "params": [
+        {
+          "name": "candidate",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "includeDiff",
+          "annotation": "Any",
+          "default": true,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Detailed candidate view."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatAutoStatus",
+      "line": 144,
+      "params": [
+        {
+          "name": "control",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Auto-loop status."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCycleReport",
+      "line": 149,
+      "params": [
+        {
+          "name": "report",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Cycle report."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "takeFlag",
+      "reason": "a function declaration without a body"
+    },
+    {
+      "name": "formatEvolutionStatus",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "words",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "runEvolutionCommand",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    }
+  ],
+  "imports": [
+    "../shared/contracts/contracts.js",
+    "../shared/text/utils.js",
+    "./proposal.js",
+    "./service.js",
+    "./types.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

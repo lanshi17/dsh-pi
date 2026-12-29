@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "mineruEffectiveEndpoint": "std::string_view",
+    "mineruKeyRef": "std::string_view",
+    "mineruConfigured": "bool",
+    "paddleEffectiveEndpoint": "std::string_view",
+    "paddleKeyRef": "std::string_view",
+    "paddleConfigured": "bool",
+    "isValidOcrEndpoint": "bool",
+    "routeOf": "const cppan::Json*",
+    "parseAuxiliarySelection": "const cppan::Json*",
+    "describeAuxiliarySelection": "std::string_view"
+  }
+}

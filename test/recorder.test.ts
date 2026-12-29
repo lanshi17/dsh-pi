@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { ScreenRecorder, castEvent, castHeader } from '../src/terminal/chat/recorder.ts'
+import { ScreenRecorder, castEvent, castHeader } from '../src/terminal/chat/automation/recorder.ts'
 
 test('castHeader and castEvent match the v2 wire format', () => {
   const header = JSON.parse(castHeader(80, 24, '/bin/sh', 'xterm-256color', 1_700_000_000_000)) as Record<string, unknown>

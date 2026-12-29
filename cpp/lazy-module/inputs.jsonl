@@ -1,0 +1,10 @@
+{"fn": "lazyModule", "args": [null]}
+{"fn": "lazyModule", "args": [{}]}
+{"fn": "lazyModule", "args": [5]}
+{"fn": "lazyModule", "args": ["x"]}
+{"fn": "lazyModule", "args": [true]}
+{"fn": "lazyModule", "args": [false]}
+{"fn": "lazyModule", "args": [[]]}
+{"fn": "lazyModule", "args": [[1]]}
+{"fn": "lazyModule", "args": [{"load": 5}]}
+{"fn": "lazyModule", "args": [{"f": 1}]}

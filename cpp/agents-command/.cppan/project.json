@@ -1,0 +1,65 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T23:47:54Z",
+  "unit": {
+    "name": "agents-command",
+    "module": "src.commands.agents-command",
+    "file": "../../src/commands/agents-command.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 252
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/commands/agents-command.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "formatRoster",
+      "line": 175,
+      "params": [
+        {
+          "name": "rows",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "label",
+          "annotation": "Any",
+          "default": "Subagents",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one recursive roster; rows are descendants from `listDescendants`; returns a heading plus one line per readable row."
+      ],
+      "risks": []
+    },
+    {
+      "name": "agentsHelp",
+      "line": 192,
+      "params": [],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Usage block."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

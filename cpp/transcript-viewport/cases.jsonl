@@ -1,0 +1,5 @@
+{"id":"createTranscriptScrollState:0","fn":"createTranscriptScrollState","args":[],"expect":{"ok":{"offsetFromTop":{"$opaque":"undefined"}}}}
+{"id":"input:0","fn":"createTranscriptScrollState","args":[],"expect":{"ok":{"offsetFromTop":{"$opaque":"undefined"}}}}
+{"id":"input:1","fn":"createTranscriptScrollState","args":[],"expect":{"ok":{"offsetFromTop":{"$opaque":"undefined"}}}}
+{"id":"input:2","fn":"createTranscriptScrollState","args":[],"expect":{"ok":{"offsetFromTop":{"$opaque":"undefined"}}}}
+{"id":"input:3","fn":"createTranscriptScrollState","args":[],"expect":{"ok":{"offsetFromTop":{"$opaque":"undefined"}}}}

@@ -1,0 +1,59 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:35:57Z",
+  "unit": {
+    "name": "stream",
+    "module": "src.providers.anthropic.stream",
+    "file": "../../src/providers/anthropic/stream.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 415
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/providers/anthropic/stream.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "providerError",
+      "line": 24,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "status",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "headers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

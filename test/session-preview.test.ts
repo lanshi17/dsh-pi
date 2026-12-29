@@ -5,7 +5,7 @@ import {
   MAX_PREVIEW_CHARS,
   MAX_PREVIEW_LINES,
   summarizeSessionPreview,
-} from '../src/terminal/chat/session-preview.ts'
+} from '../src/terminal/chat/session/session-preview.ts'
 
 function event(type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { type, data, seq: 0, time: 0 } as unknown as SessionEvent

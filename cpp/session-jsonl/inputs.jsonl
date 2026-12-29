@@ -1,0 +1,9 @@
+{"fn":"renderSessionJsonl","args":[[]]}
+{"fn":"renderSessionJsonl","args":[[{"seq":0,"type":"a","data":{"x":1}}]]}
+{"fn":"renderSessionJsonl","args":[[{"seq":0,"type":"a"},{"seq":1,"type":"b","n":2.5}]]}
+{"fn":"renderSessionJsonl","args":[["x",null,true,1,1.5]]}
+{"fn":"renderSessionJsonl","args":[[{"s":"line\n\"quote\"\\"}]]}
+{"fn":"renderSessionJsonl","args":[[{"emoji":"😀","ctrl":"\u0001\t"}]]}
+{"fn":"renderSessionJsonl","args":[[{"b":1,"a":2}]]}
+{"fn":"renderSessionJsonl","args":[null]}
+{"fn":"renderSessionJsonl","args":[{"a":1}]}

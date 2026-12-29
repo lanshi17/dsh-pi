@@ -1,0 +1,85 @@
+{"id":"localRoot:0","fn":"localRoot","args":["/proc/self/cwd/fixtures/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"/proc/self/cwd/fixtures/dsh-home/workspaces/2cd2c2587cf434475e8208962c5a319f52250b6b5ca069ccb925f6464ce22644"}}
+{"id":"resolveLocalTarget:0","fn":"resolveLocalTarget","args":["","","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Name a file, for example /local notes."}}}
+{"id":"listLocalFiles:0","fn":"listLocalFiles","args":["","/proc/self/cwd/fixtures"],"expect":{"ok":[]}}
+{"id":"createLocalFile:0","fn":"createLocalFile","args":["","/proc/self/cwd/fixtures"],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"parseEditorCommand:0","fn":"parseEditorCommand","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"editorCommandFromEnv:0","fn":"editorCommandFromEnv","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'VISUAL')"}}}
+{"id":"runEditor:0","fn":"runEditor","args":[null,""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'args')"}}}
+{"id":"input:0","fn":"localRoot","args":["/tmp/ws-alpha","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"/proc/self/cwd/fixtures/dsh-home/workspaces/b1f80ef1b0c99520922f161339454fa646b0ef78e8cf46c3cc1284c6e0d04a46"}}
+{"id":"input:1","fn":"localRoot","args":["/tmp/ws-alpha/","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"/proc/self/cwd/fixtures/dsh-home/workspaces/b1f80ef1b0c99520922f161339454fa646b0ef78e8cf46c3cc1284c6e0d04a46"}}
+{"id":"input:2","fn":"localRoot","args":["/","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"/proc/self/cwd/fixtures/dsh-home/workspaces/8a5edab282632443219e051e4ade2d1d5bbc671c781051bf1437897cbdfea0f1"}}
+{"id":"input:3","fn":"localRoot","args":["/proc/self/cwd/fixtures/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"/proc/self/cwd/fixtures/dsh-home/workspaces/2cd2c2587cf434475e8208962c5a319f52250b6b5ca069ccb925f6464ce22644"}}
+{"id":"input:4","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Name a file, for example /local notes."}}}
+{"id":"input:5","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","   ","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Name a file, for example /local notes."}}}
+{"id":"input:6","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","notes","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/notes.md","name":"notes.md"}}}}
+{"id":"input:7","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","notes.txt","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/notes.txt","name":"notes.txt"}}}}
+{"id":"input:8","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/nested.md","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/sub/nested.md","name":"sub/nested.md"}}}}
+{"id":"input:9","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/notes","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/sub/notes.md","name":"sub/notes.md"}}}}
+{"id":"input:10","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root",".md","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/.md","name":".md"}}}}
+{"id":"input:11","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","file.","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/file..md","name":"file..md"}}}}
+{"id":"input:12","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","file.a-b","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/file.a-b.md","name":"file.a-b.md"}}}}
+{"id":"input:13","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","  notes  ","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/notes.md","name":"notes.md"}}}}
+{"id":"input:14","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","/etc/passwd","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Name a workspace data file, not an absolute path."}}}
+{"id":"input:15","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","~/notes","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Path must stay inside the data directory: /proc/self/cwd/fixtures/root"}}}
+{"id":"input:16","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","../escape","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Path must stay inside the data directory: /proc/self/cwd/fixtures/root"}}}
+{"id":"input:17","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/../escape","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Path must stay inside the data directory: /proc/self/cwd/fixtures/root"}}}
+{"id":"input:18","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/./notes","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/sub/notes.md","name":"sub/notes.md"}}}}
+{"id":"input:19","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","a\u0001b","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"File name contains control characters."}}}
+{"id":"input:20","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","ab","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"File name contains control characters."}}}
+{"id":"input:21","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","é😀","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/é😀.md","name":"é😀.md"}}}}
+{"id":"input:22","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","a/b","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/a/b.md","name":"a/b.md"}}}}
+{"id":"input:23","fn":"resolveLocalTarget","args":["/tmp/root","notes.md","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"Path must stay inside the data directory: /tmp/root"}}}
+{"id":"input:24","fn":"listLocalFiles","args":["/proc/self/cwd/fixtures/root","/proc/self/cwd/fixtures"],"expect":{"ok":[".hidden.md","README.MD","notes.md","sub/deep/deep.md","sub/nested.md"]}}
+{"id":"input:25","fn":"listLocalFiles","args":["/proc/self/cwd/fixtures/missing","/proc/self/cwd/fixtures"],"expect":{"ok":[]}}
+{"id":"input:26","fn":"listLocalFiles","args":["/tmp/outside","/proc/self/cwd/fixtures"],"expect":{"ok":[]}}
+{"id":"input:27","fn":"listLocalFiles","args":["/proc/self/cwd/fixtures/root/sub","/proc/self/cwd/fixtures"],"expect":{"ok":["deep/deep.md","nested.md"]}}
+{"id":"input:28","fn":"createLocalFile","args":["/proc/self/cwd/fixtures/root/notes.md","/proc/self/cwd/fixtures"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:29","fn":"createLocalFile","args":["/proc/self/cwd/fixtures/created/a/b/notes.md","/proc/self/cwd/fixtures"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:30","fn":"createLocalFile","args":["/proc/self/cwd/fixtures/created/a/b/notes.md","/proc/self/cwd/fixtures"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:31","fn":"createLocalFile","args":["/tmp/outside/file.md","/proc/self/cwd/fixtures"],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: /tmp/outside"}}}
+{"id":"input:32","fn":"createLocalFile","args":["","/proc/self/cwd/fixtures"],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"input:33","fn":"parseEditorCommand","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:34","fn":"parseEditorCommand","args":["   "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:35","fn":"parseEditorCommand","args":["\t\n"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:36","fn":"parseEditorCommand","args":["vim"],"expect":{"ok":{"command":"vim","args":[]}}}
+{"id":"input:37","fn":"parseEditorCommand","args":["code --wait"],"expect":{"ok":{"command":"code","args":["--wait"]}}}
+{"id":"input:38","fn":"parseEditorCommand","args":["a  b\tc"],"expect":{"ok":{"command":"a","args":["b","c"]}}}
+{"id":"input:39","fn":"parseEditorCommand","args":["code \"my file\" --flag"],"expect":{"ok":{"command":"code","args":["my file","--flag"]}}}
+{"id":"input:40","fn":"parseEditorCommand","args":["'/usr/bin/code' -n 'a b'"],"expect":{"ok":{"command":"/usr/bin/code","args":["-n","a b"]}}}
+{"id":"input:41","fn":"parseEditorCommand","args":["code \"abc"],"expect":{"ok":{"command":"code","args":["abc"]}}}
+{"id":"input:42","fn":"parseEditorCommand","args":["my\\ editor --arg"],"expect":{"ok":{"command":"my editor","args":["--arg"]}}}
+{"id":"input:43","fn":"parseEditorCommand","args":["code a\\ b"],"expect":{"ok":{"command":"code","args":["a b"]}}}
+{"id":"input:44","fn":"parseEditorCommand","args":["code a\\"],"expect":{"ok":{"command":"code","args":["a\\"]}}}
+{"id":"input:45","fn":"parseEditorCommand","args":["'' foo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:46","fn":"parseEditorCommand","args":["\"\" bar"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:47","fn":"parseEditorCommand","args":["\"a\" \"b\""],"expect":{"ok":{"command":"a","args":["b"]}}}
+{"id":"input:48","fn":"parseEditorCommand","args":["code \"a'b\" 'c\"d'"],"expect":{"ok":{"command":"code","args":["a'b","c\"d"]}}}
+{"id":"input:49","fn":"parseEditorCommand","args":["code \\\"x"],"expect":{"ok":{"command":"code","args":["\"x"]}}}
+{"id":"input:50","fn":"parseEditorCommand","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:51","fn":"parseEditorCommand","args":[42.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:52","fn":"parseEditorCommand","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:53","fn":"parseEditorCommand","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:54","fn":"parseEditorCommand","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:55","fn":"editorCommandFromEnv","args":[{"VISUAL":"code --wait","EDITOR":"vim"}],"expect":{"ok":{"command":"code","args":["--wait"]}}}
+{"id":"input:56","fn":"editorCommandFromEnv","args":[{"EDITOR":"nano"}],"expect":{"ok":{"command":"nano","args":[]}}}
+{"id":"input:57","fn":"editorCommandFromEnv","args":[{"VISUAL":"   ","EDITOR":"vi"}],"expect":{"ok":{"command":"vi","args":[]}}}
+{"id":"input:58","fn":"editorCommandFromEnv","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:59","fn":"editorCommandFromEnv","args":[{"VISUAL":"","EDITOR":""}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:60","fn":"editorCommandFromEnv","args":[{"VISUAL":null,"EDITOR":"vi"}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:61","fn":"editorCommandFromEnv","args":[{"VISUAL":42.0,"EDITOR":"vi"}],"expect":{"ok":{"command":"vi","args":[]}}}
+{"id":"input:62","fn":"editorCommandFromEnv","args":[{"VISUAL":"code","EDITOR":null}],"expect":{"ok":{"command":"code","args":[]}}}
+{"id":"input:63","fn":"editorCommandFromEnv","args":[{"EDITOR":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'length')"}}}
+{"id":"input:64","fn":"editorCommandFromEnv","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'VISUAL')"}}}
+{"id":"input:65","fn":"editorCommandFromEnv","args":["x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:66","fn":"runEditor","args":[{"command":"/bin/true","args":[]},"/tmp/file.md"],"expect":{"ok":{"status":0.0}}}
+{"id":"input:67","fn":"runEditor","args":[{"command":"/bin/false","args":[]},"/tmp/file.md"],"expect":{"ok":{"status":1.0}}}
+{"id":"input:68","fn":"runEditor","args":[{"command":"/bin/sh","args":["-c","exit 3"]},"/tmp/file.md"],"expect":{"ok":{"status":3.0}}}
+{"id":"input:69","fn":"runEditor","args":[{"command":"no-such-editor-command-local-file","args":[]},"/tmp/file.md"],"expect":{"ok":{"status":null,"error":"spawnSync no-such-editor-command-local-file ENOENT"}}}
+{"id":"input:70","fn":"runEditor","args":[null,"/tmp/file.md"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'args')"}}}
+{"id":"input:71","fn":"runEditor","args":[{},"/tmp/file.md"],"expect":{"err":{"type":"TypeError","msg":"editor.args is not iterable"}}}
+{"id":"input:72","fn":"runEditor","args":[{"command":"/bin/true"},"/tmp/file.md"],"expect":{"err":{"type":"TypeError","msg":"editor.args is not iterable"}}}
+{"id":"input:73","fn":"runEditor","args":[{"command":"/bin/true","args":["x"]},"/tmp/file.md"],"expect":{"ok":{"status":0.0}}}
+{"id":"input:74","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md","name":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.md"}}}}
+{"id":"input:75","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"File name is longer than 200 characters."}}}
+{"id":"input:76","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root",".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","/proc/self/cwd/fixtures"],"expect":{"ok":{"error":"File name is longer than 200 characters."}}}
+{"id":"input:77","fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé","/proc/self/cwd/fixtures"],"expect":{"ok":{"target":{"path":"/proc/self/cwd/fixtures/root/éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.md","name":"éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé.md"}}}}

@@ -1,0 +1,230 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-29T02:20:57Z",
+  "unit": {
+    "name": "custom-commands",
+    "module": "src.tools.custom-commands",
+    "file": "../../src/tools/custom-commands.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 278
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "commandRoots",
+      "line": 44,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the project and user command directories, project first; config is resolved plugin config; cwd is boot directory for the relative project path; returns absolute directories in precedence order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadPromptCommandsDetailed",
+      "line": 95,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Discover prompt-command files from both roots with full provenance. A missing or unreadable directory contributes nothing; a duplicate name keeps the project file and the loser stays visible in `all` as shadowed. The historical file cap applies across the merged survivors, preserving the pre-capability registration order exactly."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadPromptCommands",
+      "line": 122,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Discover prompt-command files from both roots. A missing or unreadable directory contributes nothing; a duplicate name keeps the project file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readCommandFile",
+      "line": 131,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one Markdown command file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "expandCommandBody",
+      "line": 182,
+      "params": [
+        {
+          "name": "body",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawInput",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limits",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Expand one template for the arguments after the command name; `$ARGUMENTS`, `{{args}}` and `{{arguments}}` receive the whole string; `$1`…`$9` receive whitespace-separated positions; without any placeholder the arguments are appended as a trailing line so a plain prompt file still receives them; body is template text; rawInput is text after the command name; returns the prompt to queue."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "commandProvider",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "splitFrontmatter",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "registerPromptCommands",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    },
+    {
+      "name": "queuePromptCommand",
+      "reason": "kept in TypeScript: host boundary (upstream callback, class/Set/Map, sqlite/network/subprocess, or nondeterministic host state)"
+    }
+  ],
+  "imports": [
+    "node:fs",
+    "node:path",
+    "../capability/index.js",
+    "../shared/config/config.js",
+    "../shared/contracts/contracts.js",
+    "../commands/workflow-commands.js",
+    "../shared/text/utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

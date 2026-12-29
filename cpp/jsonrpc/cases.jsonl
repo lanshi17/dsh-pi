@@ -1,0 +1,17 @@
+{"id":"encodeJsonRpcFrame:0","fn":"encodeJsonRpcFrame","args":[null],"expect":{"ok":"Content-Length: 4\r\n\r\nnull"}}
+{"id":"input:0","fn":"encodeJsonRpcFrame","args":[{}],"expect":{"ok":"Content-Length: 2\r\n\r\n{}"}}
+{"id":"input:1","fn":"encodeJsonRpcFrame","args":[{"a":1}],"expect":{"ok":"Content-Length: 7\r\n\r\n{\"a\":1}"}}
+{"id":"input:2","fn":"encodeJsonRpcFrame","args":[{"a":"x"}],"expect":{"ok":"Content-Length: 9\r\n\r\n{\"a\":\"x\"}"}}
+{"id":"input:3","fn":"encodeJsonRpcFrame","args":[[1,"é"]],"expect":{"ok":"Content-Length: 8\r\n\r\n[1,\"é\"]"}}
+{"id":"input:4","fn":"encodeJsonRpcFrame","args":["hello"],"expect":{"ok":"Content-Length: 7\r\n\r\n\"hello\""}}
+{"id":"input:5","fn":"encodeJsonRpcFrame","args":[null],"expect":{"ok":"Content-Length: 4\r\n\r\nnull"}}
+{"id":"input:6","fn":"encodeJsonRpcFrame","args":[true],"expect":{"ok":"Content-Length: 4\r\n\r\ntrue"}}
+{"id":"input:7","fn":"encodeJsonRpcFrame","args":[false],"expect":{"ok":"Content-Length: 5\r\n\r\nfalse"}}
+{"id":"input:8","fn":"encodeJsonRpcFrame","args":[1],"expect":{"ok":"Content-Length: 1\r\n\r\n1"}}
+{"id":"input:9","fn":"encodeJsonRpcFrame","args":[1.5],"expect":{"ok":"Content-Length: 3\r\n\r\n1.5"}}
+{"id":"input:10","fn":"encodeJsonRpcFrame","args":[{"a":null,"b":true,"c":false}],"expect":{"ok":"Content-Length: 29\r\n\r\n{\"a\":null,\"b\":true,\"c\":false}"}}
+{"id":"input:11","fn":"encodeJsonRpcFrame","args":[{"nested":{"arr":[1,2,{"s":"ok"}]},"n":7}],"expect":{"ok":"Content-Length: 41\r\n\r\n{\"nested\":{\"arr\":[1,2,{\"s\":\"ok\"}]},\"n\":7}"}}
+{"id":"input:12","fn":"encodeJsonRpcFrame","args":[{"s":"line\n\"quote\"\\"}],"expect":{"ok":"Content-Length: 25\r\n\r\n{\"s\":\"line\\n\\\"quote\\\"\\\\\"}"}}
+{"id":"input:13","fn":"encodeJsonRpcFrame","args":[{"ctrl":"\u0001\t"}],"expect":{"ok":"Content-Length: 19\r\n\r\n{\"ctrl\":\"\\u0001\\t\"}"}}
+{"id":"input:14","fn":"encodeJsonRpcFrame","args":[{"emoji":"😀"}],"expect":{"ok":"Content-Length: 16\r\n\r\n{\"emoji\":\"😀\"}"}}
+{"id":"input:15","fn":"encodeJsonRpcFrame","args":[{"b":1,"a":2}],"expect":{"ok":"Content-Length: 13\r\n\r\n{\"b\":1,\"a\":2}"}}

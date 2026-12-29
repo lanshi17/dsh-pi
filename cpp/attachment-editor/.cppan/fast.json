@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "readPastedImageFile": "const cppan::Json*"
+  }
+}

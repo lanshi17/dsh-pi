@@ -1,0 +1,25 @@
+{"fn": "apply", "args": [null]}
+{"fn": "apply", "args": [5]}
+{"fn": "apply", "args": [0]}
+{"fn": "apply", "args": [1.5]}
+{"fn": "apply", "args": ["x"]}
+{"fn": "apply", "args": [""]}
+{"fn": "apply", "args": [true]}
+{"fn": "apply", "args": [false]}
+{"fn": "apply", "args": [[]]}
+{"fn": "apply", "args": [[1]]}
+{"fn": "apply", "args": [{}]}
+{"fn": "apply", "args": [{"on": null}]}
+{"fn": "apply", "args": [{"on": 5}]}
+{"fn": "apply", "args": [{"on": {}}]}
+{"fn": "apply", "args": [{"get": null}]}
+{"fn": "apply", "args": [{"get": 5}]}
+{"fn": "apply", "args": [{"invariants": null}]}
+{"fn": "apply", "args": [{"invariants": 5}]}
+{"fn": "apply", "args": [{"invariants": "x"}]}
+{"fn": "apply", "args": [{"invariants": []}]}
+{"fn": "apply", "args": [{"invariants": {}}]}
+{"fn": "apply", "args": [{"invariants": {"register": null}}]}
+{"fn": "apply", "args": [{"invariants": {"register": 5}}]}
+{"fn": "apply", "args": [{"invariants": {"register": {}}}]}
+{"fn": "apply", "args": [{"invariants": {"register": []}}]}

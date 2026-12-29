@@ -1,0 +1,81 @@
+{
+  "unit": "browser-tool",
+  "module": "src.tools.browser.browser-tool",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/tools/browser/browser-tool.ts",
+  "lines": 112,
+  "functions": [
+    {
+      "name": "createBrowserTool",
+      "line": 28,
+      "params": [
+        {
+          "name": "manager",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `browser` definition; manager is lazily opened browser session; cwd is session workspace provider; returns a registry-ready tool definition."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerBrowserTool",
+      "line": 105,
+      "params": [
+        {
+          "name": "tools",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "manager",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Register the tool when the tools service is mounted; tools is host tools service; manager is browser manager; logger is host logger for registration failures; cwd is session workspace provider; returns the registration disposer, or undefined when refused."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "unit": "utils",
+  "module": "src.shared.text.utils",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/text/utils.ts",
+  "lines": 90,
+  "functions": [
+    {
+      "name": "homeDirectory",
+      "line": 8,
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Current home directory, read from the environment on every call; Bun caches `os.homedir()` at process start, while the launcher swaps HOME to its private data directory before importing compiled modules; reading the environment keeps one process and the test suite on the active home."
+      ],
+      "risks": []
+    },
+    {
+      "name": "messageOf",
+      "line": 14,
+      "params": [
+        {
+          "name": "error",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render any thrown value into a readable message string."
+      ],
+      "risks": []
+    },
+    {
+      "name": "onOff",
+      "line": 19,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render a boolean flag as a compact status word."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCount",
+      "line": 24,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "singular",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "plural",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a count with its singular or plural noun."
+      ],
+      "risks": []
+    },
+    {
+      "name": "messageContentText",
+      "line": 29,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "strict",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Flatten message content into display text; content is raw or block-array message content; strict ignores raw strings and empty text blocks when true; returns text blocks joined by newlines."
+      ],
+      "risks": []
+    },
+    {
+      "name": "expandHomePath",
+      "line": 46,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Expand a leading `~` or `~/` to the current home directory; path is a configured filesystem path; returns an absolute path when the input starts with `~`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "truncateText",
+      "line": 53,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "max",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Truncate one string at `max` characters, marking a cut with an ellipsis; value is source text; max is longest retained prefix, in characters; returns the original text or a bounded prefix ending in `…`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "escapeClosingTag",
+      "line": 58,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "tag",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Escape a closing prompt tag so untrusted text cannot end its enclosing block; text is content rendered inside a tagged section; tag is enclosing tag name; returns text with closing occurrences escaped."
+      ],
+      "risks": []
+    },
+    {
+      "name": "prefixBytes",
+      "line": 64,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Keep the longest prefix within a UTF-8 byte budget, never splitting a code point."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isProcessAlive",
+      "line": 79,
+      "params": [
+        {
+          "name": "pid",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Check whether an OS process ID is alive; non-positive or non-integer PIDs return `false` without signalling process groups."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

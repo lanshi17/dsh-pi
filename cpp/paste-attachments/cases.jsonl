@@ -1,0 +1,130 @@
+{"id":"pasteLineCount:0","fn":"pasteLineCount","args":["",null],"expect":{"ok":1.0}}
+{"id":"shouldCollapsePaste:0","fn":"shouldCollapsePaste","args":["",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'chars')"}}}
+{"id":"pasteLinesMeta:0","fn":"pasteLinesMeta","args":[""],"expect":{"ok":"1 line"}}
+{"id":"imagePasteMeta:0","fn":"imagePasteMeta","args":[null,null,0.0],"expect":{"ok":"null×null"}}
+{"id":"referencesAttachments:0","fn":"referencesAttachments","args":[""],"expect":{"ok":false}}
+{"id":"pasteAttachmentContext:0","fn":"pasteAttachmentContext","args":[[]],"expect":{"ok":""}}
+{"id":"decodeMacClipboardHex:0","fn":"decodeMacClipboardHex","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"decodePowerShellImage:0","fn":"decodePowerShellImage","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"pastedImagePath:0","fn":"pastedImagePath","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"pasteLineCount","args":["",1000000],"expect":{"ok":1.0}}
+{"id":"input:1","fn":"pasteLineCount","args":["a",1000000],"expect":{"ok":1.0}}
+{"id":"input:2","fn":"pasteLineCount","args":["\n",1000000],"expect":{"ok":2.0}}
+{"id":"input:3","fn":"pasteLineCount","args":["\r\n",1000000],"expect":{"ok":2.0}}
+{"id":"input:4","fn":"pasteLineCount","args":["\r",1000000],"expect":{"ok":2.0}}
+{"id":"input:5","fn":"pasteLineCount","args":["a\r\nb\nc\rd",1000000],"expect":{"ok":4.0}}
+{"id":"input:6","fn":"pasteLineCount","args":["\r\n\r\n",1000000],"expect":{"ok":3.0}}
+{"id":"input:7","fn":"pasteLineCount","args":["a\nb\nc\n",2],"expect":{"ok":3.0}}
+{"id":"input:8","fn":"pasteLineCount","args":["a\nb\nc\n",1],"expect":{"ok":2.0}}
+{"id":"input:9","fn":"pasteLineCount","args":["a\nb\nc\n",0],"expect":{"ok":2.0}}
+{"id":"input:10","fn":"pasteLineCount","args":["a",0],"expect":{"ok":1.0}}
+{"id":"input:11","fn":"pasteLineCount","args":["a\nb\nc",null],"expect":{"ok":2.0}}
+{"id":"input:12","fn":"pasteLineCount","args":["a\nb\nc","2"],"expect":{"ok":3.0}}
+{"id":"input:13","fn":"pasteLineCount","args":["a\nb\nc",-1],"expect":{"ok":2.0}}
+{"id":"input:14","fn":"pasteLineCount","args":["😀\n",1000000],"expect":{"ok":2.0}}
+{"id":"input:15","fn":"shouldCollapsePaste","args":["",{"chars":1000,"lines":10}],"expect":{"ok":false}}
+{"id":"input:16","fn":"shouldCollapsePaste","args":["abc",{"chars":3,"lines":10}],"expect":{"ok":false}}
+{"id":"input:17","fn":"shouldCollapsePaste","args":["abcd",{"chars":3,"lines":10}],"expect":{"ok":true}}
+{"id":"input:18","fn":"shouldCollapsePaste","args":["a\nb",{"chars":1000,"lines":2}],"expect":{"ok":false}}
+{"id":"input:19","fn":"shouldCollapsePaste","args":["a\nb\nc",{"chars":1000,"lines":2}],"expect":{"ok":true}}
+{"id":"input:20","fn":"shouldCollapsePaste","args":["😀",{"chars":1,"lines":10}],"expect":{"ok":true}}
+{"id":"input:21","fn":"shouldCollapsePaste","args":["é",{"chars":1,"lines":10}],"expect":{"ok":false}}
+{"id":"input:22","fn":"shouldCollapsePaste","args":["abc",{"chars":null,"lines":10}],"expect":{"ok":true}}
+{"id":"input:23","fn":"shouldCollapsePaste","args":["a\nb",{"chars":1000,"lines":null}],"expect":{"ok":true}}
+{"id":"input:24","fn":"shouldCollapsePaste","args":["",{"chars":0,"lines":0}],"expect":{"ok":true}}
+{"id":"input:25","fn":"shouldCollapsePaste","args":["abc",{"chars":10,"lines":1}],"expect":{"ok":false}}
+{"id":"input:26","fn":"shouldCollapsePaste","args":["abc",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'chars')"}}}
+{"id":"input:27","fn":"pasteLinesMeta","args":[""],"expect":{"ok":"1 line"}}
+{"id":"input:28","fn":"pasteLinesMeta","args":["a"],"expect":{"ok":"1 line"}}
+{"id":"input:29","fn":"pasteLinesMeta","args":["a\nb"],"expect":{"ok":"2 lines"}}
+{"id":"input:30","fn":"pasteLinesMeta","args":["\r\n"],"expect":{"ok":"2 lines"}}
+{"id":"input:31","fn":"pasteLinesMeta","args":["a\nb\nc\nd"],"expect":{"ok":"4 lines"}}
+{"id":"input:32","fn":"pasteLinesMeta","args":["a\r\nb\rc\nd"],"expect":{"ok":"4 lines"}}
+{"id":"input:33","fn":"pasteLinesMeta","args":["😀\n"],"expect":{"ok":"2 lines"}}
+{"id":"input:34","fn":"imagePasteMeta","args":[1920,1080,0],"expect":{"ok":"1920×1080"}}
+{"id":"input:35","fn":"imagePasteMeta","args":[null,null,0],"expect":{"ok":"null×null"}}
+{"id":"input:36","fn":"imagePasteMeta","args":[null,1080,0],"expect":{"ok":"null×1080"}}
+{"id":"input:37","fn":"imagePasteMeta","args":[1920,null,0],"expect":{"ok":"1920×null"}}
+{"id":"input:38","fn":"imagePasteMeta","args":[2.5,3.5,0],"expect":{"ok":"2.5×3.5"}}
+{"id":"input:39","fn":"imagePasteMeta","args":["640",480,0],"expect":{"ok":"640×480"}}
+{"id":"input:40","fn":"imagePasteMeta","args":[null,null,1023],"expect":{"ok":"null×null"}}
+{"id":"input:41","fn":"imagePasteMeta","args":[null,null,1024],"expect":{"ok":"null×null"}}
+{"id":"input:42","fn":"imagePasteMeta","args":[null,null,1536],"expect":{"ok":"null×null"}}
+{"id":"input:43","fn":"imagePasteMeta","args":[null,null,1048575],"expect":{"ok":"null×null"}}
+{"id":"input:44","fn":"imagePasteMeta","args":[null,null,1048576],"expect":{"ok":"null×null"}}
+{"id":"input:45","fn":"imagePasteMeta","args":[null,null,1572864],"expect":{"ok":"null×null"}}
+{"id":"input:46","fn":"imagePasteMeta","args":[null,null,2500000],"expect":{"ok":"null×null"}}
+{"id":"input:47","fn":"imagePasteMeta","args":[null,null,-1],"expect":{"ok":"null×null"}}
+{"id":"input:48","fn":"referencesAttachments","args":["[paste #1]"],"expect":{"ok":true}}
+{"id":"input:49","fn":"referencesAttachments","args":["[paste #1 +20 lines]"],"expect":{"ok":true}}
+{"id":"input:50","fn":"referencesAttachments","args":["prefix [image #2 · 1 KB] suffix"],"expect":{"ok":true}}
+{"id":"input:51","fn":"referencesAttachments","args":["[file #3 name.txt]"],"expect":{"ok":true}}
+{"id":"input:52","fn":"referencesAttachments","args":["[code #4]"],"expect":{"ok":true}}
+{"id":"input:53","fn":"referencesAttachments","args":["[paste #123 ]"],"expect":{"ok":true}}
+{"id":"input:54","fn":"referencesAttachments","args":["a[paste #1]b[paste #2]c"],"expect":{"ok":true}}
+{"id":"input:55","fn":"referencesAttachments","args":[""],"expect":{"ok":false}}
+{"id":"input:56","fn":"referencesAttachments","args":["[paste #x]"],"expect":{"ok":false}}
+{"id":"input:57","fn":"referencesAttachments","args":["[paste #1"],"expect":{"ok":false}}
+{"id":"input:58","fn":"referencesAttachments","args":["[paste  #1]"],"expect":{"ok":false}}
+{"id":"input:59","fn":"referencesAttachments","args":["[other #1]"],"expect":{"ok":false}}
+{"id":"input:60","fn":"referencesAttachments","args":["[paste #1\nfoo]"],"expect":{"ok":false}}
+{"id":"input:61","fn":"referencesAttachments","args":["[paste #1 foo\rbar]"],"expect":{"ok":false}}
+{"id":"input:62","fn":"referencesAttachments","args":["[Paste #1]"],"expect":{"ok":false}}
+{"id":"input:63","fn":"referencesAttachments","args":["[paste #1foo]"],"expect":{"ok":false}}
+{"id":"input:64","fn":"referencesAttachments","args":["[paste #1\tfoo]"],"expect":{"ok":false}}
+{"id":"input:65","fn":"pasteAttachmentContext","args":[[]],"expect":{"ok":""}}
+{"id":"input:66","fn":"pasteAttachmentContext","args":[[{"id":1,"payload":{"kind":"text","text":"a\nb"}}]],"expect":{"ok":"<attachment id=\"1\" type=\"paste\" size=\"2 lines\">\na\nb\n</attachment>"}}
+{"id":"input:67","fn":"pasteAttachmentContext","args":[[{"id":2,"payload":{"kind":"text","text":"single"}}]],"expect":{"ok":"<attachment id=\"2\" type=\"paste\" size=\"1 line\">\nsingle\n</attachment>"}}
+{"id":"input:68","fn":"pasteAttachmentContext","args":[[{"id":3,"payload":{"kind":"file","data":"YQ==","name":"a&b\"<c>.txt"}}]],"expect":{"ok":"<attachment id=\"3\" type=\"file\" name=\"a&amp;b&quot;&lt;c&gt;.txt\">\nFile #3 is saved file 1 in this message.\n</attachment>"}}
+{"id":"input:69","fn":"pasteAttachmentContext","args":[[{"id":4,"payload":{"kind":"code","text":"const x = 1","name":"x&<y>.ts"}}]],"expect":{"ok":"<attachment id=\"4\" type=\"code\" name=\"x&amp;&lt;y&gt;.ts\">\nconst x = 1\n</attachment>"}}
+{"id":"input:70","fn":"pasteAttachmentContext","args":[[{"id":5,"payload":{"kind":"image","data":"AQ==","mediaType":"image/png","width":640,"height":480}}]],"expect":{"ok":"<attachment id=\"5\" type=\"image\" media=\"image/png\" size=\"640×480\">Image #5 is vision input 1 in this message.</attachment>"}}
+{"id":"input:71","fn":"pasteAttachmentContext","args":[[{"id":6,"payload":{"kind":"image","data":"AQID","mediaType":"image/png"}}]],"expect":{"ok":"<attachment id=\"6\" type=\"image\" media=\"image/png\" size=\"1 KB\">Image #6 is vision input 1 in this message.</attachment>"}}
+{"id":"input:72","fn":"pasteAttachmentContext","args":[[{"id":7,"payload":{"kind":"image","data":"AQID","mediaType":"image/png","width":null,"height":null}}]],"expect":{"ok":"<attachment id=\"7\" type=\"image\" media=\"image/png\" size=\"null×null\">Image #7 is vision input 1 in this message.</attachment>"}}
+{"id":"input:73","fn":"pasteAttachmentContext","args":[[{"id":1,"payload":{"kind":"text","text":"x"}},{"id":2,"payload":{"kind":"file","data":"YQ==","name":"a.txt"}},{"id":3,"payload":{"kind":"code","text":"code","name":"c.ts"}},{"id":4,"payload":{"kind":"file","data":"Yg==","name":"b.txt"}},{"id":5,"payload":{"kind":"image","data":"AQID","mediaType":"image/png"}}]],"expect":{"ok":"<attachment id=\"1\" type=\"paste\" size=\"1 line\">\nx\n</attachment>\n\n<attachment id=\"2\" type=\"file\" name=\"a.txt\">\nFile #2 is saved file 1 in this message.\n</attachment>\n\n<attachment id=\"3\" type=\"code\" name=\"c.ts\">\ncode\n</attachment>\n\n<attachment id=\"4\" type=\"file\" name=\"b.txt\">\nFile #4 is saved file 2 in this message.\n</attachment>\n\n<attachment id=\"5\" type=\"image\" media=\"image/png\" size=\"1 KB\">Image #5 is vision input 1 in this message.</attachment>"}}
+{"id":"input:74","fn":"pasteAttachmentContext","args":[[{"id":8,"payload":{"kind":"other","data":"AQID","mediaType":"x/y"}}]],"expect":{"ok":"<attachment id=\"8\" type=\"image\" media=\"x/y\" size=\"1 KB\">Image #8 is vision input 1 in this message.</attachment>"}}
+{"id":"input:75","fn":"pasteAttachmentContext","args":[null],"expect":{"err":{"type":"TypeError","msg":"parts is not iterable"}}}
+{"id":"input:76","fn":"decodeMacClipboardHex","args":["«data PNGf4A»"],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:77","fn":"decodeMacClipboardHex","args":["«data PNGf 4a 50 4E 47 »"],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:78","fn":"decodeMacClipboardHex","args":["xx«data PNGf00ff»yy"],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:79","fn":"decodeMacClipboardHex","args":["«data PNGf   »"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:80","fn":"decodeMacClipboardHex","args":["«data PNGf123»"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:81","fn":"decodeMacClipboardHex","args":["data PNGf00"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:82","fn":"decodeMacClipboardHex","args":["«data pngf00»"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:83","fn":"decodeMacClipboardHex","args":["«data PNGf GG »"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:84","fn":"decodeMacClipboardHex","args":["«data PNGf00»«data PNGf123»"],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:85","fn":"decodeMacClipboardHex","args":["«data PNGf123»«data PNGf00»"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:86","fn":"decodeMacClipboardHex","args":["«data PNGf4A B0»"],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:87","fn":"decodeMacClipboardHex","args":["«data PNGf0»"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:88","fn":"decodeMacClipboardHex","args":["«data PNGf»"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:89","fn":"decodePowerShellImage","args":["aGVsbG8="],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:90","fn":"decodePowerShellImage","args":["aGVsbG8=\n"],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:91","fn":"decodePowerShellImage","args":[" aGVs bG8= "],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:92","fn":"decodePowerShellImage","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:93","fn":"decodePowerShellImage","args":["   \n"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:94","fn":"decodePowerShellImage","args":["abc"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:95","fn":"decodePowerShellImage","args":["aQ=="],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:96","fn":"decodePowerShellImage","args":["ab=="],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:97","fn":"decodePowerShellImage","args":["abcd"],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:98","fn":"decodePowerShellImage","args":["!!!!"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:99","fn":"decodePowerShellImage","args":["AQIDBA=="],"expect":{"ok":{"$opaque":"Buffer"}}}
+{"id":"input:100","fn":"decodePowerShellImage","args":["AQIDBA"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:101","fn":"decodePowerShellImage","args":["AQIDBA=A"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:102","fn":"decodePowerShellImage","args":["ééé="],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:103","fn":"pastedImagePath","args":["/tmp/a.png"],"expect":{"ok":"/tmp/a.png"}}
+{"id":"input:104","fn":"pastedImagePath","args":["  ~/pic.JPG \n"],"expect":{"ok":"~/pic.JPG"}}
+{"id":"input:105","fn":"pastedImagePath","args":["C:\\x\\y.WebP"],"expect":{"ok":"C:\\x\\y.WebP"}}
+{"id":"input:106","fn":"pastedImagePath","args":["D:/foo.GIF"],"expect":{"ok":"D:/foo.GIF"}}
+{"id":"input:107","fn":"pastedImagePath","args":["~/foo.jpeg"],"expect":{"ok":"~/foo.jpeg"}}
+{"id":"input:108","fn":"pastedImagePath","args":["/tmp/a.txt"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:109","fn":"pastedImagePath","args":["./foo.png"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:110","fn":"pastedImagePath","args":["relative/file.png"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:111","fn":"pastedImagePath","args":["~/pic.png\n/x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:112","fn":"pastedImagePath","args":[" /tmp/pic.png extra"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:113","fn":"pastedImagePath","args":["/tmp/.png"],"expect":{"ok":"/tmp/.png"}}
+{"id":"input:114","fn":"pastedImagePath","args":["~"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:115","fn":"pastedImagePath","args":["C:x.png"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:116","fn":"pastedImagePath","args":["C:/x.png"],"expect":{"ok":"C:/x.png"}}
+{"id":"input:117","fn":"pastedImagePath","args":["/tmp/png"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:118","fn":"pastedImagePath","args":["https://x/a.png"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:119","fn":"pastedImagePath","args":["/a.jpeg\n"],"expect":{"ok":"/a.jpeg"}}
+{"id":"input:120","fn":"pastedImagePath","args":["/a.png\r\n"],"expect":{"ok":"/a.png"}}

@@ -1,0 +1,129 @@
+{
+  "unit": "content",
+  "module": "src.terminal.components.transcript.content",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/components/transcript/content.ts",
+  "lines": 71,
+  "functions": [
+    {
+      "name": "contentText",
+      "line": 6,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Flatten content blocks into a single display string, naming unknown (plugin-extended) block types; content is Content blocks to flatten; returns the concatenated display text."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isAttachmentContextText",
+      "line": 31,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one text block is the hidden attachment payload companion of a user prompt; text is text block content; returns true when the block starts as an attachment context record."
+      ],
+      "risks": []
+    },
+    {
+      "name": "withoutAttachmentContext",
+      "line": 36,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Drop the separate attachment context block, including records written by older versions."
+      ],
+      "risks": []
+    },
+    {
+      "name": "transcriptUserText",
+      "line": 41,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Keep the original prompt and hide its separate attachment block, including older logs."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assistantText",
+      "line": 54,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Flatten an assistant message without duplicating tool-call blocks rendered separately."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseArguments",
+      "line": 65,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse tool-call arguments from their JSON source; raw is Raw JSON arguments text; returns the parsed value, or the raw text with `valid: false` on parse failure."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

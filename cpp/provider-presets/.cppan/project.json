@@ -1,0 +1,106 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:58:54Z",
+  "unit": {
+    "name": "provider-presets",
+    "module": "src.terminal.core.provider-presets",
+    "file": "../../src/terminal/core/provider-presets.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 165
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/provider-presets.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "mergeProviderDirectory",
+      "line": 95,
+      "params": [
+        {
+          "name": "presets",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "directory",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Merge the packaged presets with the installed provider directory DSH reports at runtime; installed catalog routes win on endpoint and credential name so a `pi-ai` upgrade reaches the picker without repacking `providers.json`; the packaged label stays because DSH reports catalog entries by id, while routes the package never listed are appended; presets is packaged preset catalog; directory is configurable providers reported by the LLM service; returns presets in packaged order, followed by installed routes the package did not list."
+      ],
+      "risks": []
+    },
+    {
+      "name": "selectPresetModel",
+      "line": 134,
+      "params": [
+        {
+          "name": "preset",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "advertised",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Choose the model a preset onboarding should use: its packaged default when the gateway or catalog advertises it, otherwise the first advertised model, otherwise the packaged default when discovery returned nothing; preset is chosen provider preset; advertised is model ids the catalog or endpoint returned, in order; returns the selected model id, or `undefined` when nothing names one."
+      ],
+      "risks": []
+    },
+    {
+      "name": "searchProviderPresets",
+      "line": 159,
+      "params": [
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "presets",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Search the catalog with fuzzy token matching across the id, label, aliases, vendor group, default model, endpoint, credential variable and category; exact and prefix field matches rank ahead of loose fuzzy hits; equal-quality matches keep catalog order; query is whatever the user typed; presets is catalog to search, defaults to the shipped list; returns matching presets, best first."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

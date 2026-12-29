@@ -1,0 +1,100 @@
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": []}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}], {"dependencies": []}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}, {"id": "p2", "title": {"en": "Two", "zh": "二"}, "description": {"en": "D2", "zh": "描2"}, "enabled": false, "active": false}], {"dependencies": [{"name": "pkg-a", "version": "1.0.0"}, {"name": "scope/pkg-b", "version": "2.3.4"}]}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}], {"dependencies": [{"name": "p", "version": "v"}]}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": true}], {"dependencies": []}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}], {"dependencies": []}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "", "zh": ""}, "description": {"en": "", "zh": ""}, "enabled": true, "active": true}], {"dependencies": []}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": null, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}, {"id": "", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}, {"id": 5, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": 1, "active": 0}], {"dependencies": []}, false, false]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}, {"id": "p2", "title": {"en": "Two", "zh": "二"}, "description": {"en": "D2", "zh": "描2"}, "enabled": false, "active": false}], {"dependencies": [{"name": "pkg-a", "version": "1.0.0"}, {"name": "scope/pkg-b", "version": "2.3.4"}]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}], {"dependencies": [{"name": "p", "version": "v"}]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": true}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "", "zh": ""}, "description": {"en": "", "zh": ""}, "enabled": true, "active": true}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": null, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}, {"id": "", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}, {"id": 5, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": 1, "active": 0}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": []}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}], {"dependencies": []}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}, {"id": "p2", "title": {"en": "Two", "zh": "二"}, "description": {"en": "D2", "zh": "描2"}, "enabled": false, "active": false}], {"dependencies": [{"name": "pkg-a", "version": "1.0.0"}, {"name": "scope/pkg-b", "version": "2.3.4"}]}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}], {"dependencies": [{"name": "p", "version": "v"}]}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": true}], {"dependencies": []}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}], {"dependencies": []}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "", "zh": ""}, "description": {"en": "", "zh": ""}, "enabled": true, "active": true}], {"dependencies": []}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": null, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}, {"id": "", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}, {"id": 5, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": 1, "active": 0}], {"dependencies": []}, true, false]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": true}, {"id": "p2", "title": {"en": "Two", "zh": "二"}, "description": {"en": "D2", "zh": "描2"}, "enabled": false, "active": false}], {"dependencies": [{"name": "pkg-a", "version": "1.0.0"}, {"name": "scope/pkg-b", "version": "2.3.4"}]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}], {"dependencies": [{"name": "p", "version": "v"}]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": true}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "p1", "title": {"en": "", "zh": ""}, "description": {"en": "", "zh": ""}, "enabled": true, "active": true}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": null, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": true, "active": false}, {"id": "", "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": false, "active": false}, {"id": 5, "title": {"en": "Plugin One", "zh": "插件一"}, "description": {"en": "Desc one", "zh": "描述一"}, "enabled": 1, "active": 0}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x"}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {}, "description": {}, "enabled": false, "active": false}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": "E"}, "description": {"en": "D"}, "enabled": true, "active": true}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": "E"}, "description": {"en": "D"}, "enabled": "yes", "active": ""}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": null, "zh": null}, "description": {"en": null, "zh": null}, "enabled": null, "active": null}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": null, "description": null, "enabled": true, "active": true}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": "bad", "description": "bad", "enabled": true, "active": true}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": 5, "zh": true}, "description": {"en": false, "zh": 7}, "enabled": 1, "active": true}], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[{}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x"}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {}, "description": {}, "enabled": false, "active": false}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": "E"}, "description": {"en": "D"}, "enabled": true, "active": true}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": "E"}, "description": {"en": "D"}, "enabled": "yes", "active": ""}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": null, "zh": null}, "description": {"en": null, "zh": null}, "enabled": null, "active": null}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": null, "description": null, "enabled": true, "active": true}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": "bad", "description": "bad", "enabled": true, "active": true}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[{"id": "x", "title": {"en": 5, "zh": true}, "description": {"en": false, "zh": 7}, "enabled": 1, "active": true}], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], null, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": null}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": {}}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": "x"}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": 5}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], 5, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], "x", false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], [], false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [null]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{}]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": "a"}]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": null, "version": null}]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": 5, "version": 6}]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": "a", "version": "1"}, {"name": "b", "version": "2"}]}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], null, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": null}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": {}}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": "x"}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": 5}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], 5, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], "x", true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], [], true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [null]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{}]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": "a"}]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": null, "version": null}]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": 5, "version": 6}]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": [{"name": "a", "version": "1"}, {"name": "b", "version": "2"}]}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [null, {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [null, {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [{}, {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [{}, {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [5, {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [5, {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": ["ab", {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": ["ab", {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[null], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[null], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[5], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[5], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [["x"], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [["x"], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[true], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[true], {"dependencies": []}, true, true]}
+{"fn": "pluginMarketplaceView", "args": [[[]], {"dependencies": []}, false, true]}
+{"fn": "pluginMarketplaceView", "args": [[[]], {"dependencies": []}, true, true]}

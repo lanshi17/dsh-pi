@@ -1,0 +1,74 @@
+{
+  "unit": "shell-line",
+  "module": "src.terminal.chat.composer.shell-line",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/composer/shell-line.ts",
+  "lines": 82,
+  "functions": [
+    {
+      "name": "appendShellOutput",
+      "line": 44,
+      "params": [
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "chunk",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "float",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Append one chunk, keeping only a bounded tail; current is Buffer so far; chunk is Newly read stdout/stderr text; limit is Maximum retained characters; returns The bounded buffer, with the dropped head counted."
+      ],
+      "risks": []
+    },
+    {
+      "name": "shellOutputRows",
+      "line": 69,
+      "params": [
+        {
+          "name": "output",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cap",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Rows for the shell card, tail-skewed and head-elided; output is Bounded buffer for the line; cap is Maximum rendered rows, including the elision marker; returns Rows, oldest first; an elision row leads when anything was dropped."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

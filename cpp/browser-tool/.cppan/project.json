@@ -1,0 +1,94 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:58:06Z",
+  "unit": {
+    "name": "browser-tool",
+    "module": "src.tools.browser.browser-tool",
+    "file": "../../src/tools/browser/browser-tool.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 112
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/tools/browser/browser-tool.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "createBrowserTool",
+      "line": 28,
+      "params": [
+        {
+          "name": "manager",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `browser` definition; manager is lazily opened browser session; cwd is session workspace provider; returns a registry-ready tool definition."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerBrowserTool",
+      "line": 105,
+      "params": [
+        {
+          "name": "tools",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "manager",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Register the tool when the tools service is mounted; tools is host tools service; manager is browser manager; logger is host logger for registration failures; cwd is session workspace provider; returns the registration disposer, or undefined when refused."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

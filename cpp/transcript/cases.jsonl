@@ -1,0 +1,901 @@
+{"id":"collapseBlankLines:0","fn":"collapseBlankLines","args":[[]],"expect":{"ok":[]}}
+{"id":"validateToolCardQuery:0","fn":"validateToolCardQuery","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"matchesToolCardFilter:0","fn":"matchesToolCardFilter","args":[null,null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'trim')"}}}
+{"id":"input:0","fn":"collapseBlankLines","args":[[]],"expect":{"ok":[]}}
+{"id":"input:1","fn":"collapseBlankLines","args":[[""]],"expect":{"ok":[""]}}
+{"id":"input:2","fn":"collapseBlankLines","args":[["   "]],"expect":{"ok":["   "]}}
+{"id":"input:3","fn":"collapseBlankLines","args":[["\t"]],"expect":{"ok":["\t"]}}
+{"id":"input:4","fn":"collapseBlankLines","args":[["a"]],"expect":{"ok":["a"]}}
+{"id":"input:5","fn":"collapseBlankLines","args":[["a","b"]],"expect":{"ok":["a","b"]}}
+{"id":"input:6","fn":"collapseBlankLines","args":[["a","","b"]],"expect":{"ok":["a","","b"]}}
+{"id":"input:7","fn":"collapseBlankLines","args":[["a","","","b"]],"expect":{"ok":["a","","b"]}}
+{"id":"input:8","fn":"collapseBlankLines","args":[["a"," ","\t","b"]],"expect":{"ok":["a"," ","b"]}}
+{"id":"input:9","fn":"collapseBlankLines","args":[["","a","","","","b","",""]],"expect":{"ok":["","a","","b",""]}}
+{"id":"input:10","fn":"collapseBlankLines","args":[["","",""]],"expect":{"ok":[""]}}
+{"id":"input:11","fn":"collapseBlankLines","args":[[" "," ","\t"]],"expect":{"ok":[" "]}}
+{"id":"input:12","fn":"collapseBlankLines","args":[["\n"]],"expect":{"ok":["\n"]}}
+{"id":"input:13","fn":"collapseBlankLines","args":[["a\nb"]],"expect":{"ok":["a\nb"]}}
+{"id":"input:14","fn":"collapseBlankLines","args":[["\u001b[31m\u001b[0m","","x"]],"expect":{"ok":["\u001b[31m\u001b[0m","x"]}}
+{"id":"input:15","fn":"collapseBlankLines","args":[["\u001b[31m   \u001b[0m","\u001b[32m\t\u001b[0m"]],"expect":{"ok":["\u001b[31m   \u001b[0m","\u001b[32m\t\u001b[0m"]}}
+{"id":"input:16","fn":"collapseBlankLines","args":[["\u001b[31mtext\u001b[0m","","","\u001b[32mnext\u001b[0m"]],"expect":{"ok":["\u001b[31mtext\u001b[0m","","\u001b[32mnext\u001b[0m"]}}
+{"id":"input:17","fn":"collapseBlankLines","args":[["\u001b]8;;https://e.com\u0007\u001b]8;;\u0007","","x"]],"expect":{"ok":["\u001b]8;;https://e.com\u0007\u001b]8;;\u0007","x"]}}
+{"id":"input:18","fn":"collapseBlankLines","args":[["​","","x"]],"expect":{"ok":["​","x"]}}
+{"id":"input:19","fn":"collapseBlankLines","args":[["́","","x"]],"expect":{"ok":["́","x"]}}
+{"id":"input:20","fn":"collapseBlankLines","args":[["😀","","x"]],"expect":{"ok":["😀","","x"]}}
+{"id":"input:21","fn":"collapseBlankLines","args":[["x","","","","","","y"]],"expect":{"ok":["x","","y"]}}
+{"id":"input:22","fn":"collapseBlankLines","args":[null],"expect":{"err":{"type":"TypeError","msg":"lines is not iterable"}}}
+{"id":"input:23","fn":"collapseBlankLines","args":[5],"expect":{"err":{"type":"TypeError","msg":"lines is not iterable"}}}
+{"id":"input:24","fn":"collapseBlankLines","args":[{}],"expect":{"err":{"type":"TypeError","msg":"lines is not iterable"}}}
+{"id":"input:25","fn":"collapseBlankLines","args":["ab"],"expect":{"ok":["a","b"]}}
+{"id":"input:26","fn":"collapseBlankLines","args":["   "],"expect":{"ok":[" "]}}
+{"id":"input:27","fn":"collapseBlankLines","args":[[null]],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'trim')"}}}
+{"id":"input:28","fn":"collapseBlankLines","args":[[5]],"expect":{"err":{"type":"TypeError","msg":"line.trim is not a function"}}}
+{"id":"input:29","fn":"collapseBlankLines","args":[[true]],"expect":{"err":{"type":"TypeError","msg":"line.trim is not a function"}}}
+{"id":"input:30","fn":"validateToolCardQuery","args":[""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:31","fn":"validateToolCardQuery","args":["   "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:32","fn":"validateToolCardQuery","args":["x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:33","fn":"validateToolCardQuery","args":["turn:"],"expect":{"ok":"turn: needs a number, e.g. /tool turn:3"}}
+{"id":"input:34","fn":"validateToolCardQuery","args":["turn: "],"expect":{"ok":"turn: needs a number, e.g. /tool turn:3"}}
+{"id":"input:35","fn":"validateToolCardQuery","args":["turn:   "],"expect":{"ok":"turn: needs a number, e.g. /tool turn:3"}}
+{"id":"input:36","fn":"validateToolCardQuery","args":["TURN:3"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:37","fn":"validateToolCardQuery","args":[" turn:3 "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:38","fn":"validateToolCardQuery","args":["turn: 3 "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:39","fn":"validateToolCardQuery","args":["turn:001"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:40","fn":"validateToolCardQuery","args":["turn:0"],"expect":{"ok":"Invalid turn \"0\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:41","fn":"validateToolCardQuery","args":["turn:000"],"expect":{"ok":"Invalid turn \"000\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:42","fn":"validateToolCardQuery","args":["turn:-1"],"expect":{"ok":"Invalid turn \"-1\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:43","fn":"validateToolCardQuery","args":["turn:1.5"],"expect":{"ok":"Invalid turn \"1.5\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:44","fn":"validateToolCardQuery","args":["turn:abc"],"expect":{"ok":"Invalid turn \"abc\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:45","fn":"validateToolCardQuery","args":["turn:3x"],"expect":{"ok":"Invalid turn \"3x\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:46","fn":"validateToolCardQuery","args":["turn: 4 x"],"expect":{"ok":"Invalid turn \"4 x\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:47","fn":"validateToolCardQuery","args":["turn:3\n"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:48","fn":"validateToolCardQuery","args":["turn:3\nx"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:49","fn":"validateToolCardQuery","args":["turn:3 x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:50","fn":"validateToolCardQuery","args":["x turn:3"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:51","fn":"validateToolCardQuery","args":["turn:999999999999999999999999999999999999999"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:52","fn":"validateToolCardQuery","args":["turn:+1"],"expect":{"ok":"Invalid turn \"+1\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:53","fn":"validateToolCardQuery","args":["turn: 0"],"expect":{"ok":"Invalid turn \"0\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:54","fn":"validateToolCardQuery","args":["turn:\t3\t"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:55","fn":"validateToolCardQuery","args":["turn:٣"],"expect":{"ok":"Invalid turn \"٣\"; use a positive number, e.g. /tool turn:3"}}
+{"id":"input:56","fn":"validateToolCardQuery","args":["turn: 3 "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:57","fn":"validateToolCardQuery","args":["turn: 1 "],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:58","fn":"validateToolCardQuery","args":["Turn:2"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:59","fn":"validateToolCardQuery","args":["turn :3"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:60","fn":"validateToolCardQuery","args":["title:x"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:61","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all",""],"expect":{"ok":true}}
+{"id":"input:62","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","read"],"expect":{"ok":true}}
+{"id":"input:63","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","title:read"],"expect":{"ok":true}}
+{"id":"input:64","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:65","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:3"],"expect":{"ok":true}}
+{"id":"input:66","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:67","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"running",""],"expect":{"ok":false}}
+{"id":"input:68","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"running","read"],"expect":{"ok":false}}
+{"id":"input:69","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:70","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:71","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:72","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:73","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"ok",""],"expect":{"ok":true}}
+{"id":"input:74","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"ok","read"],"expect":{"ok":true}}
+{"id":"input:75","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"ok","title:read"],"expect":{"ok":true}}
+{"id":"input:76","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:77","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"ok","turn:3"],"expect":{"ok":true}}
+{"id":"input:78","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:79","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"failed",""],"expect":{"ok":false}}
+{"id":"input:80","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"failed","read"],"expect":{"ok":false}}
+{"id":"input:81","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:82","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:83","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:84","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:85","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"hidden",""],"expect":{"ok":false}}
+{"id":"input:86","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:87","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:88","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:89","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:90","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:91","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"other",""],"expect":{"ok":true}}
+{"id":"input:92","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"other","read"],"expect":{"ok":true}}
+{"id":"input:93","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"other","title:read"],"expect":{"ok":true}}
+{"id":"input:94","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:95","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"other","turn:3"],"expect":{"ok":true}}
+{"id":"input:96","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:97","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"",""],"expect":{"ok":true}}
+{"id":"input:98","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"","read"],"expect":{"ok":true}}
+{"id":"input:99","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"","title:read"],"expect":{"ok":true}}
+{"id":"input:100","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:101","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"","turn:3"],"expect":{"ok":true}}
+{"id":"input:102","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"","name:write"],"expect":{"ok":false}}
+{"id":"input:103","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},null,""],"expect":{"ok":true}}
+{"id":"input:104","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},null,"read"],"expect":{"ok":true}}
+{"id":"input:105","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},null,"title:read"],"expect":{"ok":true}}
+{"id":"input:106","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:107","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},null,"turn:3"],"expect":{"ok":true}}
+{"id":"input:108","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:109","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},5,""],"expect":{"ok":true}}
+{"id":"input:110","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},5,"read"],"expect":{"ok":true}}
+{"id":"input:111","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},5,"title:read"],"expect":{"ok":true}}
+{"id":"input:112","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:113","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},5,"turn:3"],"expect":{"ok":true}}
+{"id":"input:114","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:115","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all",""],"expect":{"ok":true}}
+{"id":"input:116","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","read"],"expect":{"ok":false}}
+{"id":"input:117","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:118","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:119","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:120","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:121","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"running",""],"expect":{"ok":true}}
+{"id":"input:122","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"running","read"],"expect":{"ok":false}}
+{"id":"input:123","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:124","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:125","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:126","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:127","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"ok",""],"expect":{"ok":false}}
+{"id":"input:128","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"ok","read"],"expect":{"ok":false}}
+{"id":"input:129","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:130","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:131","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:132","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:133","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"failed",""],"expect":{"ok":false}}
+{"id":"input:134","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"failed","read"],"expect":{"ok":false}}
+{"id":"input:135","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:136","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:137","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:138","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:139","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"hidden",""],"expect":{"ok":false}}
+{"id":"input:140","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:141","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:142","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:143","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:144","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:145","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"other",""],"expect":{"ok":true}}
+{"id":"input:146","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"other","read"],"expect":{"ok":false}}
+{"id":"input:147","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:148","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:149","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"other","turn:3"],"expect":{"ok":false}}
+{"id":"input:150","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:151","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"",""],"expect":{"ok":true}}
+{"id":"input:152","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"","read"],"expect":{"ok":false}}
+{"id":"input:153","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"","title:read"],"expect":{"ok":false}}
+{"id":"input:154","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:155","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"","turn:3"],"expect":{"ok":false}}
+{"id":"input:156","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"","name:write"],"expect":{"ok":false}}
+{"id":"input:157","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},null,""],"expect":{"ok":true}}
+{"id":"input:158","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},null,"read"],"expect":{"ok":false}}
+{"id":"input:159","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:160","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:161","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:162","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:163","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},5,""],"expect":{"ok":true}}
+{"id":"input:164","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},5,"read"],"expect":{"ok":false}}
+{"id":"input:165","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:166","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:167","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:168","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:169","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all",""],"expect":{"ok":true}}
+{"id":"input:170","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","read"],"expect":{"ok":false}}
+{"id":"input:171","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:172","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","error:denied"],"expect":{"ok":true}}
+{"id":"input:173","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:174","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","name:write"],"expect":{"ok":true}}
+{"id":"input:175","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"running",""],"expect":{"ok":false}}
+{"id":"input:176","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"running","read"],"expect":{"ok":false}}
+{"id":"input:177","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:178","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:179","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:180","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:181","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"ok",""],"expect":{"ok":false}}
+{"id":"input:182","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"ok","read"],"expect":{"ok":false}}
+{"id":"input:183","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:184","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:185","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:186","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:187","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"failed",""],"expect":{"ok":true}}
+{"id":"input:188","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"failed","read"],"expect":{"ok":false}}
+{"id":"input:189","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:190","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"failed","error:denied"],"expect":{"ok":true}}
+{"id":"input:191","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:192","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"failed","name:write"],"expect":{"ok":true}}
+{"id":"input:193","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden",""],"expect":{"ok":true}}
+{"id":"input:194","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:195","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:196","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","error:denied"],"expect":{"ok":true}}
+{"id":"input:197","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:198","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","name:write"],"expect":{"ok":true}}
+{"id":"input:199","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"other",""],"expect":{"ok":true}}
+{"id":"input:200","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"other","read"],"expect":{"ok":false}}
+{"id":"input:201","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:202","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"other","error:denied"],"expect":{"ok":true}}
+{"id":"input:203","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"other","turn:3"],"expect":{"ok":false}}
+{"id":"input:204","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"other","name:write"],"expect":{"ok":true}}
+{"id":"input:205","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"",""],"expect":{"ok":true}}
+{"id":"input:206","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"","read"],"expect":{"ok":false}}
+{"id":"input:207","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"","title:read"],"expect":{"ok":false}}
+{"id":"input:208","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"","error:denied"],"expect":{"ok":true}}
+{"id":"input:209","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"","turn:3"],"expect":{"ok":false}}
+{"id":"input:210","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"","name:write"],"expect":{"ok":true}}
+{"id":"input:211","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},null,""],"expect":{"ok":true}}
+{"id":"input:212","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},null,"read"],"expect":{"ok":false}}
+{"id":"input:213","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:214","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},null,"error:denied"],"expect":{"ok":true}}
+{"id":"input:215","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:216","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},null,"name:write"],"expect":{"ok":true}}
+{"id":"input:217","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},5,""],"expect":{"ok":true}}
+{"id":"input:218","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},5,"read"],"expect":{"ok":false}}
+{"id":"input:219","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:220","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},5,"error:denied"],"expect":{"ok":true}}
+{"id":"input:221","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:222","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},5,"name:write"],"expect":{"ok":true}}
+{"id":"input:223","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"all",""],"expect":{"ok":true}}
+{"id":"input:224","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"all","read"],"expect":{"ok":true}}
+{"id":"input:225","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:226","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:227","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:228","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:229","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"running",""],"expect":{"ok":false}}
+{"id":"input:230","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"running","read"],"expect":{"ok":false}}
+{"id":"input:231","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:232","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:233","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:234","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:235","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"ok",""],"expect":{"ok":true}}
+{"id":"input:236","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"ok","read"],"expect":{"ok":true}}
+{"id":"input:237","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:238","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:239","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:240","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:241","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"failed",""],"expect":{"ok":false}}
+{"id":"input:242","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"failed","read"],"expect":{"ok":false}}
+{"id":"input:243","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:244","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:245","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:246","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:247","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden",""],"expect":{"ok":true}}
+{"id":"input:248","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","read"],"expect":{"ok":true}}
+{"id":"input:249","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:250","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:251","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:252","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:253","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"other",""],"expect":{"ok":true}}
+{"id":"input:254","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"other","read"],"expect":{"ok":true}}
+{"id":"input:255","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:256","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:257","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"other","turn:3"],"expect":{"ok":false}}
+{"id":"input:258","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:259","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"",""],"expect":{"ok":true}}
+{"id":"input:260","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"","read"],"expect":{"ok":true}}
+{"id":"input:261","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"","title:read"],"expect":{"ok":false}}
+{"id":"input:262","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:263","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"","turn:3"],"expect":{"ok":false}}
+{"id":"input:264","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"","name:write"],"expect":{"ok":false}}
+{"id":"input:265","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},null,""],"expect":{"ok":true}}
+{"id":"input:266","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},null,"read"],"expect":{"ok":true}}
+{"id":"input:267","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:268","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:269","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:270","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:271","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},5,""],"expect":{"ok":true}}
+{"id":"input:272","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},5,"read"],"expect":{"ok":true}}
+{"id":"input:273","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:274","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:275","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:276","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:277","fn":"matchesToolCardFilter","args":[{},"all",""],"expect":{"ok":true}}
+{"id":"input:278","fn":"matchesToolCardFilter","args":[{},"all","read"],"expect":{"ok":false}}
+{"id":"input:279","fn":"matchesToolCardFilter","args":[{},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:280","fn":"matchesToolCardFilter","args":[{},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:281","fn":"matchesToolCardFilter","args":[{},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:282","fn":"matchesToolCardFilter","args":[{},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:283","fn":"matchesToolCardFilter","args":[{},"running",""],"expect":{"ok":true}}
+{"id":"input:284","fn":"matchesToolCardFilter","args":[{},"running","read"],"expect":{"ok":false}}
+{"id":"input:285","fn":"matchesToolCardFilter","args":[{},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:286","fn":"matchesToolCardFilter","args":[{},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:287","fn":"matchesToolCardFilter","args":[{},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:288","fn":"matchesToolCardFilter","args":[{},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:289","fn":"matchesToolCardFilter","args":[{},"ok",""],"expect":{"ok":false}}
+{"id":"input:290","fn":"matchesToolCardFilter","args":[{},"ok","read"],"expect":{"ok":false}}
+{"id":"input:291","fn":"matchesToolCardFilter","args":[{},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:292","fn":"matchesToolCardFilter","args":[{},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:293","fn":"matchesToolCardFilter","args":[{},"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:294","fn":"matchesToolCardFilter","args":[{},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:295","fn":"matchesToolCardFilter","args":[{},"failed",""],"expect":{"ok":false}}
+{"id":"input:296","fn":"matchesToolCardFilter","args":[{},"failed","read"],"expect":{"ok":false}}
+{"id":"input:297","fn":"matchesToolCardFilter","args":[{},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:298","fn":"matchesToolCardFilter","args":[{},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:299","fn":"matchesToolCardFilter","args":[{},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:300","fn":"matchesToolCardFilter","args":[{},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:301","fn":"matchesToolCardFilter","args":[{},"hidden",""],"expect":{"ok":false}}
+{"id":"input:302","fn":"matchesToolCardFilter","args":[{},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:303","fn":"matchesToolCardFilter","args":[{},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:304","fn":"matchesToolCardFilter","args":[{},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:305","fn":"matchesToolCardFilter","args":[{},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:306","fn":"matchesToolCardFilter","args":[{},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:307","fn":"matchesToolCardFilter","args":[{},"other",""],"expect":{"ok":true}}
+{"id":"input:308","fn":"matchesToolCardFilter","args":[{},"other","read"],"expect":{"ok":false}}
+{"id":"input:309","fn":"matchesToolCardFilter","args":[{},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:310","fn":"matchesToolCardFilter","args":[{},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:311","fn":"matchesToolCardFilter","args":[{},"other","turn:3"],"expect":{"ok":false}}
+{"id":"input:312","fn":"matchesToolCardFilter","args":[{},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:313","fn":"matchesToolCardFilter","args":[{},"",""],"expect":{"ok":true}}
+{"id":"input:314","fn":"matchesToolCardFilter","args":[{},"","read"],"expect":{"ok":false}}
+{"id":"input:315","fn":"matchesToolCardFilter","args":[{},"","title:read"],"expect":{"ok":false}}
+{"id":"input:316","fn":"matchesToolCardFilter","args":[{},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:317","fn":"matchesToolCardFilter","args":[{},"","turn:3"],"expect":{"ok":false}}
+{"id":"input:318","fn":"matchesToolCardFilter","args":[{},"","name:write"],"expect":{"ok":false}}
+{"id":"input:319","fn":"matchesToolCardFilter","args":[{},null,""],"expect":{"ok":true}}
+{"id":"input:320","fn":"matchesToolCardFilter","args":[{},null,"read"],"expect":{"ok":false}}
+{"id":"input:321","fn":"matchesToolCardFilter","args":[{},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:322","fn":"matchesToolCardFilter","args":[{},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:323","fn":"matchesToolCardFilter","args":[{},null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:324","fn":"matchesToolCardFilter","args":[{},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:325","fn":"matchesToolCardFilter","args":[{},5,""],"expect":{"ok":true}}
+{"id":"input:326","fn":"matchesToolCardFilter","args":[{},5,"read"],"expect":{"ok":false}}
+{"id":"input:327","fn":"matchesToolCardFilter","args":[{},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:328","fn":"matchesToolCardFilter","args":[{},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:329","fn":"matchesToolCardFilter","args":[{},5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:330","fn":"matchesToolCardFilter","args":[{},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:331","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"all",""],"expect":{"ok":true}}
+{"id":"input:332","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"all","read"],"expect":{"ok":false}}
+{"id":"input:333","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:334","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:335","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:336","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:337","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"running",""],"expect":{"ok":true}}
+{"id":"input:338","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"running","read"],"expect":{"ok":false}}
+{"id":"input:339","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:340","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:341","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:342","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:343","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"ok",""],"expect":{"ok":false}}
+{"id":"input:344","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"ok","read"],"expect":{"ok":false}}
+{"id":"input:345","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:346","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:347","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:348","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:349","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"failed",""],"expect":{"ok":false}}
+{"id":"input:350","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"failed","read"],"expect":{"ok":false}}
+{"id":"input:351","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:352","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:353","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:354","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:355","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"hidden",""],"expect":{"ok":false}}
+{"id":"input:356","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:357","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:358","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:359","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:360","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:361","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"other",""],"expect":{"ok":true}}
+{"id":"input:362","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"other","read"],"expect":{"ok":false}}
+{"id":"input:363","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:364","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:365","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"other","turn:3"],"expect":{"ok":false}}
+{"id":"input:366","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:367","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"",""],"expect":{"ok":true}}
+{"id":"input:368","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"","read"],"expect":{"ok":false}}
+{"id":"input:369","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"","title:read"],"expect":{"ok":false}}
+{"id":"input:370","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:371","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"","turn:3"],"expect":{"ok":false}}
+{"id":"input:372","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},"","name:write"],"expect":{"ok":false}}
+{"id":"input:373","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},null,""],"expect":{"ok":true}}
+{"id":"input:374","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},null,"read"],"expect":{"ok":false}}
+{"id":"input:375","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:376","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:377","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:378","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:379","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},5,""],"expect":{"ok":true}}
+{"id":"input:380","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},5,"read"],"expect":{"ok":false}}
+{"id":"input:381","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:382","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:383","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:384","fn":"matchesToolCardFilter","args":[{"hasResult":null,"isError":null,"title":null,"name":null,"errorLabel":null,"visibility":null,"turn":null},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:385","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"all",""],"expect":{"ok":true}}
+{"id":"input:386","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"all","read"],"expect":{"ok":false}}
+{"id":"input:387","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:388","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:389","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"all","turn:3"],"expect":{"ok":true}}
+{"id":"input:390","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:391","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"running",""],"expect":{"ok":false}}
+{"id":"input:392","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"running","read"],"expect":{"ok":false}}
+{"id":"input:393","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:394","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:395","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:396","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:397","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"ok",""],"expect":{"ok":true}}
+{"id":"input:398","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"ok","read"],"expect":{"ok":false}}
+{"id":"input:399","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:400","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:401","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"ok","turn:3"],"expect":{"ok":true}}
+{"id":"input:402","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:403","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"failed",""],"expect":{"ok":false}}
+{"id":"input:404","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"failed","read"],"expect":{"ok":false}}
+{"id":"input:405","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:406","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:407","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:408","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:409","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"hidden",""],"expect":{"ok":false}}
+{"id":"input:410","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:411","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:412","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:413","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:414","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:415","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"other",""],"expect":{"ok":true}}
+{"id":"input:416","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"other","read"],"expect":{"ok":false}}
+{"id":"input:417","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:418","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:419","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"other","turn:3"],"expect":{"ok":true}}
+{"id":"input:420","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:421","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"",""],"expect":{"ok":true}}
+{"id":"input:422","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"","read"],"expect":{"ok":false}}
+{"id":"input:423","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"","title:read"],"expect":{"ok":false}}
+{"id":"input:424","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:425","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"","turn:3"],"expect":{"ok":true}}
+{"id":"input:426","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},"","name:write"],"expect":{"ok":false}}
+{"id":"input:427","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},null,""],"expect":{"ok":true}}
+{"id":"input:428","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},null,"read"],"expect":{"ok":false}}
+{"id":"input:429","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:430","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:431","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},null,"turn:3"],"expect":{"ok":true}}
+{"id":"input:432","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:433","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},5,""],"expect":{"ok":true}}
+{"id":"input:434","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},5,"read"],"expect":{"ok":false}}
+{"id":"input:435","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:436","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:437","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},5,"turn:3"],"expect":{"ok":true}}
+{"id":"input:438","fn":"matchesToolCardFilter","args":[{"hasResult":1,"isError":0,"title":"Number","name":"n","visibility":"expanded","turn":"3","errorLabel":"bad"},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:439","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"all",""],"expect":{"ok":true}}
+{"id":"input:440","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"all","read"],"expect":{"ok":false}}
+{"id":"input:441","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:442","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:443","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:444","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:445","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"running",""],"expect":{"ok":false}}
+{"id":"input:446","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"running","read"],"expect":{"ok":false}}
+{"id":"input:447","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:448","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:449","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:450","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:451","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"ok",""],"expect":{"ok":true}}
+{"id":"input:452","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"ok","read"],"expect":{"ok":false}}
+{"id":"input:453","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:454","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:455","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:456","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:457","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"failed",""],"expect":{"ok":false}}
+{"id":"input:458","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"failed","read"],"expect":{"ok":false}}
+{"id":"input:459","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:460","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:461","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:462","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:463","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"hidden",""],"expect":{"ok":true}}
+{"id":"input:464","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:465","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:466","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:467","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:468","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:469","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"other",""],"expect":{"ok":true}}
+{"id":"input:470","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"other","read"],"expect":{"ok":false}}
+{"id":"input:471","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:472","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:473","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"other","turn:3"],"expect":{"ok":false}}
+{"id":"input:474","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:475","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"",""],"expect":{"ok":true}}
+{"id":"input:476","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"","read"],"expect":{"ok":false}}
+{"id":"input:477","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"","title:read"],"expect":{"ok":false}}
+{"id":"input:478","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:479","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"","turn:3"],"expect":{"ok":false}}
+{"id":"input:480","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},"","name:write"],"expect":{"ok":false}}
+{"id":"input:481","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},null,""],"expect":{"ok":true}}
+{"id":"input:482","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},null,"read"],"expect":{"ok":false}}
+{"id":"input:483","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:484","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:485","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:486","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:487","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},5,""],"expect":{"ok":true}}
+{"id":"input:488","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},5,"read"],"expect":{"ok":false}}
+{"id":"input:489","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:490","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:491","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:492","fn":"matchesToolCardFilter","args":[{"hasResult":"yes","isError":"","title":"Str","name":"s","visibility":"hidden","turn":true},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:493","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"all",""],"expect":{"ok":true}}
+{"id":"input:494","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"all","read"],"expect":{"ok":false}}
+{"id":"input:495","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:496","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:497","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:498","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"all","name:write"],"expect":{"ok":false}}
+{"id":"input:499","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"running",""],"expect":{"ok":true}}
+{"id":"input:500","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"running","read"],"expect":{"ok":false}}
+{"id":"input:501","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"running","title:read"],"expect":{"ok":false}}
+{"id":"input:502","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"running","error:denied"],"expect":{"ok":false}}
+{"id":"input:503","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:504","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"running","name:write"],"expect":{"ok":false}}
+{"id":"input:505","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"ok",""],"expect":{"ok":false}}
+{"id":"input:506","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"ok","read"],"expect":{"ok":false}}
+{"id":"input:507","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"ok","title:read"],"expect":{"ok":false}}
+{"id":"input:508","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"ok","error:denied"],"expect":{"ok":false}}
+{"id":"input:509","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:510","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"ok","name:write"],"expect":{"ok":false}}
+{"id":"input:511","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"failed",""],"expect":{"ok":true}}
+{"id":"input:512","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"failed","read"],"expect":{"ok":false}}
+{"id":"input:513","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"failed","title:read"],"expect":{"ok":false}}
+{"id":"input:514","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"failed","error:denied"],"expect":{"ok":false}}
+{"id":"input:515","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:516","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"failed","name:write"],"expect":{"ok":false}}
+{"id":"input:517","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"hidden",""],"expect":{"ok":false}}
+{"id":"input:518","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:519","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"hidden","title:read"],"expect":{"ok":false}}
+{"id":"input:520","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:521","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:522","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"hidden","name:write"],"expect":{"ok":false}}
+{"id":"input:523","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"other",""],"expect":{"ok":true}}
+{"id":"input:524","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"other","read"],"expect":{"ok":false}}
+{"id":"input:525","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"other","title:read"],"expect":{"ok":false}}
+{"id":"input:526","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"other","error:denied"],"expect":{"ok":false}}
+{"id":"input:527","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"other","turn:3"],"expect":{"ok":false}}
+{"id":"input:528","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"other","name:write"],"expect":{"ok":false}}
+{"id":"input:529","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"",""],"expect":{"ok":true}}
+{"id":"input:530","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"","read"],"expect":{"ok":false}}
+{"id":"input:531","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"","title:read"],"expect":{"ok":false}}
+{"id":"input:532","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"","error:denied"],"expect":{"ok":false}}
+{"id":"input:533","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"","turn:3"],"expect":{"ok":false}}
+{"id":"input:534","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},"","name:write"],"expect":{"ok":false}}
+{"id":"input:535","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},null,""],"expect":{"ok":true}}
+{"id":"input:536","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},null,"read"],"expect":{"ok":false}}
+{"id":"input:537","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},null,"title:read"],"expect":{"ok":false}}
+{"id":"input:538","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},null,"error:denied"],"expect":{"ok":false}}
+{"id":"input:539","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:540","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},null,"name:write"],"expect":{"ok":false}}
+{"id":"input:541","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},5,""],"expect":{"ok":true}}
+{"id":"input:542","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},5,"read"],"expect":{"ok":false}}
+{"id":"input:543","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},5,"title:read"],"expect":{"ok":false}}
+{"id":"input:544","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},5,"error:denied"],"expect":{"ok":false}}
+{"id":"input:545","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:546","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":true,"title":"Err only","name":"fail","errorLabel":"Boom"},5,"name:write"],"expect":{"ok":false}}
+{"id":"input:547","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all",""],"expect":{"ok":true}}
+{"id":"input:548","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all"," "],"expect":{"ok":true}}
+{"id":"input:549","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","read"],"expect":{"ok":true}}
+{"id":"input:550","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","READ"],"expect":{"ok":true}}
+{"id":"input:551","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","title:read"],"expect":{"ok":true}}
+{"id":"input:552","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","TITLE:read"],"expect":{"ok":true}}
+{"id":"input:553","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all"," name:write "],"expect":{"ok":false}}
+{"id":"input:554","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","name: WRITE "],"expect":{"ok":false}}
+{"id":"input:555","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","error:permission"],"expect":{"ok":false}}
+{"id":"input:556","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","error:"],"expect":{"ok":true}}
+{"id":"input:557","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:3"],"expect":{"ok":true}}
+{"id":"input:558","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:12"],"expect":{"ok":false}}
+{"id":"input:559","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn: 12 "],"expect":{"ok":false}}
+{"id":"input:560","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:null"],"expect":{"ok":false}}
+{"id":"input:561","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:true"],"expect":{"ok":false}}
+{"id":"input:562","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","unknown:read"],"expect":{"ok":false}}
+{"id":"input:563","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","title:read\nx"],"expect":{"ok":false}}
+{"id":"input:564","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:03"],"expect":{"ok":false}}
+{"id":"input:565","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:3.0"],"expect":{"ok":false}}
+{"id":"input:566","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","x"],"expect":{"ok":false}}
+{"id":"input:567","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:568","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","title:"],"expect":{"ok":true}}
+{"id":"input:569","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn: 3 "],"expect":{"ok":true}}
+{"id":"input:570","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","title:Number"],"expect":{"ok":false}}
+{"id":"input:571","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","name: N "],"expect":{"ok":false}}
+{"id":"input:572","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all","turn:0"],"expect":{"ok":false}}
+{"id":"input:573","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all",""],"expect":{"ok":true}}
+{"id":"input:574","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all"," "],"expect":{"ok":true}}
+{"id":"input:575","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","read"],"expect":{"ok":false}}
+{"id":"input:576","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","READ"],"expect":{"ok":false}}
+{"id":"input:577","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:578","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","TITLE:read"],"expect":{"ok":false}}
+{"id":"input:579","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all"," name:write "],"expect":{"ok":false}}
+{"id":"input:580","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","name: WRITE "],"expect":{"ok":false}}
+{"id":"input:581","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","error:permission"],"expect":{"ok":false}}
+{"id":"input:582","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","error:"],"expect":{"ok":true}}
+{"id":"input:583","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:584","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:12"],"expect":{"ok":false}}
+{"id":"input:585","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn: 12 "],"expect":{"ok":false}}
+{"id":"input:586","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:null"],"expect":{"ok":false}}
+{"id":"input:587","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:true"],"expect":{"ok":false}}
+{"id":"input:588","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","unknown:read"],"expect":{"ok":false}}
+{"id":"input:589","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","title:read\nx"],"expect":{"ok":false}}
+{"id":"input:590","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:03"],"expect":{"ok":false}}
+{"id":"input:591","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:3.0"],"expect":{"ok":false}}
+{"id":"input:592","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","x"],"expect":{"ok":false}}
+{"id":"input:593","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","error:denied"],"expect":{"ok":false}}
+{"id":"input:594","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","title:"],"expect":{"ok":true}}
+{"id":"input:595","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn: 3 "],"expect":{"ok":false}}
+{"id":"input:596","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","title:Number"],"expect":{"ok":false}}
+{"id":"input:597","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","name: N "],"expect":{"ok":false}}
+{"id":"input:598","fn":"matchesToolCardFilter","args":[{"hasResult":false,"isError":false,"title":"Running tool","name":"bash","visibility":"collapsed"},"all","turn:0"],"expect":{"ok":false}}
+{"id":"input:599","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all",""],"expect":{"ok":true}}
+{"id":"input:600","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all"," "],"expect":{"ok":true}}
+{"id":"input:601","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","read"],"expect":{"ok":false}}
+{"id":"input:602","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","READ"],"expect":{"ok":false}}
+{"id":"input:603","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","title:read"],"expect":{"ok":false}}
+{"id":"input:604","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","TITLE:read"],"expect":{"ok":false}}
+{"id":"input:605","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all"," name:write "],"expect":{"ok":true}}
+{"id":"input:606","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","name: WRITE "],"expect":{"ok":true}}
+{"id":"input:607","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","error:permission"],"expect":{"ok":true}}
+{"id":"input:608","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","error:"],"expect":{"ok":true}}
+{"id":"input:609","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:610","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:12"],"expect":{"ok":true}}
+{"id":"input:611","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn: 12 "],"expect":{"ok":true}}
+{"id":"input:612","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:null"],"expect":{"ok":false}}
+{"id":"input:613","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:true"],"expect":{"ok":false}}
+{"id":"input:614","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","unknown:read"],"expect":{"ok":false}}
+{"id":"input:615","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","title:read\nx"],"expect":{"ok":false}}
+{"id":"input:616","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:03"],"expect":{"ok":false}}
+{"id":"input:617","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:3.0"],"expect":{"ok":false}}
+{"id":"input:618","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","x"],"expect":{"ok":false}}
+{"id":"input:619","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","error:denied"],"expect":{"ok":true}}
+{"id":"input:620","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","title:"],"expect":{"ok":true}}
+{"id":"input:621","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn: 3 "],"expect":{"ok":false}}
+{"id":"input:622","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","title:Number"],"expect":{"ok":false}}
+{"id":"input:623","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","name: N "],"expect":{"ok":false}}
+{"id":"input:624","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"all","turn:0"],"expect":{"ok":false}}
+{"id":"input:625","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden",""],"expect":{"ok":true}}
+{"id":"input:626","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden",""],"expect":{"ok":true}}
+{"id":"input:627","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","read"],"expect":{"ok":false}}
+{"id":"input:628","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","read"],"expect":{"ok":true}}
+{"id":"input:629","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","error:denied"],"expect":{"ok":true}}
+{"id":"input:630","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","error:denied"],"expect":{"ok":false}}
+{"id":"input:631","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","turn:12"],"expect":{"ok":true}}
+{"id":"input:632","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","turn:12"],"expect":{"ok":false}}
+{"id":"input:633","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":true,"title":"Failed thing","name":"write","errorLabel":"Permission denied","visibility":"hidden","turn":12},"hidden","write"],"expect":{"ok":true}}
+{"id":"input:634","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"","name":"read","visibility":"hidden","turn":0,"errorLabel":""},"hidden","write"],"expect":{"ok":false}}
+{"id":"input:635","fn":"matchesToolCardFilter","args":[null,"all",""],"expect":{"ok":true}}
+{"id":"input:636","fn":"matchesToolCardFilter","args":[null,"all","x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'title')"}}}
+{"id":"input:637","fn":"matchesToolCardFilter","args":[null,"all","title:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'title')"}}}
+{"id":"input:638","fn":"matchesToolCardFilter","args":[null,"all","name:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:639","fn":"matchesToolCardFilter","args":[null,"all","error:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'errorLabel')"}}}
+{"id":"input:640","fn":"matchesToolCardFilter","args":[null,"all","turn:3"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'turn')"}}}
+{"id":"input:641","fn":"matchesToolCardFilter","args":[null,"running",""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:642","fn":"matchesToolCardFilter","args":[null,"running","x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:643","fn":"matchesToolCardFilter","args":[null,"running","title:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:644","fn":"matchesToolCardFilter","args":[null,"running","name:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:645","fn":"matchesToolCardFilter","args":[null,"running","error:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:646","fn":"matchesToolCardFilter","args":[null,"running","turn:3"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:647","fn":"matchesToolCardFilter","args":[null,"ok",""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:648","fn":"matchesToolCardFilter","args":[null,"ok","x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:649","fn":"matchesToolCardFilter","args":[null,"ok","title:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:650","fn":"matchesToolCardFilter","args":[null,"ok","name:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:651","fn":"matchesToolCardFilter","args":[null,"ok","error:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:652","fn":"matchesToolCardFilter","args":[null,"ok","turn:3"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'hasResult')"}}}
+{"id":"input:653","fn":"matchesToolCardFilter","args":[null,"failed",""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isError')"}}}
+{"id":"input:654","fn":"matchesToolCardFilter","args":[null,"failed","x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isError')"}}}
+{"id":"input:655","fn":"matchesToolCardFilter","args":[null,"failed","title:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isError')"}}}
+{"id":"input:656","fn":"matchesToolCardFilter","args":[null,"failed","name:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isError')"}}}
+{"id":"input:657","fn":"matchesToolCardFilter","args":[null,"failed","error:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isError')"}}}
+{"id":"input:658","fn":"matchesToolCardFilter","args":[null,"failed","turn:3"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'isError')"}}}
+{"id":"input:659","fn":"matchesToolCardFilter","args":[null,"hidden",""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'visibility')"}}}
+{"id":"input:660","fn":"matchesToolCardFilter","args":[null,"hidden","x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'visibility')"}}}
+{"id":"input:661","fn":"matchesToolCardFilter","args":[null,"hidden","title:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'visibility')"}}}
+{"id":"input:662","fn":"matchesToolCardFilter","args":[null,"hidden","name:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'visibility')"}}}
+{"id":"input:663","fn":"matchesToolCardFilter","args":[null,"hidden","error:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'visibility')"}}}
+{"id":"input:664","fn":"matchesToolCardFilter","args":[null,"hidden","turn:3"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'visibility')"}}}
+{"id":"input:665","fn":"matchesToolCardFilter","args":[null,null,""],"expect":{"ok":true}}
+{"id":"input:666","fn":"matchesToolCardFilter","args":[null,null,"x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'title')"}}}
+{"id":"input:667","fn":"matchesToolCardFilter","args":[null,null,"title:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'title')"}}}
+{"id":"input:668","fn":"matchesToolCardFilter","args":[null,null,"name:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:669","fn":"matchesToolCardFilter","args":[null,null,"error:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'errorLabel')"}}}
+{"id":"input:670","fn":"matchesToolCardFilter","args":[null,null,"turn:3"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'turn')"}}}
+{"id":"input:671","fn":"matchesToolCardFilter","args":[null,5,""],"expect":{"ok":true}}
+{"id":"input:672","fn":"matchesToolCardFilter","args":[null,5,"x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'title')"}}}
+{"id":"input:673","fn":"matchesToolCardFilter","args":[null,5,"title:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'title')"}}}
+{"id":"input:674","fn":"matchesToolCardFilter","args":[null,5,"name:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:675","fn":"matchesToolCardFilter","args":[null,5,"error:x"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'errorLabel')"}}}
+{"id":"input:676","fn":"matchesToolCardFilter","args":[null,5,"turn:3"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'turn')"}}}
+{"id":"input:677","fn":"matchesToolCardFilter","args":[5,"all",""],"expect":{"ok":true}}
+{"id":"input:678","fn":"matchesToolCardFilter","args":[5,"all","x"],"expect":{"ok":false}}
+{"id":"input:679","fn":"matchesToolCardFilter","args":[5,"all","title:x"],"expect":{"ok":false}}
+{"id":"input:680","fn":"matchesToolCardFilter","args":[5,"all","name:x"],"expect":{"ok":false}}
+{"id":"input:681","fn":"matchesToolCardFilter","args":[5,"all","error:x"],"expect":{"ok":false}}
+{"id":"input:682","fn":"matchesToolCardFilter","args":[5,"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:683","fn":"matchesToolCardFilter","args":[5,"running",""],"expect":{"ok":true}}
+{"id":"input:684","fn":"matchesToolCardFilter","args":[5,"running","x"],"expect":{"ok":false}}
+{"id":"input:685","fn":"matchesToolCardFilter","args":[5,"running","title:x"],"expect":{"ok":false}}
+{"id":"input:686","fn":"matchesToolCardFilter","args":[5,"running","name:x"],"expect":{"ok":false}}
+{"id":"input:687","fn":"matchesToolCardFilter","args":[5,"running","error:x"],"expect":{"ok":false}}
+{"id":"input:688","fn":"matchesToolCardFilter","args":[5,"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:689","fn":"matchesToolCardFilter","args":[5,"ok",""],"expect":{"ok":false}}
+{"id":"input:690","fn":"matchesToolCardFilter","args":[5,"ok","x"],"expect":{"ok":false}}
+{"id":"input:691","fn":"matchesToolCardFilter","args":[5,"ok","title:x"],"expect":{"ok":false}}
+{"id":"input:692","fn":"matchesToolCardFilter","args":[5,"ok","name:x"],"expect":{"ok":false}}
+{"id":"input:693","fn":"matchesToolCardFilter","args":[5,"ok","error:x"],"expect":{"ok":false}}
+{"id":"input:694","fn":"matchesToolCardFilter","args":[5,"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:695","fn":"matchesToolCardFilter","args":[5,"failed",""],"expect":{"ok":false}}
+{"id":"input:696","fn":"matchesToolCardFilter","args":[5,"failed","x"],"expect":{"ok":false}}
+{"id":"input:697","fn":"matchesToolCardFilter","args":[5,"failed","title:x"],"expect":{"ok":false}}
+{"id":"input:698","fn":"matchesToolCardFilter","args":[5,"failed","name:x"],"expect":{"ok":false}}
+{"id":"input:699","fn":"matchesToolCardFilter","args":[5,"failed","error:x"],"expect":{"ok":false}}
+{"id":"input:700","fn":"matchesToolCardFilter","args":[5,"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:701","fn":"matchesToolCardFilter","args":[5,"hidden",""],"expect":{"ok":false}}
+{"id":"input:702","fn":"matchesToolCardFilter","args":[5,"hidden","x"],"expect":{"ok":false}}
+{"id":"input:703","fn":"matchesToolCardFilter","args":[5,"hidden","title:x"],"expect":{"ok":false}}
+{"id":"input:704","fn":"matchesToolCardFilter","args":[5,"hidden","name:x"],"expect":{"ok":false}}
+{"id":"input:705","fn":"matchesToolCardFilter","args":[5,"hidden","error:x"],"expect":{"ok":false}}
+{"id":"input:706","fn":"matchesToolCardFilter","args":[5,"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:707","fn":"matchesToolCardFilter","args":[5,null,""],"expect":{"ok":true}}
+{"id":"input:708","fn":"matchesToolCardFilter","args":[5,null,"x"],"expect":{"ok":false}}
+{"id":"input:709","fn":"matchesToolCardFilter","args":[5,null,"title:x"],"expect":{"ok":false}}
+{"id":"input:710","fn":"matchesToolCardFilter","args":[5,null,"name:x"],"expect":{"ok":false}}
+{"id":"input:711","fn":"matchesToolCardFilter","args":[5,null,"error:x"],"expect":{"ok":false}}
+{"id":"input:712","fn":"matchesToolCardFilter","args":[5,null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:713","fn":"matchesToolCardFilter","args":[5,5,""],"expect":{"ok":true}}
+{"id":"input:714","fn":"matchesToolCardFilter","args":[5,5,"x"],"expect":{"ok":false}}
+{"id":"input:715","fn":"matchesToolCardFilter","args":[5,5,"title:x"],"expect":{"ok":false}}
+{"id":"input:716","fn":"matchesToolCardFilter","args":[5,5,"name:x"],"expect":{"ok":false}}
+{"id":"input:717","fn":"matchesToolCardFilter","args":[5,5,"error:x"],"expect":{"ok":false}}
+{"id":"input:718","fn":"matchesToolCardFilter","args":[5,5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:719","fn":"matchesToolCardFilter","args":["s","all",""],"expect":{"ok":true}}
+{"id":"input:720","fn":"matchesToolCardFilter","args":["s","all","x"],"expect":{"ok":false}}
+{"id":"input:721","fn":"matchesToolCardFilter","args":["s","all","title:x"],"expect":{"ok":false}}
+{"id":"input:722","fn":"matchesToolCardFilter","args":["s","all","name:x"],"expect":{"ok":false}}
+{"id":"input:723","fn":"matchesToolCardFilter","args":["s","all","error:x"],"expect":{"ok":false}}
+{"id":"input:724","fn":"matchesToolCardFilter","args":["s","all","turn:3"],"expect":{"ok":false}}
+{"id":"input:725","fn":"matchesToolCardFilter","args":["s","running",""],"expect":{"ok":true}}
+{"id":"input:726","fn":"matchesToolCardFilter","args":["s","running","x"],"expect":{"ok":false}}
+{"id":"input:727","fn":"matchesToolCardFilter","args":["s","running","title:x"],"expect":{"ok":false}}
+{"id":"input:728","fn":"matchesToolCardFilter","args":["s","running","name:x"],"expect":{"ok":false}}
+{"id":"input:729","fn":"matchesToolCardFilter","args":["s","running","error:x"],"expect":{"ok":false}}
+{"id":"input:730","fn":"matchesToolCardFilter","args":["s","running","turn:3"],"expect":{"ok":false}}
+{"id":"input:731","fn":"matchesToolCardFilter","args":["s","ok",""],"expect":{"ok":false}}
+{"id":"input:732","fn":"matchesToolCardFilter","args":["s","ok","x"],"expect":{"ok":false}}
+{"id":"input:733","fn":"matchesToolCardFilter","args":["s","ok","title:x"],"expect":{"ok":false}}
+{"id":"input:734","fn":"matchesToolCardFilter","args":["s","ok","name:x"],"expect":{"ok":false}}
+{"id":"input:735","fn":"matchesToolCardFilter","args":["s","ok","error:x"],"expect":{"ok":false}}
+{"id":"input:736","fn":"matchesToolCardFilter","args":["s","ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:737","fn":"matchesToolCardFilter","args":["s","failed",""],"expect":{"ok":false}}
+{"id":"input:738","fn":"matchesToolCardFilter","args":["s","failed","x"],"expect":{"ok":false}}
+{"id":"input:739","fn":"matchesToolCardFilter","args":["s","failed","title:x"],"expect":{"ok":false}}
+{"id":"input:740","fn":"matchesToolCardFilter","args":["s","failed","name:x"],"expect":{"ok":false}}
+{"id":"input:741","fn":"matchesToolCardFilter","args":["s","failed","error:x"],"expect":{"ok":false}}
+{"id":"input:742","fn":"matchesToolCardFilter","args":["s","failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:743","fn":"matchesToolCardFilter","args":["s","hidden",""],"expect":{"ok":false}}
+{"id":"input:744","fn":"matchesToolCardFilter","args":["s","hidden","x"],"expect":{"ok":false}}
+{"id":"input:745","fn":"matchesToolCardFilter","args":["s","hidden","title:x"],"expect":{"ok":false}}
+{"id":"input:746","fn":"matchesToolCardFilter","args":["s","hidden","name:x"],"expect":{"ok":false}}
+{"id":"input:747","fn":"matchesToolCardFilter","args":["s","hidden","error:x"],"expect":{"ok":false}}
+{"id":"input:748","fn":"matchesToolCardFilter","args":["s","hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:749","fn":"matchesToolCardFilter","args":["s",null,""],"expect":{"ok":true}}
+{"id":"input:750","fn":"matchesToolCardFilter","args":["s",null,"x"],"expect":{"ok":false}}
+{"id":"input:751","fn":"matchesToolCardFilter","args":["s",null,"title:x"],"expect":{"ok":false}}
+{"id":"input:752","fn":"matchesToolCardFilter","args":["s",null,"name:x"],"expect":{"ok":false}}
+{"id":"input:753","fn":"matchesToolCardFilter","args":["s",null,"error:x"],"expect":{"ok":false}}
+{"id":"input:754","fn":"matchesToolCardFilter","args":["s",null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:755","fn":"matchesToolCardFilter","args":["s",5,""],"expect":{"ok":true}}
+{"id":"input:756","fn":"matchesToolCardFilter","args":["s",5,"x"],"expect":{"ok":false}}
+{"id":"input:757","fn":"matchesToolCardFilter","args":["s",5,"title:x"],"expect":{"ok":false}}
+{"id":"input:758","fn":"matchesToolCardFilter","args":["s",5,"name:x"],"expect":{"ok":false}}
+{"id":"input:759","fn":"matchesToolCardFilter","args":["s",5,"error:x"],"expect":{"ok":false}}
+{"id":"input:760","fn":"matchesToolCardFilter","args":["s",5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:761","fn":"matchesToolCardFilter","args":[true,"all",""],"expect":{"ok":true}}
+{"id":"input:762","fn":"matchesToolCardFilter","args":[true,"all","x"],"expect":{"ok":false}}
+{"id":"input:763","fn":"matchesToolCardFilter","args":[true,"all","title:x"],"expect":{"ok":false}}
+{"id":"input:764","fn":"matchesToolCardFilter","args":[true,"all","name:x"],"expect":{"ok":false}}
+{"id":"input:765","fn":"matchesToolCardFilter","args":[true,"all","error:x"],"expect":{"ok":false}}
+{"id":"input:766","fn":"matchesToolCardFilter","args":[true,"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:767","fn":"matchesToolCardFilter","args":[true,"running",""],"expect":{"ok":true}}
+{"id":"input:768","fn":"matchesToolCardFilter","args":[true,"running","x"],"expect":{"ok":false}}
+{"id":"input:769","fn":"matchesToolCardFilter","args":[true,"running","title:x"],"expect":{"ok":false}}
+{"id":"input:770","fn":"matchesToolCardFilter","args":[true,"running","name:x"],"expect":{"ok":false}}
+{"id":"input:771","fn":"matchesToolCardFilter","args":[true,"running","error:x"],"expect":{"ok":false}}
+{"id":"input:772","fn":"matchesToolCardFilter","args":[true,"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:773","fn":"matchesToolCardFilter","args":[true,"ok",""],"expect":{"ok":false}}
+{"id":"input:774","fn":"matchesToolCardFilter","args":[true,"ok","x"],"expect":{"ok":false}}
+{"id":"input:775","fn":"matchesToolCardFilter","args":[true,"ok","title:x"],"expect":{"ok":false}}
+{"id":"input:776","fn":"matchesToolCardFilter","args":[true,"ok","name:x"],"expect":{"ok":false}}
+{"id":"input:777","fn":"matchesToolCardFilter","args":[true,"ok","error:x"],"expect":{"ok":false}}
+{"id":"input:778","fn":"matchesToolCardFilter","args":[true,"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:779","fn":"matchesToolCardFilter","args":[true,"failed",""],"expect":{"ok":false}}
+{"id":"input:780","fn":"matchesToolCardFilter","args":[true,"failed","x"],"expect":{"ok":false}}
+{"id":"input:781","fn":"matchesToolCardFilter","args":[true,"failed","title:x"],"expect":{"ok":false}}
+{"id":"input:782","fn":"matchesToolCardFilter","args":[true,"failed","name:x"],"expect":{"ok":false}}
+{"id":"input:783","fn":"matchesToolCardFilter","args":[true,"failed","error:x"],"expect":{"ok":false}}
+{"id":"input:784","fn":"matchesToolCardFilter","args":[true,"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:785","fn":"matchesToolCardFilter","args":[true,"hidden",""],"expect":{"ok":false}}
+{"id":"input:786","fn":"matchesToolCardFilter","args":[true,"hidden","x"],"expect":{"ok":false}}
+{"id":"input:787","fn":"matchesToolCardFilter","args":[true,"hidden","title:x"],"expect":{"ok":false}}
+{"id":"input:788","fn":"matchesToolCardFilter","args":[true,"hidden","name:x"],"expect":{"ok":false}}
+{"id":"input:789","fn":"matchesToolCardFilter","args":[true,"hidden","error:x"],"expect":{"ok":false}}
+{"id":"input:790","fn":"matchesToolCardFilter","args":[true,"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:791","fn":"matchesToolCardFilter","args":[true,null,""],"expect":{"ok":true}}
+{"id":"input:792","fn":"matchesToolCardFilter","args":[true,null,"x"],"expect":{"ok":false}}
+{"id":"input:793","fn":"matchesToolCardFilter","args":[true,null,"title:x"],"expect":{"ok":false}}
+{"id":"input:794","fn":"matchesToolCardFilter","args":[true,null,"name:x"],"expect":{"ok":false}}
+{"id":"input:795","fn":"matchesToolCardFilter","args":[true,null,"error:x"],"expect":{"ok":false}}
+{"id":"input:796","fn":"matchesToolCardFilter","args":[true,null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:797","fn":"matchesToolCardFilter","args":[true,5,""],"expect":{"ok":true}}
+{"id":"input:798","fn":"matchesToolCardFilter","args":[true,5,"x"],"expect":{"ok":false}}
+{"id":"input:799","fn":"matchesToolCardFilter","args":[true,5,"title:x"],"expect":{"ok":false}}
+{"id":"input:800","fn":"matchesToolCardFilter","args":[true,5,"name:x"],"expect":{"ok":false}}
+{"id":"input:801","fn":"matchesToolCardFilter","args":[true,5,"error:x"],"expect":{"ok":false}}
+{"id":"input:802","fn":"matchesToolCardFilter","args":[true,5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:803","fn":"matchesToolCardFilter","args":[[],"all",""],"expect":{"ok":true}}
+{"id":"input:804","fn":"matchesToolCardFilter","args":[[],"all","x"],"expect":{"ok":false}}
+{"id":"input:805","fn":"matchesToolCardFilter","args":[[],"all","title:x"],"expect":{"ok":false}}
+{"id":"input:806","fn":"matchesToolCardFilter","args":[[],"all","name:x"],"expect":{"ok":false}}
+{"id":"input:807","fn":"matchesToolCardFilter","args":[[],"all","error:x"],"expect":{"ok":false}}
+{"id":"input:808","fn":"matchesToolCardFilter","args":[[],"all","turn:3"],"expect":{"ok":false}}
+{"id":"input:809","fn":"matchesToolCardFilter","args":[[],"running",""],"expect":{"ok":true}}
+{"id":"input:810","fn":"matchesToolCardFilter","args":[[],"running","x"],"expect":{"ok":false}}
+{"id":"input:811","fn":"matchesToolCardFilter","args":[[],"running","title:x"],"expect":{"ok":false}}
+{"id":"input:812","fn":"matchesToolCardFilter","args":[[],"running","name:x"],"expect":{"ok":false}}
+{"id":"input:813","fn":"matchesToolCardFilter","args":[[],"running","error:x"],"expect":{"ok":false}}
+{"id":"input:814","fn":"matchesToolCardFilter","args":[[],"running","turn:3"],"expect":{"ok":false}}
+{"id":"input:815","fn":"matchesToolCardFilter","args":[[],"ok",""],"expect":{"ok":false}}
+{"id":"input:816","fn":"matchesToolCardFilter","args":[[],"ok","x"],"expect":{"ok":false}}
+{"id":"input:817","fn":"matchesToolCardFilter","args":[[],"ok","title:x"],"expect":{"ok":false}}
+{"id":"input:818","fn":"matchesToolCardFilter","args":[[],"ok","name:x"],"expect":{"ok":false}}
+{"id":"input:819","fn":"matchesToolCardFilter","args":[[],"ok","error:x"],"expect":{"ok":false}}
+{"id":"input:820","fn":"matchesToolCardFilter","args":[[],"ok","turn:3"],"expect":{"ok":false}}
+{"id":"input:821","fn":"matchesToolCardFilter","args":[[],"failed",""],"expect":{"ok":false}}
+{"id":"input:822","fn":"matchesToolCardFilter","args":[[],"failed","x"],"expect":{"ok":false}}
+{"id":"input:823","fn":"matchesToolCardFilter","args":[[],"failed","title:x"],"expect":{"ok":false}}
+{"id":"input:824","fn":"matchesToolCardFilter","args":[[],"failed","name:x"],"expect":{"ok":false}}
+{"id":"input:825","fn":"matchesToolCardFilter","args":[[],"failed","error:x"],"expect":{"ok":false}}
+{"id":"input:826","fn":"matchesToolCardFilter","args":[[],"failed","turn:3"],"expect":{"ok":false}}
+{"id":"input:827","fn":"matchesToolCardFilter","args":[[],"hidden",""],"expect":{"ok":false}}
+{"id":"input:828","fn":"matchesToolCardFilter","args":[[],"hidden","x"],"expect":{"ok":false}}
+{"id":"input:829","fn":"matchesToolCardFilter","args":[[],"hidden","title:x"],"expect":{"ok":false}}
+{"id":"input:830","fn":"matchesToolCardFilter","args":[[],"hidden","name:x"],"expect":{"ok":false}}
+{"id":"input:831","fn":"matchesToolCardFilter","args":[[],"hidden","error:x"],"expect":{"ok":false}}
+{"id":"input:832","fn":"matchesToolCardFilter","args":[[],"hidden","turn:3"],"expect":{"ok":false}}
+{"id":"input:833","fn":"matchesToolCardFilter","args":[[],null,""],"expect":{"ok":true}}
+{"id":"input:834","fn":"matchesToolCardFilter","args":[[],null,"x"],"expect":{"ok":false}}
+{"id":"input:835","fn":"matchesToolCardFilter","args":[[],null,"title:x"],"expect":{"ok":false}}
+{"id":"input:836","fn":"matchesToolCardFilter","args":[[],null,"name:x"],"expect":{"ok":false}}
+{"id":"input:837","fn":"matchesToolCardFilter","args":[[],null,"error:x"],"expect":{"ok":false}}
+{"id":"input:838","fn":"matchesToolCardFilter","args":[[],null,"turn:3"],"expect":{"ok":false}}
+{"id":"input:839","fn":"matchesToolCardFilter","args":[[],5,""],"expect":{"ok":true}}
+{"id":"input:840","fn":"matchesToolCardFilter","args":[[],5,"x"],"expect":{"ok":false}}
+{"id":"input:841","fn":"matchesToolCardFilter","args":[[],5,"title:x"],"expect":{"ok":false}}
+{"id":"input:842","fn":"matchesToolCardFilter","args":[[],5,"name:x"],"expect":{"ok":false}}
+{"id":"input:843","fn":"matchesToolCardFilter","args":[[],5,"error:x"],"expect":{"ok":false}}
+{"id":"input:844","fn":"matchesToolCardFilter","args":[[],5,"turn:3"],"expect":{"ok":false}}
+{"id":"input:845","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'trim')"}}}
+{"id":"input:846","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all",5],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:847","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all",true],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:848","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all",[]],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:849","fn":"matchesToolCardFilter","args":[{"hasResult":true,"isError":false,"title":"Read File","name":"read","visibility":"expanded","turn":3,"errorLabel":"none"},"all",{"x":1}],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:850","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all",""],"expect":{"ok":true}}
+{"id":"input:851","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all","x"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:852","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all","5"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:853","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all","title:t"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:854","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all","name:n"],"expect":{"ok":true}}
+{"id":"input:855","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all","error:5"],"expect":{"ok":false}}
+{"id":"input:856","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all","turn:[object Object]"],"expect":{"ok":false}}
+{"id":"input:857","fn":"matchesToolCardFilter","args":[{"title":5,"name":"n"},"all","turn:a,b"],"expect":{"ok":false}}
+{"id":"input:858","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all",""],"expect":{"ok":true}}
+{"id":"input:859","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all","x"],"expect":{"ok":false}}
+{"id":"input:860","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all","5"],"expect":{"ok":false}}
+{"id":"input:861","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all","title:t"],"expect":{"ok":false}}
+{"id":"input:862","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all","name:n"],"expect":{"ok":false}}
+{"id":"input:863","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all","error:5"],"expect":{"ok":false}}
+{"id":"input:864","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all","turn:[object Object]"],"expect":{"ok":false}}
+{"id":"input:865","fn":"matchesToolCardFilter","args":[{"title":null,"name":null},"all","turn:a,b"],"expect":{"ok":false}}
+{"id":"input:866","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all",""],"expect":{"ok":true}}
+{"id":"input:867","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all","x"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:868","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all","5"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:869","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all","title:t"],"expect":{"ok":true}}
+{"id":"input:870","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all","name:n"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:871","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all","error:5"],"expect":{"ok":false}}
+{"id":"input:872","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all","turn:[object Object]"],"expect":{"ok":false}}
+{"id":"input:873","fn":"matchesToolCardFilter","args":[{"title":"T","name":5},"all","turn:a,b"],"expect":{"ok":false}}
+{"id":"input:874","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all",""],"expect":{"ok":true}}
+{"id":"input:875","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all","x"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:876","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all","5"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:877","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all","title:t"],"expect":{"ok":false}}
+{"id":"input:878","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all","name:n"],"expect":{"ok":false}}
+{"id":"input:879","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all","error:5"],"expect":{"err":{"type":"TypeError","msg":"(value ?? \"\").toLowerCase is not a function"}}}
+{"id":"input:880","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all","turn:[object Object]"],"expect":{"ok":false}}
+{"id":"input:881","fn":"matchesToolCardFilter","args":[{"errorLabel":5},"all","turn:a,b"],"expect":{"ok":false}}
+{"id":"input:882","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all",""],"expect":{"ok":true}}
+{"id":"input:883","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all","x"],"expect":{"ok":false}}
+{"id":"input:884","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all","5"],"expect":{"ok":false}}
+{"id":"input:885","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all","title:t"],"expect":{"ok":false}}
+{"id":"input:886","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all","name:n"],"expect":{"ok":false}}
+{"id":"input:887","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all","error:5"],"expect":{"ok":false}}
+{"id":"input:888","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all","turn:[object Object]"],"expect":{"ok":false}}
+{"id":"input:889","fn":"matchesToolCardFilter","args":[{"turn":{"x":1}},"all","turn:a,b"],"expect":{"ok":false}}
+{"id":"input:890","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all",""],"expect":{"ok":true}}
+{"id":"input:891","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all","x"],"expect":{"ok":false}}
+{"id":"input:892","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all","5"],"expect":{"ok":false}}
+{"id":"input:893","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all","title:t"],"expect":{"ok":false}}
+{"id":"input:894","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all","name:n"],"expect":{"ok":false}}
+{"id":"input:895","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all","error:5"],"expect":{"ok":false}}
+{"id":"input:896","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all","turn:[object Object]"],"expect":{"ok":false}}
+{"id":"input:897","fn":"matchesToolCardFilter","args":[{"turn":["a","b"]},"all","turn:a,b"],"expect":{"ok":true}}

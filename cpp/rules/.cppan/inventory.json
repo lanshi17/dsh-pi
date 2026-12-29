@@ -1,0 +1,458 @@
+{
+  "unit": "rules",
+  "module": "src.security.rules",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/rules.ts",
+  "lines": 457,
+  "functions": [
+    {
+      "name": "ruleFilePath",
+      "line": 104,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve the file backing one scope."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readRuleFile",
+      "line": 116,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one rules file. Missing and unreadable files are empty sets: a broken rule file must never take down prompt assembly."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ruleFileUnreadable",
+      "line": 133,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether a rule path exists but cannot be read as a file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseRuleLines",
+      "line": 148,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Parse Markdown bullet lines into rule texts; comments, blank lines and prose paragraphs are ignored; content is raw rules file; returns trimmed rule texts in order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseRuleEntries",
+      "line": 153,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse rules-file bullets into full text plus the optional conditional gate; a valid `[when: a|b]` prefix is removed from the injection body; an empty pattern or empty body is treated as ordinary prose; content is raw rules file; returns parsed entries in order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadRules",
+      "line": 180,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Load project and user rules for one session directory."
+      ],
+      "risks": []
+    },
+    {
+      "name": "addRule",
+      "line": 196,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawText",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Append one rule. Duplicate text in the same file is a no-op."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clearRules",
+      "line": 227,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Delete one scope's rule file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "removeRule",
+      "line": 247,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Delete one rule by its 1-based index, preserving every non-rule line and the relative order of the remaining rules."
+      ],
+      "risks": []
+    },
+    {
+      "name": "editRule",
+      "line": 283,
+      "params": [
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rawText",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "dshHome",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Replace one rule by its 1-based index, preserving every non-rule line, the order of the other rules, and the file's prose."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ruleBudget",
+      "line": 337,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Measure a rule set against the prompt budget; set is loaded rules; returns rule count, injected bytes, and whether the section truncates."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatRuleList",
+      "line": 353,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Compact rule list for the model-callable tool; applies the same prompt budget as the system-prompt section so a tool call cannot return an unbounded list; set is loaded rules; returns one labeled line per rule, or a no-rules sentence."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatRulesSection",
+      "line": 377,
+      "params": [
+        {
+          "name": "set",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render rules as one system-prompt section. Empty rules produce an empty string so the registry contributes nothing (no token cost, no cache churn). The block stops at {@link MAX_PROMPT_RULES} rules or {@link MAX_PROMPT_BYTES} bytes and names what it left out, so a hand-edited file cannot balloon the prompt unnoticed."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,26 @@
+{"id":"anthropicApiRoot:0","fn":"anthropicApiRoot","args":[""],"expect":{"ok":"/v1"}}
+{"id":"registerAnthropic:0","fn":"registerAnthropic","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:0","fn":"anthropicApiRoot","args":["https://api.anthropic.com"],"expect":{"ok":"https://api.anthropic.com/v1"}}
+{"id":"input:1","fn":"anthropicApiRoot","args":["https://api.anthropic.com/"],"expect":{"ok":"https://api.anthropic.com/v1"}}
+{"id":"input:2","fn":"anthropicApiRoot","args":["https://api.anthropic.com///"],"expect":{"ok":"https://api.anthropic.com/v1"}}
+{"id":"input:3","fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1"],"expect":{"ok":"https://api.anthropic.com/v1"}}
+{"id":"input:4","fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1/"],"expect":{"ok":"https://api.anthropic.com/v1"}}
+{"id":"input:5","fn":"anthropicApiRoot","args":["https://api.anthropic.com/api/v1//"],"expect":{"ok":"https://api.anthropic.com/api/v1"}}
+{"id":"input:6","fn":"anthropicApiRoot","args":["https://api.anthropic.com/v10"],"expect":{"ok":"https://api.anthropic.com/v10/v1"}}
+{"id":"input:7","fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1/extra"],"expect":{"ok":"https://api.anthropic.com/v1/extra/v1"}}
+{"id":"input:8","fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1?x=1"],"expect":{"ok":"https://api.anthropic.com/v1?x=1"}}
+{"id":"input:9","fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1#frag"],"expect":{"ok":"https://api.anthropic.com/v1#frag"}}
+{"id":"input:10","fn":"anthropicApiRoot","args":["https://api.anthropic.com:443/v1"],"expect":{"ok":"https://api.anthropic.com:443/v1"}}
+{"id":"input:11","fn":"anthropicApiRoot","args":["http://localhost:8080/v1/"],"expect":{"ok":"http://localhost:8080/v1"}}
+{"id":"input:12","fn":"anthropicApiRoot","args":["https://api.anthropic.com/v1?x=/"],"expect":{"ok":"https://api.anthropic.com/v1?x="}}
+{"id":"input:13","fn":"anthropicApiRoot","args":["not a url"],"expect":{"ok":"not a url/v1"}}
+{"id":"input:14","fn":"anthropicApiRoot","args":[""],"expect":{"ok":"/v1"}}
+{"id":"input:15","fn":"anthropicApiRoot","args":["https://"],"expect":{"ok":"https:/v1"}}
+{"id":"input:16","fn":"anthropicApiRoot","args":["ftp://example.com/v1"],"expect":{"ok":"ftp://example.com/v1"}}
+{"id":"input:17","fn":"anthropicApiRoot","args":["file:///tmp/v1"],"expect":{"ok":"file:///tmp/v1"}}
+{"id":"input:18","fn":"anthropicApiRoot","args":["mailto:x@example.com"],"expect":{"ok":"mailto:x@example.com/v1"}}
+{"id":"input:19","fn":"anthropicApiRoot","args":["HTTPS://API.ANTHROPIC.COM/v1/"],"expect":{"ok":"HTTPS://API.ANTHROPIC.COM/v1"}}
+{"id":"input:20","fn":"registerAnthropic","args":[{},{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:21","fn":"registerAnthropic","args":[{"on":1},{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}
+{"id":"input:22","fn":"registerAnthropic","args":[null,{}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'on')"}}}
+{"id":"input:23","fn":"registerAnthropic","args":["ctx",{}],"expect":{"err":{"type":"TypeError","msg":"ctx.on is not a function"}}}

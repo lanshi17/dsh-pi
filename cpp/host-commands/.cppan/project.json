@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:04:19Z",
+  "unit": {
+    "name": "host-commands",
+    "module": "src.terminal.chat.commands.host-commands",
+    "file": "../../src/terminal/chat/commands/host-commands.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 164
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/commands/host-commands.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "createHostCommands",
+      "line": 48,
+      "params": [
+        {
+          "name": "deps",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the host-backed command handlers for one mounted terminal; deps supplies terminal context, host bridges and panel collaborators; returns command handlers registered as `/hooks`, `/tools` and `/security`."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

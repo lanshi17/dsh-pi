@@ -1,0 +1,94 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:39:33Z",
+  "unit": {
+    "name": "team-account",
+    "module": "src.terminal.chat.host.team-account",
+    "file": "../../src/terminal/chat/host/team-account.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 74
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/host/team-account.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "teamRows",
+      "line": 34,
+      "params": [
+        {
+          "name": "enabled",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "tasks",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/team` panel rows; enabled is whether Team mode is on for the root session; tasks is the root session's task board; returns header, mode, counts and one row per task."
+      ],
+      "risks": []
+    },
+    {
+      "name": "balanceRows",
+      "line": 58,
+      "params": [
+        {
+          "name": "state",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "wallets",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "bonus",
+          "annotation": "Any",
+          "default": [],
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "note",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/balance` panel rows; state is local sign-in state; wallets is recharge wallets, or undefined when not queried; bonus is bonus wallets; note is extra status line (timeout/failure), when any; returns panel rows."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

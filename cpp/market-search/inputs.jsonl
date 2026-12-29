@@ -1,0 +1,6 @@
+{"fn":"marketSearchRows","args":[[]]}
+{"fn":"marketSearchRows","args":[[{"url":"https://index","entries":[]}]]}
+{"fn":"marketSearchRows","args":[[{"url":"https://index","title":"Index","entries":[{"name":"a"},{"name":"b","defaultVersion":"1.0"},{"name":"c","installation":{"status":"installed"}},{"name":"d","defaultVersion":"2","installation":{"status":"not-installed"}},{"name":"e","defaultVersion":null,"installation":{"status":null}},{"name":"f","installation":{}},{"name":"g","installation":null}]}]]}
+{"fn":"marketSearchRows","args":[[{"url":"u1","entries":[]},{"url":"u2","title":"Second","entries":[{"name":"x","defaultVersion":"2"}]},{"url":"u3","title":"","entries":[{"name":"y"}]}]]}
+{"fn":"marketSearchRows","args":[[{"url":"u","title":null,"entries":[{"name":"z"}]}]]}
+{"fn":"marketSearchRows","args":[null]}

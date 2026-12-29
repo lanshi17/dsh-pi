@@ -1,0 +1,119 @@
+{
+  "unit": "search-rank",
+  "module": "src.terminal.core.search-rank",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/search-rank.ts",
+  "lines": 127,
+  "functions": [
+    {
+      "name": "rankSearch",
+      "line": 64,
+      "params": [
+        {
+          "name": "items",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "fields",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rank items by fuzzy relevance while preserving catalog order for ties; exact and prefix matches against a field outrank a fuzzy hit inside another field; multi-token queries may also span fields (provider + model, id + keyword), which is why the combined projection is scored when a candidate exposes more than one field; items is candidates in stable catalog order; query is user-typed search text; fields is prioritized searchable projections for one candidate; returns matching items, best first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "modelSearchFields",
+      "line": 106,
+      "params": [
+        {
+          "name": "choice",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Searchable fields of a model route, from most to least authoritative; choice is one advertised provider/model route; returns fields for {@link rankSearch} or {@link rankModelChoices}."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rankModelChoices",
+      "line": 117,
+      "params": [
+        {
+          "name": "choices",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rank model choices by route, model id, display name and description; choices is advertised routes in catalog order; query is user-typed filter or completion prefix; returns matching choices, best first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rankModelIds",
+      "line": 125,
+      "params": [
+        {
+          "name": "models",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Rank bare model ids advertised by one gateway; models is model ids in gateway order; query is user-typed model filter; returns matching model ids, best first."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

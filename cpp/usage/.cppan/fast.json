@@ -1,0 +1,39 @@
+{
+  "structs": {
+    "UsageCountFast": [
+      {
+        "type": "bool",
+        "name": "defined"
+      },
+      {
+        "type": "double",
+        "name": "value"
+      }
+    ],
+    "UsageSectionFast": [
+      {
+        "type": "const cppan::Json*",
+        "name": "section"
+      }
+    ],
+    "ServerToolUseFast": [
+      {
+        "type": "double",
+        "name": "tool_search"
+      },
+      {
+        "type": "double",
+        "name": "tool_fetch"
+      },
+      {
+        "type": "double",
+        "name": "tool_image_search"
+      }
+    ]
+  },
+  "functions": {
+    "usageCount": "UsageCountFast",
+    "usageSection": "UsageSectionFast",
+    "parseServerToolUse": "ServerToolUseFast"
+  }
+}

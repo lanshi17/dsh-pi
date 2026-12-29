@@ -1,0 +1,25 @@
+{
+  "structs": {
+    "CopyRequestFast": [
+      {
+        "type": "const char*",
+        "name": "kind"
+      },
+      {
+        "type": "std::string_view",
+        "name": "selector"
+      },
+      {
+        "type": "double",
+        "name": "position"
+      },
+      {
+        "type": "const char*",
+        "name": "error"
+      }
+    ]
+  },
+  "functions": {
+    "parseCopyRequest": "CopyRequestFast"
+  }
+}

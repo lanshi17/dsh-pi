@@ -8,7 +8,9 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { BackgroundJobs, type BackgroundTask } from '../src/terminal/chat/background.ts'
+import { BackgroundJobs, type BackgroundTask } from '../src/terminal/chat/automation/background.ts'
+import { createBackgroundCommands } from '../src/terminal/chat/commands/background-command.ts'
+import type { PiPanelDeps } from '../src/terminal/components/panels.ts'
 
 function waitFor(predicate: () => boolean, timeoutMs = 5_000): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -96,4 +98,39 @@ test('tail bounds reads on large logs and still returns trailing lines', async t
   const task = jobs.start('node -e "process.stdout.write(\'x\'.repeat(300000) + \'\\nline-a\\nline-b\\n\')"')
   await waitFor(() => jobs.list()[0]?.status === 'exited')
   assert.deepEqual(jobs.tail(task.id, 2), ['line-a', 'line-b'])
+})
+
+test('a new registry does not reuse ids or append to prior logs', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-bg-'))
+  t.after(() => { rmSync(dir, { recursive: true, force: true }) })
+  const first = new BackgroundJobs({ dir, cwd: dir, onExit: () => {} })
+  const old = first.start('printf old-run')
+  await waitFor(() => first.list()[0]?.status === 'exited')
+  const second = new BackgroundJobs({ dir, cwd: dir, onExit: () => {} })
+  const fresh = second.start('printf new-run')
+  assert.notEqual(fresh.id, old.id)
+  await waitFor(() => second.list()[0]?.status === 'exited')
+  assert.equal(readFileSync(old.logPath, 'utf8'), 'old-run')
+  assert.equal(readFileSync(fresh.logPath, 'utf8'), 'new-run')
+})
+
+test('/bg stop on an exited task reports already exited', async t => {
+  const commands = createBackgroundCommands({
+    enabled: true,
+    cwd: process.cwd(),
+    piPanelDeps: {} as PiPanelDeps,
+    isDisposed: () => false,
+    appendTranscript: () => {},
+    requestRender: () => {},
+    registerCleanup: () => {},
+  })
+  t.after(() => { commands.dispose() })
+  const started = commands.runBg('printf exited-task')
+  assert.equal(started.kind, 'success')
+  const id = /Started (bg-\d+)/u.exec(started.text ?? '')?.[1]
+  assert.ok(id !== undefined)
+  await waitFor(() => commands.runBg('list').text?.includes(`${id}  exited`) === true)
+  const stopped = commands.runBg(`stop ${id}`)
+  assert.equal(stopped.kind, 'success')
+  assert.match(stopped.text ?? '', /already exited/u)
 })

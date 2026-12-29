@@ -1,0 +1,14 @@
+{"fn": "createProviderCommands", "args": [null]}
+{"fn": "createProviderCommands", "args": [{}]}
+{"fn": "createProviderCommands", "args": [5]}
+{"fn": "createProviderCommands", "args": [0]}
+{"fn": "createProviderCommands", "args": ["x"]}
+{"fn": "createProviderCommands", "args": [""]}
+{"fn": "createProviderCommands", "args": [true]}
+{"fn": "createProviderCommands", "args": [false]}
+{"fn": "createProviderCommands", "args": [[]]}
+{"fn": "createProviderCommands", "args": [[1]]}
+{"fn": "createProviderCommands", "args": [{"a": 1}]}
+{"fn": "createProviderCommands", "args": [{"ctx": null}]}
+{"fn": "createProviderCommands", "args": [{"ctx": {}, "agent": {}}]}
+{"fn": "createProviderCommands", "args": [{"piPanelDeps": {}}]}

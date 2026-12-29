@@ -1,0 +1,15 @@
+{"id":"createShellLineRunner:0","fn":"createShellLineRunner","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createShellLineRunner","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'ctx' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createShellLineRunner","args":[{}],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:2","fn":"createShellLineRunner","args":[5],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:3","fn":"createShellLineRunner","args":["x"],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:4","fn":"createShellLineRunner","args":[true],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:5","fn":"createShellLineRunner","args":[false],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:6","fn":"createShellLineRunner","args":[[]],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:7","fn":"createShellLineRunner","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:8","fn":"createShellLineRunner","args":[{"registerCleanup":null}],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:9","fn":"createShellLineRunner","args":[{"registerCleanup":5}],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:10","fn":"createShellLineRunner","args":[{"registerCleanup":{}}],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:11","fn":"createShellLineRunner","args":[{"registerCleanup":[]}],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:12","fn":"createShellLineRunner","args":[{"ctx":null,"registerCleanup":true}],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}
+{"id":"input:13","fn":"createShellLineRunner","args":[{"ctx":{},"registerCleanup":null}],"expect":{"err":{"type":"TypeError","msg":"deps.registerCleanup is not a function"}}}

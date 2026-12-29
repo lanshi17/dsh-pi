@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { expandMoveHome, resolveMoveTarget, type MoveFs } from '../src/terminal/chat/move.ts'
+import { expandMoveHome, resolveMoveTarget, type MoveFs } from '../src/terminal/chat/workspace/move.ts'
 
 function fsOf(entries: Record<string, 'dir' | 'file'>): MoveFs {
   return {

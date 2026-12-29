@@ -1,0 +1,195 @@
+{
+  "unit": "settings-file",
+  "module": "src.terminal.core.settings-file",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/settings-file.ts",
+  "lines": 216,
+  "functions": [
+    {
+      "name": "settingsFilePath",
+      "line": 64,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Default settings path, beside the user's rules and memory; home is home directory override (tests); returns the absolute settings file path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readTuiSettings",
+      "line": 69,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the settings file, tolerating absence and corruption; file is settings path; returns the recognized keys only."
+      ],
+      "risks": []
+    },
+    {
+      "name": "mergeTuiSettings",
+      "line": 92,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "settings",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Layer the user's settings over the profile row; config is profile configuration; settings is user settings; returns a new config, the input is not mutated."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeTuiSettings",
+      "line": 109,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "patch",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Persist one patch, merged with whatever is already on disk; file is settings path; patch is keys to replace; throws when the directory or file cannot be written."
+      ],
+      "risks": []
+    },
+    {
+      "name": "settingsSnapshot",
+      "line": 124,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the values the picker shows; config is effective configuration; returns the current values."
+      ],
+      "risks": []
+    },
+    {
+      "name": "toggleSetting",
+      "line": 142,
+      "params": [
+        {
+          "name": "snapshot",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "key",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Toggle or cycle one setting; snapshot is current values; key is row that was activated; returns the patch to persist."
+      ],
+      "risks": []
+    },
+    {
+      "name": "settingsRows",
+      "line": 169,
+      "params": [
+        {
+          "name": "snapshot",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Render the settings panel rows; snapshot is current values; returns one selectable row per setting, in display order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatSettingsPanelRows",
+      "line": 196,
+      "params": [
+        {
+          "name": "rows",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "extras",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format `/settings` base rows and extra sub-panel entries into one visible-width-aligned column."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

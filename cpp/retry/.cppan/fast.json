@@ -1,0 +1,60 @@
+{
+  "enums": {
+    "RetryReason": [
+      "None",
+      "NoFinished",
+      "OpenTurn",
+      "Mismatched",
+      "Completed",
+      "Aborted",
+      "MaxTokens",
+      "Blocked",
+      "OtherKind",
+      "NoPrompt",
+      "NoStart"
+    ]
+  },
+  "structs": {
+    "RetryResultFast": [
+      {
+        "type": "bool",
+        "name": "ready"
+      },
+      {
+        "type": "RetryReason",
+        "name": "reason"
+      },
+      {
+        "type": "std::string_view",
+        "name": "reason_kind"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "content"
+      },
+      {
+        "type": "double",
+        "name": "turn"
+      },
+      {
+        "type": "bool",
+        "name": "has_attached_context"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "attached_content"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "attached_source"
+      },
+      {
+        "type": "bool",
+        "name": "had_tool_calls"
+      }
+    ]
+  },
+  "functions": {
+    "retryablePrompt": "RetryResultFast"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "unit": "registry-state",
+  "module": "src.shared.config.registry-state",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/config/registry-state.ts",
+  "lines": 56,
+  "functions": [
+    {
+      "name": "setContributionState",
+      "line": 44,
+      "params": [
+        {
+          "name": "patch",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Merge one registration update; patch is fields that changed."
+      ],
+      "risks": []
+    },
+    {
+      "name": "contributionState",
+      "line": 49,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the current state."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resetContributionState",
+      "line": 54,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Reset every field; used by the terminal row's activation and tests."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

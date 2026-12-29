@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "browserConfigPath": "std::string_view",
+    "parseBrowserConfig": "const cppan::Json*",
+    "readBrowserConfig": "const cppan::Json*"
+  }
+}

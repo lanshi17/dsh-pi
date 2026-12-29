@@ -1,0 +1,26 @@
+{"id":"apply:0","fn":"apply","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:0","fn":"apply","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:1","fn":"apply","args":[5],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:2","fn":"apply","args":[0],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:3","fn":"apply","args":[1.5],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:4","fn":"apply","args":["x"],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:5","fn":"apply","args":[""],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:6","fn":"apply","args":[true],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:7","fn":"apply","args":[false],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:8","fn":"apply","args":[[]],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:9","fn":"apply","args":[[1]],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:10","fn":"apply","args":[{}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:11","fn":"apply","args":[{"on":null}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:12","fn":"apply","args":[{"on":5}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:13","fn":"apply","args":[{"on":{}}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:14","fn":"apply","args":[{"get":null}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:15","fn":"apply","args":[{"get":5}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:16","fn":"apply","args":[{"invariants":null}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:17","fn":"apply","args":[{"invariants":5}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:18","fn":"apply","args":[{"invariants":"x"}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:19","fn":"apply","args":[{"invariants":[]}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:20","fn":"apply","args":[{"invariants":{}}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:21","fn":"apply","args":[{"invariants":{"register":null}}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:22","fn":"apply","args":[{"invariants":{"register":5}}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:23","fn":"apply","args":[{"invariants":{"register":{}}}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:24","fn":"apply","args":[{"invariants":{"register":[]}}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}

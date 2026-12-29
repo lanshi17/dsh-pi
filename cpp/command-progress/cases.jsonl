@@ -1,0 +1,12 @@
+{"id":"reportCommandProgress:0","fn":"reportCommandProgress","args":[null,"",""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'aborted')"}}}
+{"id":"input:0","fn":"reportCommandProgress","args":[null,"key","text"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'aborted')"}}}
+{"id":"input:1","fn":"reportCommandProgress","args":[{"aborted":false},"key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:2","fn":"reportCommandProgress","args":[{"aborted":true},"key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:3","fn":"reportCommandProgress","args":[{},"key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"reportCommandProgress","args":[{"aborted":1},"key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"reportCommandProgress","args":[{"aborted":0},"key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"reportCommandProgress","args":["sig","key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"reportCommandProgress","args":[42,"key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"reportCommandProgress","args":[[],"key","text"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:9","fn":"reportCommandProgress","args":[true,"",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:10","fn":"reportCommandProgress","args":[false,"a","b"],"expect":{"ok":{"$opaque":"undefined"}}}

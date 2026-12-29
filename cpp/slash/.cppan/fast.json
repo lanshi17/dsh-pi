@@ -1,0 +1,17 @@
+{
+  "functions": {
+    "isAliasCommand": "bool",
+    "commandGroupTitle": "std::string_view",
+    "hintAlternatives": "const std::vector<std::string>*",
+    "argumentCompletions": "const cppan::Json*",
+    "toSlashCompletion": "const cppan::Json*",
+    "piSkillsArgumentCompletions": "const cppan::Json*",
+    "skillArgumentCompletions": "const cppan::Json*",
+    "helpCommandCompletions": "const cppan::Json*",
+    "helpEntry": "const cppan::Json*",
+    "groupCommands": "const cppan::Json*",
+    "searchHelpCommands": "const cppan::Json*",
+    "findHelpCommand": "const cppan::Json*",
+    "unknownCommandNotice": "std::string_view"
+  }
+}

@@ -1,0 +1,128 @@
+{"fn": "registerEvolution", "args": [null, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [null, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [null, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [5, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [5, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [5, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [0, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [0, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [0, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": ["x", null, {"warn": null}]}
+{"fn": "registerEvolution", "args": ["x", 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": ["x", 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": ["", null, {"warn": null}]}
+{"fn": "registerEvolution", "args": ["", 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": ["", 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [true, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [true, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [true, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [false, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [false, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [false, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [[], null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [[], 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [[], 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [[1], null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [[1], 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [[1], 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": null}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": null}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": null}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": 5}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": 5}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": 5}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": {}}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": {}}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": {}}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": []}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": []}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": []}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": "x"}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": "x"}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"inject": "x"}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"get": null}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"get": null}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"get": null}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"get": 5}, null, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"get": 5}, 5, {"warn": null}]}
+{"fn": "registerEvolution", "args": [{"get": 5}, 0, {"warn": null}]}
+{"fn": "registerEvolution", "args": [null, null, null]}
+{"fn": "registerEvolution", "args": [5, null, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, null, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, 5, null]}
+{"fn": "registerEvolution", "args": [5, 5, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, 5, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, 0, null]}
+{"fn": "registerEvolution", "args": [5, 0, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, 0, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, "x", null]}
+{"fn": "registerEvolution", "args": [5, "x", null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, "x", {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, "", null]}
+{"fn": "registerEvolution", "args": [5, "", null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, "", {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, true, null]}
+{"fn": "registerEvolution", "args": [5, true, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, true, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, false, null]}
+{"fn": "registerEvolution", "args": [5, false, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, false, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, [], null]}
+{"fn": "registerEvolution", "args": [5, [], null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, [], {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, [1], null]}
+{"fn": "registerEvolution", "args": [5, [1], null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, [1], {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {}, null]}
+{"fn": "registerEvolution", "args": [5, {}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": null}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": null}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": null}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": false}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": false}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": false}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": 0}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": 0}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": 0}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": ""}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": ""}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": ""}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": true}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": true}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": 1}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": 1}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": 1}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": "x"}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": "x"}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": "x"}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": []}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": []}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": []}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": {}}, null]}
+{"fn": "registerEvolution", "args": [5, {"evolution": {}}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"evolution": {}}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"a": 1}, null]}
+{"fn": "registerEvolution", "args": [5, {"a": 1}, null]}
+{"fn": "registerEvolution", "args": [{"a": 1}, {"a": 1}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [null, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [5, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [0, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": ["x", {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": ["", {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [true, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [false, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [[], {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [[1], {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{"inject": null}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{"inject": 5}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{"inject": {}}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{"inject": []}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{"inject": "x"}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{"get": null}, {"evolution": true}, {"warn": 5}]}
+{"fn": "registerEvolution", "args": [{"get": 5}, {"evolution": true}, {"warn": 5}]}

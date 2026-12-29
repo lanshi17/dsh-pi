@@ -1,0 +1,9 @@
+{
+  "functions": {
+    "mapAnthropicModel": "std::string_view",
+    "anthropicCapability": "const cppan::Json*",
+    "anthropicWebMode": "std::string_view",
+    "anthropicToolUpdate": "const cppan::Json*",
+    "anthropicToolDeclarations": "const cppan::Json*"
+  }
+}

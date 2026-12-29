@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T22:21:04Z",
+  "unit": {
+    "name": "screen",
+    "module": "src.terminal.core.screen",
+    "file": "../../src/terminal/core/screen.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 271
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/screen.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isDetachedTtyError",
+      "line": 39,
+      "params": [
+        {
+          "name": "error",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether an error indicates the controlling TTY is already detached or closed."
+      ],
+      "risks": []
+    },
+    {
+      "name": "stripScrollbackClear",
+      "line": 89,
+      "params": [
+        {
+          "name": "data",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Drop the renderer's scrollback clear from one write; `\\x1b[3J` erases the primary buffer's saved lines; after startup a redraw (including a resize) must never discard the current conversation; data is one terminal write; returns the same write with every scrollback clear removed."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

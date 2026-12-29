@@ -1,0 +1,73 @@
+{"id":"sessionSecretChoiceLabel:0","fn":"sessionSecretChoiceLabel","args":[null,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:0","fn":"sessionSecretChoiceLabel","args":[{"ref":"DSH_CHAT_ABC","kind":"key","createdAt":1},false],"expect":{"ok":"[secret DSH_CHAT_ABC] · key"}}
+{"id":"input:1","fn":"sessionSecretChoiceLabel","args":[{"ref":"DSH_CHAT_ABC","kind":"key","createdAt":1},true],"expect":{"ok":"[secret DSH_CHAT_ABC] · 密钥"}}
+{"id":"input:2","fn":"sessionSecretChoiceLabel","args":[{"ref":"R1","name":"MY_KEY","kind":"token","createdAt":1},false],"expect":{"ok":"MY_KEY · [secret R1] · token"}}
+{"id":"input:3","fn":"sessionSecretChoiceLabel","args":[{"ref":"R1","name":"MY_KEY","kind":"token","createdAt":1},true],"expect":{"ok":"MY_KEY · [secret R1] · 令牌"}}
+{"id":"input:4","fn":"sessionSecretChoiceLabel","args":[{"ref":"R2","name":"","kind":"private key"},false],"expect":{"ok":" · [secret R2] · private key"}}
+{"id":"input:5","fn":"sessionSecretChoiceLabel","args":[{"ref":"R2","name":"","kind":"private key"},true],"expect":{"ok":" · [secret R2] · 私钥"}}
+{"id":"input:6","fn":"sessionSecretChoiceLabel","args":[{"ref":"R3","name":null,"kind":"credential"},false],"expect":{"ok":"[secret R3] · [secret R3] · password / credential"}}
+{"id":"input:7","fn":"sessionSecretChoiceLabel","args":[{"ref":"R3","name":null,"kind":"credential"},true],"expect":{"ok":"[secret R3] · [secret R3] · 密码或凭据"}}
+{"id":"input:8","fn":"sessionSecretChoiceLabel","args":[{"ref":"R4","name":"X","kind":"unknown"},false],"expect":{"ok":"X · [secret R4] · "}}
+{"id":"input:9","fn":"sessionSecretChoiceLabel","args":[{"ref":"R4","name":"X","kind":"unknown"},true],"expect":{"ok":"X · [secret R4] · "}}
+{"id":"input:10","fn":"sessionSecretChoiceLabel","args":[{"ref":"R5","name":"X"},false],"expect":{"ok":"X · [secret R5] · "}}
+{"id":"input:11","fn":"sessionSecretChoiceLabel","args":[{"ref":"R5","name":"X"},true],"expect":{"ok":"X · [secret R5] · "}}
+{"id":"input:12","fn":"sessionSecretChoiceLabel","args":[{"ref":"R6","name":"X","kind":null},false],"expect":{"ok":"X · [secret R6] · "}}
+{"id":"input:13","fn":"sessionSecretChoiceLabel","args":[{"ref":"R6","name":"X","kind":null},true],"expect":{"ok":"X · [secret R6] · "}}
+{"id":"input:14","fn":"sessionSecretChoiceLabel","args":[{"ref":"R7","name":"X","kind":""},false],"expect":{"ok":"X · [secret R7] · "}}
+{"id":"input:15","fn":"sessionSecretChoiceLabel","args":[{"ref":"R7","name":"X","kind":""},true],"expect":{"ok":"X · [secret R7] · "}}
+{"id":"input:16","fn":"sessionSecretChoiceLabel","args":[{"ref":"R8","name":"X","kind":5},false],"expect":{"ok":"X · [secret R8] · "}}
+{"id":"input:17","fn":"sessionSecretChoiceLabel","args":[{"ref":"R8","name":"X","kind":5},true],"expect":{"ok":"X · [secret R8] · "}}
+{"id":"input:18","fn":"sessionSecretChoiceLabel","args":[{"name":"N","kind":"key"},false],"expect":{"ok":"N · [secret undefined] · key"}}
+{"id":"input:19","fn":"sessionSecretChoiceLabel","args":[{"name":"N","kind":"key"},true],"expect":{"ok":"N · [secret undefined] · 密钥"}}
+{"id":"input:20","fn":"sessionSecretChoiceLabel","args":[{"kind":"key"},false],"expect":{"ok":"[secret undefined] · key"}}
+{"id":"input:21","fn":"sessionSecretChoiceLabel","args":[{"kind":"key"},true],"expect":{"ok":"[secret undefined] · 密钥"}}
+{"id":"input:22","fn":"sessionSecretChoiceLabel","args":[{"ref":null,"name":"N","kind":"token"},false],"expect":{"ok":"N · [secret null] · token"}}
+{"id":"input:23","fn":"sessionSecretChoiceLabel","args":[{"ref":null,"name":"N","kind":"token"},true],"expect":{"ok":"N · [secret null] · 令牌"}}
+{"id":"input:24","fn":"sessionSecretChoiceLabel","args":[{"ref":5,"name":"N","kind":"credential"},false],"expect":{"ok":"N · [secret 5] · password / credential"}}
+{"id":"input:25","fn":"sessionSecretChoiceLabel","args":[{"ref":5,"name":"N","kind":"credential"},true],"expect":{"ok":"N · [secret 5] · 密码或凭据"}}
+{"id":"input:26","fn":"sessionSecretChoiceLabel","args":[{"ref":true,"name":"N","kind":"private key"},false],"expect":{"ok":"N · [secret true] · private key"}}
+{"id":"input:27","fn":"sessionSecretChoiceLabel","args":[{"ref":true,"name":"N","kind":"private key"},true],"expect":{"ok":"N · [secret true] · 私钥"}}
+{"id":"input:28","fn":"sessionSecretChoiceLabel","args":[{"ref":["a","b"],"name":"N","kind":"key"},false],"expect":{"ok":"N · [secret a,b] · key"}}
+{"id":"input:29","fn":"sessionSecretChoiceLabel","args":[{"ref":["a","b"],"name":"N","kind":"key"},true],"expect":{"ok":"N · [secret a,b] · 密钥"}}
+{"id":"input:30","fn":"sessionSecretChoiceLabel","args":[{"ref":{"x":1},"name":"N","kind":"key"},false],"expect":{"ok":"N · [secret [object Object]] · key"}}
+{"id":"input:31","fn":"sessionSecretChoiceLabel","args":[{"ref":{"x":1},"name":"N","kind":"key"},true],"expect":{"ok":"N · [secret [object Object]] · 密钥"}}
+{"id":"input:32","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":5,"kind":"key"},false],"expect":{"ok":"5 · [secret R] · key"}}
+{"id":"input:33","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":5,"kind":"key"},true],"expect":{"ok":"5 · [secret R] · 密钥"}}
+{"id":"input:34","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":true,"kind":"key"},false],"expect":{"ok":"true · [secret R] · key"}}
+{"id":"input:35","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":true,"kind":"key"},true],"expect":{"ok":"true · [secret R] · 密钥"}}
+{"id":"input:36","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":false,"kind":"key"},false],"expect":{"ok":"false · [secret R] · key"}}
+{"id":"input:37","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":false,"kind":"key"},true],"expect":{"ok":"false · [secret R] · 密钥"}}
+{"id":"input:38","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":0,"kind":"key"},false],"expect":{"ok":"0 · [secret R] · key"}}
+{"id":"input:39","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":0,"kind":"key"},true],"expect":{"ok":"0 · [secret R] · 密钥"}}
+{"id":"input:40","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":["a","b"],"kind":"key"},false],"expect":{"ok":"a,b · [secret R] · key"}}
+{"id":"input:41","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":["a","b"],"kind":"key"},true],"expect":{"ok":"a,b · [secret R] · 密钥"}}
+{"id":"input:42","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":{"x":1},"kind":"key"},false],"expect":{"ok":"[object Object] · [secret R] · key"}}
+{"id":"input:43","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":{"x":1},"kind":"key"},true],"expect":{"ok":"[object Object] · [secret R] · 密钥"}}
+{"id":"input:44","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":null,"kind":"unknown"},false],"expect":{"ok":"[secret R] · [secret R] · "}}
+{"id":"input:45","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":null,"kind":"unknown"},true],"expect":{"ok":"[secret R] · [secret R] · "}}
+{"id":"input:46","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":"","kind":"unknown"},false],"expect":{"ok":" · [secret R] · "}}
+{"id":"input:47","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":"","kind":"unknown"},true],"expect":{"ok":" · [secret R] · "}}
+{"id":"input:48","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":null,"kind":null},false],"expect":{"ok":"[secret R] · [secret R] · "}}
+{"id":"input:49","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","name":null,"kind":null},true],"expect":{"ok":"[secret R] · [secret R] · "}}
+{"id":"input:50","fn":"sessionSecretChoiceLabel","args":[{"ref":"R"},false],"expect":{"ok":"[secret R] · "}}
+{"id":"input:51","fn":"sessionSecretChoiceLabel","args":[{"ref":"R"},true],"expect":{"ok":"[secret R] · "}}
+{"id":"input:52","fn":"sessionSecretChoiceLabel","args":[{},false],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:53","fn":"sessionSecretChoiceLabel","args":[{},true],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:54","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","createdAt":0,"kind":"credential"},false],"expect":{"ok":"[secret R] · password / credential"}}
+{"id":"input:55","fn":"sessionSecretChoiceLabel","args":[{"ref":"R","createdAt":0,"kind":"credential"},true],"expect":{"ok":"[secret R] · 密码或凭据"}}
+{"id":"input:56","fn":"sessionSecretChoiceLabel","args":[null,false],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:57","fn":"sessionSecretChoiceLabel","args":[null,true],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'name')"}}}
+{"id":"input:58","fn":"sessionSecretChoiceLabel","args":[5,false],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:59","fn":"sessionSecretChoiceLabel","args":[5,true],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:60","fn":"sessionSecretChoiceLabel","args":["str",false],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:61","fn":"sessionSecretChoiceLabel","args":["str",true],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:62","fn":"sessionSecretChoiceLabel","args":[true,false],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:63","fn":"sessionSecretChoiceLabel","args":[true,true],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:64","fn":"sessionSecretChoiceLabel","args":[false,false],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:65","fn":"sessionSecretChoiceLabel","args":[false,true],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:66","fn":"sessionSecretChoiceLabel","args":[[],false],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:67","fn":"sessionSecretChoiceLabel","args":[[],true],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:68","fn":"sessionSecretChoiceLabel","args":[["R"],false],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:69","fn":"sessionSecretChoiceLabel","args":[["R"],true],"expect":{"ok":"[secret undefined] · "}}
+{"id":"input:70","fn":"sessionSecretChoiceLabel","args":[{"ref":"引用😀","name":"密钥🔑","kind":"key"},true],"expect":{"ok":"密钥🔑 · [secret 引用😀] · 密钥"}}
+{"id":"input:71","fn":"sessionSecretChoiceLabel","args":[{"ref":"引用😀","name":"密钥🔑","kind":"key"},false],"expect":{"ok":"密钥🔑 · [secret 引用😀] · key"}}

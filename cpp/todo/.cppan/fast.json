@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "latestTodos": "const cppan::Json*",
+    "todoRows": "const cppan::Json*"
+  }
+}

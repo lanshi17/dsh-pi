@@ -1,0 +1,18 @@
+{"fn":"expandMoveHome","args":["~","/home/u"]}
+{"fn":"expandMoveHome","args":["~/","/home/u"]}
+{"fn":"expandMoveHome","args":["~/a/b","/home/u"]}
+{"fn":"expandMoveHome","args":["~/a/../b","/home/u"]}
+{"fn":"expandMoveHome","args":["~//a//b/","/home/u/"]}
+{"fn":"expandMoveHome","args":["~x/y","/home/u"]}
+{"fn":"expandMoveHome","args":["a/b","/home/u"]}
+{"fn":"expandMoveHome","args":["","/home/u"]}
+{"fn":"expandMoveHome","args":["~/x","relative/home"]}
+{"fn":"resolveMoveTarget","args":["/work","",null,"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work","   ",null,"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work","dir",null,"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work","dir",{},"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work","dir",{"exists":1},"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work","/abs/path",null,"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work","~/sub",null,"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work/sub","../x",null,"/home/u"]}
+{"fn":"resolveMoveTarget","args":["/work","dir","fs","/home/u"]}

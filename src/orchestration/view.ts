@@ -4,7 +4,7 @@ import type {} from '@deepseek-ai/dsh-subagent'
 import { isPlainJsonRecord } from '@deepseek-ai/dsh-tools'
 import { parseAssessment, parseDecision, parseProposal, recognize, type Decision, type Intent } from './contracts.js'
 import { INSPECTION_TOOLS, type Evidence, type Work } from './policy.js'
-import { recordedCall } from './recorded-call.js'
+import { recordedCall } from '../shared/contracts/recorded-call.js'
 import type { Recovery } from './recovery.js'
 
 const EVIDENCE_TOOLS: ReadonlySet<string> = new Set([...INSPECTION_TOOLS, 'bash'])

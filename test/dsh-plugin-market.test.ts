@@ -17,11 +17,11 @@ import {
   searchDshPluginEntries,
   type DshPluginEntry,
   type DshPluginSearchDeps,
-} from '../src/terminal/chat/dsh-plugin-market.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+} from '../src/terminal/chat/marketplace/dsh-plugin-market.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 import type { TuiComponent, TuiOverlayOptions, TuiOverlaySession } from '../src/terminal/extension/types.ts'
-import type { PiPanelDeps } from '../src/terminal/pi.ts'
+import type { PiPanelDeps } from '../src/terminal/components/panels.ts'
 import { createFakeContext } from './helpers.ts'
 
 const rawCatalog = [

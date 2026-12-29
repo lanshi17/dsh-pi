@@ -501,7 +501,7 @@ function preflight(options) {
   }
   const packageRoot = resolve(dirname(options.launcher), '..')
   const sources = join(packageRoot, 'src')
-  const emitted = join(packageRoot, 'lib', 'types', 'index.js')
+  const emitted = join(packageRoot, 'lib', 'types', 'app', 'index.js')
   if (!existsSync(sources)) return
   if (!existsSync(emitted)) {
     throw new UsageError(`the launcher's build is missing (${emitted}); run \`bun run build\` first`)

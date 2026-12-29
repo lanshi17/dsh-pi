@@ -1,0 +1,56 @@
+{"fn":"browserConfigPath","args":[""]}
+{"fn":"parseBrowserConfig","args":[""]}
+{"fn":"browserConfigPath","args":["/home/u"]}
+{"fn":"browserConfigPath","args":["/home/u/"]}
+{"fn":"browserConfigPath","args":[""]}
+{"fn":"browserConfigPath","args":["/"]}
+{"fn":"browserConfigPath","args":["a/b"]}
+{"fn":"browserConfigPath","args":["a/../b"]}
+{"fn":"browserConfigPath","args":["./x/./y"]}
+{"fn":"browserConfigPath","args":["a//b//"]}
+{"fn":"browserConfigPath","args":["a/../.."]}
+{"fn":"browserConfigPath","args":["."]}
+{"fn":"browserConfigPath","args":["/a/../../b"]}
+{"fn":"browserConfigPath","args":["relative"]}
+{"fn":"parseBrowserConfig","args":[""]}
+{"fn":"parseBrowserConfig","args":["   "]}
+{"fn":"parseBrowserConfig","args":["\t\n"]}
+{"fn":"parseBrowserConfig","args":["null"]}
+{"fn":"parseBrowserConfig","args":["true"]}
+{"fn":"parseBrowserConfig","args":["false"]}
+{"fn":"parseBrowserConfig","args":["5"]}
+{"fn":"parseBrowserConfig","args":["1.5"]}
+{"fn":"parseBrowserConfig","args":["\"str\""]}
+{"fn":"parseBrowserConfig","args":["[]"]}
+{"fn":"parseBrowserConfig","args":["[{\"endpoint\": \"https://arr\"}]"]}
+{"fn":"parseBrowserConfig","args":["{}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"http://127.0.0.1:9222\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://example.com\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://example.com/path?q=1#h\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"HTTP://EXAMPLE.COM\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"Https://example.com\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \" http://x\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"http://\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"http:/x\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"ftp://x\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"http://a b\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://x\\n\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"\"}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": null}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": 5}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": true}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": []}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": {}}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": [\"https://x\"]}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://ok\", \"extra\": 1}"]}
+{"fn":"parseBrowserConfig","args":["{\"extra\": 1}"]}
+{"fn":"parseBrowserConfig","args":["{\"endpoint\": null, \"extra\": 2}"]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-valid",{}]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-invalid",{}]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-badjson",{}]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-missing",{}]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-valid",{"DSH_BROWSER_ENDPOINT":"https://env.example:9333"}]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-valid",{"DSH_BROWSER_ENDPOINT":"ws://bad"}]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-missing",{"DSH_BROWSER_ENDPOINT":"http://env.example"}]}
+{"fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-missing",{"DSH_BROWSER_ENDPOINT":5}]}

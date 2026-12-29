@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:35:24Z",
+  "unit": {
+    "name": "text",
+    "module": "src.terminal.core.text",
+    "file": "../../src/terminal/core/text.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 21
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/text.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "skipAnsiSequence",
+      "line": 18,
+      "params": [
+        {
+          "name": "line",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "index",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Advance past one OSC/CSI sequence starting at `index`, or past a stray escape byte so a scanner always makes progress; line is One rendered row; index is Offset of an escape byte; returns The offset after the sequence."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

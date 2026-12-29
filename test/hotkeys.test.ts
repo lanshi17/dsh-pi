@@ -6,9 +6,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { hotkeyRows } from '../src/terminal/chat/hotkeys.ts'
-import { HotkeyRegistry } from '../src/terminal/chat/hotkey-registry.ts'
-import { messages, setLocale } from '../src/terminal/i18n.ts'
+import { hotkeyRows } from '../src/terminal/chat/composer/hotkeys.ts'
+import { HotkeyRegistry } from '../src/terminal/core/hotkey-registry.ts'
+import { messages, setLocale } from '../src/terminal/core/i18n.ts'
 
 test('hotkeyRows aligns keys and keeps one heading per group', () => {
   const rows = hotkeyRows([

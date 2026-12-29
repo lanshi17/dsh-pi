@@ -1,0 +1,17 @@
+{
+  "structs": {
+    "ThemeCommandsFast": [
+      {
+        "type": "bool",
+        "name": "open_theme_picker"
+      },
+      {
+        "type": "bool",
+        "name": "run_theme"
+      }
+    ]
+  },
+  "functions": {
+    "createThemeCommands": "ThemeCommandsFast"
+  }
+}

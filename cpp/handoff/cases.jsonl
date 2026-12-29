@@ -1,0 +1,24 @@
+{"id":"handoffFileFromEnv:0","fn":"handoffFileFromEnv","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_PI_HANDOFF_FILE')"}}}
+{"id":"writeRestoreHandoff:0","fn":"writeRestoreHandoff","args":["",""],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"writeResumeHandoff:0","fn":"writeResumeHandoff","args":["",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'id')"}}}
+{"id":"writeNewSessionHandoff:0","fn":"writeNewSessionHandoff","args":["",""],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"writeUpdateHandoff:0","fn":"writeUpdateHandoff","args":["",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'id')"}}}
+{"id":"input:0","fn":"handoffFileFromEnv","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_PI_HANDOFF_FILE')"}}}
+{"id":"input:1","fn":"handoffFileFromEnv","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:2","fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":""}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:3","fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"   "}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"/tmp/a.json"}],"expect":{"ok":"/tmp/a.json"}}
+{"id":"input:5","fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"  /tmp/a.json  "}],"expect":{"ok":"/tmp/a.json"}}
+{"id":"input:6","fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":"\n /x \t"}],"expect":{"ok":"/x"}}
+{"id":"input:7","fn":"handoffFileFromEnv","args":[{"DSH_PI_HANDOFF_FILE":null,"OTHER":"1"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:8","fn":"handoffFileFromEnv","args":["abc"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:9","fn":"writeRestoreHandoff","args":["","backup"],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"input:10","fn":"writeRestoreHandoff","args":["../escape","backup"],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: .."}}}
+{"id":"input:11","fn":"writeNewSessionHandoff","args":["","/work"],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"input:12","fn":"writeNewSessionHandoff","args":["../escape","/work"],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: .."}}}
+{"id":"input:13","fn":"writeResumeHandoff","args":["",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'id')"}}}
+{"id":"input:14","fn":"writeResumeHandoff","args":["",{"id":123,"cwd":"/w"}],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"input:15","fn":"writeResumeHandoff","args":["",{"id":"s1","cwd":"/w"}],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"input:16","fn":"writeResumeHandoff","args":["",{}],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}
+{"id":"input:17","fn":"writeUpdateHandoff","args":["",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'id')"}}}
+{"id":"input:18","fn":"writeUpdateHandoff","args":["",{"id":"s1","cwd":"/w","target":"0.2.0"}],"expect":{"err":{"type":"Error","msg":"Path must stay inside the data directory: ."}}}

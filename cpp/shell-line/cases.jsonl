@@ -1,0 +1,18 @@
+{"id":"appendShellOutput:0","fn":"appendShellOutput","args":[null,"",0.0],"expect":{"ok":null}}
+{"id":"shellOutputRows:0","fn":"shellOutputRows","args":[null,0.0],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'text')"}}}
+{"id":"input:0","fn":"appendShellOutput","args":[{"text":"","droppedChars":0,"droppedLines":0},"",10],"expect":{"ok":{"text":"","droppedChars":0.0,"droppedLines":0.0}}}
+{"id":"input:1","fn":"appendShellOutput","args":[{"text":"","droppedChars":0,"droppedLines":0},"hello",10],"expect":{"ok":{"text":"hello","droppedChars":0.0,"droppedLines":0.0}}}
+{"id":"input:2","fn":"appendShellOutput","args":[{"text":"abc","droppedChars":0,"droppedLines":0},"def",4],"expect":{"ok":{"text":"cdef","droppedChars":2.0,"droppedLines":0.0}}}
+{"id":"input:3","fn":"appendShellOutput","args":[{"text":"abc\n","droppedChars":0,"droppedLines":0},"def\nghi\njkl",8],"expect":{"ok":{"text":"ghi\njkl","droppedChars":8.0,"droppedLines":2.0}}}
+{"id":"input:4","fn":"appendShellOutput","args":[{"text":"","droppedChars":0,"droppedLines":0},"abcd",0],"expect":{"ok":{"text":"d","droppedChars":3.0,"droppedLines":0.0}}}
+{"id":"input:5","fn":"appendShellOutput","args":[{"text":"abc","droppedChars":2,"droppedLines":1},"",5],"expect":{"ok":{"text":"abc","droppedChars":2.0,"droppedLines":1.0}}}
+{"id":"input:6","fn":"appendShellOutput","args":[{"text":"one\ntwo\nthree\n","droppedChars":10,"droppedLines":2},"four\nfive\nsix\n",12],"expect":{"ok":{"text":"five\nsix\n","droppedChars":29.0,"droppedLines":6.0}}}
+{"id":"input:7","fn":"shellOutputRows","args":[{"text":"","droppedChars":0,"droppedLines":0},5],"expect":{"ok":[]}}
+{"id":"input:8","fn":"shellOutputRows","args":[{"text":"a\nb\n","droppedChars":0,"droppedLines":0},5],"expect":{"ok":["a","b"]}}
+{"id":"input:9","fn":"shellOutputRows","args":[{"text":"a\nb\nc","droppedChars":0,"droppedLines":0},2],"expect":{"ok":["… +2 earlier lines","c"]}}
+{"id":"input:10","fn":"shellOutputRows","args":[{"text":"a\nb\nc","droppedChars":0,"droppedLines":0},3],"expect":{"ok":["a","b","c"]}}
+{"id":"input:11","fn":"shellOutputRows","args":[{"text":"a\nb\nc","droppedChars":0,"droppedLines":2},3],"expect":{"ok":["… +3 earlier lines","b","c"]}}
+{"id":"input:12","fn":"shellOutputRows","args":[{"text":"\n\n","droppedChars":0,"droppedLines":0},5],"expect":{"ok":[""]}}
+{"id":"input:13","fn":"shellOutputRows","args":[{"text":"a\n\n\nb","droppedChars":0,"droppedLines":0},5],"expect":{"ok":["a","","","b"]}}
+{"id":"input:14","fn":"shellOutputRows","args":[{"text":"a\nb","droppedChars":0,"droppedLines":0},0],"expect":{"ok":["… +2 earlier lines"]}}
+{"id":"input:15","fn":"shellOutputRows","args":[{"text":"","droppedChars":0,"droppedLines":2},1],"expect":{"ok":["… +2 earlier lines"]}}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { formatStatusDuration } from '../src/terminal/chat/timing.ts'
+import { formatStatusDuration } from '../src/terminal/core/timing.ts'
 
 test('formatStatusDuration renders whole seconds', () => {
   assert.equal(formatStatusDuration(0), '0s')

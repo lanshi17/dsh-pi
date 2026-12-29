@@ -1,0 +1,85 @@
+{"fn":"localRoot","args":["/proc/self/cwd/fixtures/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"resolveLocalTarget","args":["","","/proc/self/cwd/fixtures"]}
+{"fn":"listLocalFiles","args":["","/proc/self/cwd/fixtures"]}
+{"fn":"createLocalFile","args":["","/proc/self/cwd/fixtures"]}
+{"fn":"parseEditorCommand","args":[null]}
+{"fn":"editorCommandFromEnv","args":[null]}
+{"fn":"runEditor","args":[null,""]}
+{"fn":"localRoot","args":["/tmp/ws-alpha","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"localRoot","args":["/tmp/ws-alpha/","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"localRoot","args":["/","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"localRoot","args":["/proc/self/cwd/fixtures/cwd","/proc/self/cwd/fixtures/dsh-home"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","   ","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","notes","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","notes.txt","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/nested.md","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/notes","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root",".md","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","file.","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","file.a-b","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","  notes  ","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","/etc/passwd","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","~/notes","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","../escape","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/../escape","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","sub/./notes","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","a\u0001b","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","ab","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","é😀","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","a/b","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/tmp/root","notes.md","/proc/self/cwd/fixtures"]}
+{"fn":"listLocalFiles","args":["/proc/self/cwd/fixtures/root","/proc/self/cwd/fixtures"]}
+{"fn":"listLocalFiles","args":["/proc/self/cwd/fixtures/missing","/proc/self/cwd/fixtures"]}
+{"fn":"listLocalFiles","args":["/tmp/outside","/proc/self/cwd/fixtures"]}
+{"fn":"listLocalFiles","args":["/proc/self/cwd/fixtures/root/sub","/proc/self/cwd/fixtures"]}
+{"fn":"createLocalFile","args":["/proc/self/cwd/fixtures/root/notes.md","/proc/self/cwd/fixtures"]}
+{"fn":"createLocalFile","args":["/proc/self/cwd/fixtures/created/a/b/notes.md","/proc/self/cwd/fixtures"]}
+{"fn":"createLocalFile","args":["/proc/self/cwd/fixtures/created/a/b/notes.md","/proc/self/cwd/fixtures"]}
+{"fn":"createLocalFile","args":["/tmp/outside/file.md","/proc/self/cwd/fixtures"]}
+{"fn":"createLocalFile","args":["","/proc/self/cwd/fixtures"]}
+{"fn":"parseEditorCommand","args":[""]}
+{"fn":"parseEditorCommand","args":["   "]}
+{"fn":"parseEditorCommand","args":["\t\n"]}
+{"fn":"parseEditorCommand","args":["vim"]}
+{"fn":"parseEditorCommand","args":["code --wait"]}
+{"fn":"parseEditorCommand","args":["a  b\tc"]}
+{"fn":"parseEditorCommand","args":["code \"my file\" --flag"]}
+{"fn":"parseEditorCommand","args":["'/usr/bin/code' -n 'a b'"]}
+{"fn":"parseEditorCommand","args":["code \"abc"]}
+{"fn":"parseEditorCommand","args":["my\\ editor --arg"]}
+{"fn":"parseEditorCommand","args":["code a\\ b"]}
+{"fn":"parseEditorCommand","args":["code a\\"]}
+{"fn":"parseEditorCommand","args":["'' foo"]}
+{"fn":"parseEditorCommand","args":["\"\" bar"]}
+{"fn":"parseEditorCommand","args":["\"a\" \"b\""]}
+{"fn":"parseEditorCommand","args":["code \"a'b\" 'c\"d'"]}
+{"fn":"parseEditorCommand","args":["code \\\"x"]}
+{"fn":"parseEditorCommand","args":[null]}
+{"fn":"parseEditorCommand","args":[42]}
+{"fn":"parseEditorCommand","args":[true]}
+{"fn":"parseEditorCommand","args":[{}]}
+{"fn":"parseEditorCommand","args":[[]]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"code --wait","EDITOR":"vim"}]}
+{"fn":"editorCommandFromEnv","args":[{"EDITOR":"nano"}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"   ","EDITOR":"vi"}]}
+{"fn":"editorCommandFromEnv","args":[{}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"","EDITOR":""}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":null,"EDITOR":"vi"}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":42,"EDITOR":"vi"}]}
+{"fn":"editorCommandFromEnv","args":[{"VISUAL":"code","EDITOR":null}]}
+{"fn":"editorCommandFromEnv","args":[{"EDITOR":null}]}
+{"fn":"editorCommandFromEnv","args":[null]}
+{"fn":"editorCommandFromEnv","args":["x"]}
+{"fn":"runEditor","args":[{"command":"/bin/true","args":[]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/false","args":[]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/sh","args":["-c","exit 3"]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"no-such-editor-command-local-file","args":[]},"/tmp/file.md"]}
+{"fn":"runEditor","args":[null,"/tmp/file.md"]}
+{"fn":"runEditor","args":[{},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/true"},"/tmp/file.md"]}
+{"fn":"runEditor","args":[{"command":"/bin/true","args":["x"]},"/tmp/file.md"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root",".aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","/proc/self/cwd/fixtures"]}
+{"fn":"resolveLocalTarget","args":["/proc/self/cwd/fixtures/root","éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé","/proc/self/cwd/fixtures"]}

@@ -1,0 +1,64 @@
+{"id":"providerHost:0","fn":"providerHost","args":[""],"expect":{"ok":""}}
+{"id":"input:0","fn":"providerHost","args":["http://example.com"],"expect":{"ok":"example.com"}}
+{"id":"input:1","fn":"providerHost","args":["https://example.com"],"expect":{"ok":"example.com"}}
+{"id":"input:2","fn":"providerHost","args":["HTTP://EXAMPLE.COM:8080/path"],"expect":{"ok":"example.com:8080"}}
+{"id":"input:3","fn":"providerHost","args":["https://example.com:443/x"],"expect":{"ok":"example.com"}}
+{"id":"input:4","fn":"providerHost","args":["http://example.com:80"],"expect":{"ok":"example.com"}}
+{"id":"input:5","fn":"providerHost","args":["http://example.com:0"],"expect":{"ok":"example.com:0"}}
+{"id":"input:6","fn":"providerHost","args":["http://example.com:00080"],"expect":{"ok":"example.com"}}
+{"id":"input:7","fn":"providerHost","args":["http://example.com:65535"],"expect":{"ok":"example.com:65535"}}
+{"id":"input:8","fn":"providerHost","args":["http://example.com:65536"],"expect":{"ok":""}}
+{"id":"input:9","fn":"providerHost","args":["http://example.com:abc"],"expect":{"ok":""}}
+{"id":"input:10","fn":"providerHost","args":["http://user:pass@example.com:8080/p"],"expect":{"ok":"example.com:8080"}}
+{"id":"input:11","fn":"providerHost","args":["http://user@example.com"],"expect":{"ok":"example.com"}}
+{"id":"input:12","fn":"providerHost","args":["http://[::1]:8080/x"],"expect":{"ok":"[::1]:8080"}}
+{"id":"input:13","fn":"providerHost","args":["https://[2001:db8::1]/"],"expect":{"ok":"[2001:db8::1]"}}
+{"id":"input:14","fn":"providerHost","args":["http://127.0.0.1:9222"],"expect":{"ok":"127.0.0.1:9222"}}
+{"id":"input:15","fn":"providerHost","args":["http://localhost:3000"],"expect":{"ok":"localhost:3000"}}
+{"id":"input:16","fn":"providerHost","args":["ws://example.com:80"],"expect":{"ok":"example.com"}}
+{"id":"input:17","fn":"providerHost","args":["wss://example.com:443"],"expect":{"ok":"example.com"}}
+{"id":"input:18","fn":"providerHost","args":["ftp://example.com:21"],"expect":{"ok":"example.com"}}
+{"id":"input:19","fn":"providerHost","args":["file:///tmp/a"],"expect":{"ok":""}}
+{"id":"input:20","fn":"providerHost","args":["file://server/share"],"expect":{"ok":"server"}}
+{"id":"input:21","fn":"providerHost","args":["mailto:a@b.com"],"expect":{"ok":""}}
+{"id":"input:22","fn":"providerHost","args":["data:text/plain,hi"],"expect":{"ok":""}}
+{"id":"input:23","fn":"providerHost","args":["foo://Host:80/Path"],"expect":{"ok":"Host:80"}}
+{"id":"input:24","fn":"providerHost","args":["foo://host"],"expect":{"ok":"host"}}
+{"id":"input:25","fn":"providerHost","args":["foo:bar"],"expect":{"ok":""}}
+{"id":"input:26","fn":"providerHost","args":["//example.com/path"],"expect":{"ok":""}}
+{"id":"input:27","fn":"providerHost","args":["example.com"],"expect":{"ok":""}}
+{"id":"input:28","fn":"providerHost","args":[""],"expect":{"ok":""}}
+{"id":"input:29","fn":"providerHost","args":["   "],"expect":{"ok":""}}
+{"id":"input:30","fn":"providerHost","args":["http://"],"expect":{"ok":""}}
+{"id":"input:31","fn":"providerHost","args":["https:///path"],"expect":{"ok":"path"}}
+{"id":"input:32","fn":"providerHost","args":["http://?q"],"expect":{"ok":""}}
+{"id":"input:33","fn":"providerHost","args":["http://#f"],"expect":{"ok":""}}
+{"id":"input:34","fn":"providerHost","args":["http://exa mple.com"],"expect":{"ok":""}}
+{"id":"input:35","fn":"providerHost","args":["http://example.com:80:9090"],"expect":{"ok":""}}
+{"id":"input:36","fn":"providerHost","args":["http://example.com:"],"expect":{"ok":"example.com"}}
+{"id":"input:37","fn":"providerHost","args":["http://example.com: 80"],"expect":{"ok":""}}
+{"id":"input:38","fn":"providerHost","args":[" http://example.com "],"expect":{"ok":"example.com"}}
+{"id":"input:39","fn":"providerHost","args":["\thttp://example.com\n"],"expect":{"ok":"example.com"}}
+{"id":"input:40","fn":"providerHost","args":["http://exa\tmple.com"],"expect":{"ok":"example.com"}}
+{"id":"input:41","fn":"providerHost","args":["http://%65xample.com"],"expect":{"ok":"example.com"}}
+{"id":"input:42","fn":"providerHost","args":["http://bücher.example"],"expect":{"ok":"xn--bcher-kva.example"}}
+{"id":"input:43","fn":"providerHost","args":["https://münich.example/path"],"expect":{"ok":"xn--mnich-kva.example"}}
+{"id":"input:44","fn":"providerHost","args":["http://example.com./"],"expect":{"ok":"example.com."}}
+{"id":"input:45","fn":"providerHost","args":["http://example.com:8080?x=1#y"],"expect":{"ok":"example.com:8080"}}
+{"id":"input:46","fn":"providerHost","args":["http:example.com/path"],"expect":{"ok":"example.com"}}
+{"id":"input:47","fn":"providerHost","args":["http:/example.com/path"],"expect":{"ok":"example.com"}}
+{"id":"input:48","fn":"providerHost","args":["http:\\\\example.com\\path"],"expect":{"ok":"example.com"}}
+{"id":"input:49","fn":"providerHost","args":["https://user:p@ss@example.com"],"expect":{"ok":"example.com"}}
+{"id":"input:50","fn":"providerHost","args":["http://@example.com"],"expect":{"ok":"example.com"}}
+{"id":"input:51","fn":"providerHost","args":["http://[bad]"],"expect":{"ok":""}}
+{"id":"input:52","fn":"providerHost","args":["http://[::1"],"expect":{"ok":""}}
+{"id":"input:53","fn":"providerHost","args":["http://[::1]:99999"],"expect":{"ok":""}}
+{"id":"input:54","fn":"providerHost","args":["http://example.com#frag"],"expect":{"ok":"example.com"}}
+{"id":"input:55","fn":"providerHost","args":["https://example.com/a b"],"expect":{"ok":"example.com"}}
+{"id":"input:56","fn":"providerHost","args":["https://example.com/%20"],"expect":{"ok":"example.com"}}
+{"id":"input:57","fn":"providerHost","args":["https://example.com/路径"],"expect":{"ok":"example.com"}}
+{"id":"input:58","fn":"providerHost","args":["HTTPS://Example.COM/test"],"expect":{"ok":"example.com"}}
+{"id":"input:59","fn":"providerHost","args":["http://0x7f.1"],"expect":{"ok":"127.0.0.1"}}
+{"id":"input:60","fn":"providerHost","args":["http://2130706433"],"expect":{"ok":"127.0.0.1"}}
+{"id":"input:61","fn":"providerHost","args":["http://127.1"],"expect":{"ok":"127.0.0.1"}}
+{"id":"input:62","fn":"providerHost","args":["http://0177.0.0.1"],"expect":{"ok":"127.0.0.1"}}

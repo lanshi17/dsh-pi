@@ -1,0 +1,183 @@
+{
+  "unit": "panels",
+  "module": "src.terminal.components.panels",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/components/panels.ts",
+  "lines": 764,
+  "functions": [
+    {
+      "name": "shortSession",
+      "line": 58,
+      "params": [
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Short session id for panel rows: the stable prefix plus a short suffix."
+      ],
+      "risks": []
+    },
+    {
+      "name": "eventCounts",
+      "line": 71,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Count log events by broad kind for the stats card."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sectionRow",
+      "line": 282,
+      "params": [
+        {
+          "name": "title",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Standard bold section heading row shared by every full-page panel."
+      ],
+      "risks": []
+    },
+    {
+      "name": "hintRow",
+      "line": 287,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Standard muted helper row shared by every full-page panel."
+      ],
+      "risks": []
+    },
+    {
+      "name": "primaryRow",
+      "line": 292,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Standard accent row for the single primary action of a page or section."
+      ],
+      "risks": []
+    },
+    {
+      "name": "panelViewportRows",
+      "line": 338,
+      "params": [
+        {
+          "name": "termRows",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Compute how many body rows fit inside a framed `PiPanel` without exceeding pi-tui's overlay height clamp (`maxHeight` and vertical `margin`)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "openRowsPanel",
+      "line": 724,
+      "params": [
+        {
+          "name": "deps",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "title",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "rows",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "actions",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Open a scrollable read-only panel over the live session."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

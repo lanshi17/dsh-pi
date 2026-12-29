@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "parseJoinUrl": "const cppan::Json*",
+    "looksLikeCollabViewer": "bool"
+  }
+}

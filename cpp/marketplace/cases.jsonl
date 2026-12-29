@@ -1,0 +1,129 @@
+{"id":"dshHome:0","fn":"dshHome","args":["",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_HOME')"}}}
+{"id":"profileDir:0","fn":"profileDir","args":["",null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_HOME')"}}}
+{"id":"profilePackagePath:0","fn":"profilePackagePath","args":["",null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_HOME')"}}}
+{"id":"readProfilePackages:0","fn":"readProfilePackages","args":[""],"expect":{"ok":{"path":"","dependencies":[],"bundles":[]}}}
+{"id":"isValidPackageSpec:0","fn":"isValidPackageSpec","args":[""],"expect":{"ok":false}}
+{"id":"parseMarketplaceRequest:0","fn":"parseMarketplaceRequest","args":[""],"expect":{"ok":{"verb":"list"}}}
+{"id":"profileCommand:0","fn":"profileCommand","args":["",null,""],"expect":{"ok":{"command":"dsh","args":["plugin","--profile","",null,""]}}}
+{"id":"marketplaceRows:0","fn":"marketplaceRows","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'path')"}}}
+{"id":"profileCommandReport:0","fn":"profileCommandReport","args":[null,"",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'error')"}}}
+{"id":"input:0","fn":"dshHome","args":["/home/u",{}],"expect":{"ok":"/home/u/.dsh"}}
+{"id":"input:1","fn":"dshHome","args":["/home/u",{"DSH_HOME":"/data/dsh"}],"expect":{"ok":"/data/dsh"}}
+{"id":"input:2","fn":"dshHome","args":["/home/u",{"DSH_HOME":"  "}],"expect":{"ok":"/home/u/.dsh"}}
+{"id":"input:3","fn":"dshHome","args":["/home/u",{"DSH_HOME":" /x/ "}],"expect":{"ok":" /x/ "}}
+{"id":"input:4","fn":"dshHome","args":["/home/u",{"DSH_HOME":""}],"expect":{"ok":"/home/u/.dsh"}}
+{"id":"input:5","fn":"dshHome","args":["",{}],"expect":{"ok":".dsh"}}
+{"id":"input:6","fn":"dshHome","args":["/home/u/",{}],"expect":{"ok":"/home/u/.dsh"}}
+{"id":"input:7","fn":"dshHome","args":["a/../b",{}],"expect":{"ok":"b/.dsh"}}
+{"id":"input:8","fn":"dshHome","args":["/home/u",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_HOME')"}}}
+{"id":"input:9","fn":"dshHome","args":["/home/u",{"DSH_HOME":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'trim')"}}}
+{"id":"input:10","fn":"dshHome","args":["/home/u",{"DSH_HOME":5.0}],"expect":{"err":{"type":"TypeError","msg":"configured.trim is not a function"}}}
+{"id":"input:11","fn":"profileDir","args":["/home/u",{},"dsh-pi"],"expect":{"ok":"/home/u/.dsh/profiles/dsh-pi"}}
+{"id":"input:12","fn":"profilePackagePath","args":["/home/u",{},"dsh-pi"],"expect":{"ok":"/home/u/.dsh/profiles/dsh-pi/package.json"}}
+{"id":"input:13","fn":"profileDir","args":["/home/u",{"DSH_HOME":"/data/dsh"},"custom"],"expect":{"ok":"/data/dsh/profiles/custom"}}
+{"id":"input:14","fn":"profilePackagePath","args":["/home/u",{"DSH_HOME":"/data/dsh"},"custom"],"expect":{"ok":"/data/dsh/profiles/custom/package.json"}}
+{"id":"input:15","fn":"profileDir","args":["",{},"dsh-pi"],"expect":{"ok":".dsh/profiles/dsh-pi"}}
+{"id":"input:16","fn":"profilePackagePath","args":["",{},"dsh-pi"],"expect":{"ok":".dsh/profiles/dsh-pi/package.json"}}
+{"id":"input:17","fn":"profileDir","args":["/home/u/",{"DSH_HOME":"/data/dsh/"},"p"],"expect":{"ok":"/data/dsh/profiles/p"}}
+{"id":"input:18","fn":"profilePackagePath","args":["/home/u/",{"DSH_HOME":"/data/dsh/"},"p"],"expect":{"ok":"/data/dsh/profiles/p/package.json"}}
+{"id":"input:19","fn":"profileDir","args":["/home/u",{},null],"expect":{"err":{"type":"TypeError","msg":"The \"path\" argument must be of type string. Received null"}}}
+{"id":"input:20","fn":"profilePackagePath","args":["/home/u",{},null],"expect":{"err":{"type":"TypeError","msg":"The \"path\" argument must be of type string. Received null"}}}
+{"id":"input:21","fn":"profileDir","args":["/home/u",null,"dsh-pi"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_HOME')"}}}
+{"id":"input:22","fn":"profilePackagePath","args":["/home/u",null,"dsh-pi"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_HOME')"}}}
+{"id":"input:23","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/valid.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/valid.json","dependencies":[{"name":"alpha","version":"2.0.0"},{"name":"beta","version":"^3.0.0"},{"name":"pkg1","version":"unknown"},{"name":"zeta","version":"1.0.0"}],"bundles":["z-bundle","a-bundle","m-bundle"]}}}
+{"id":"input:24","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/empty.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/empty.json","dependencies":[],"bundles":[]}}}
+{"id":"input:25","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/no-fields.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/no-fields.json","dependencies":[],"bundles":[]}}}
+{"id":"input:26","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/invalid.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/invalid.json","dependencies":[],"bundles":[]}}}
+{"id":"input:27","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/null.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/null.json","dependencies":[],"bundles":[]}}}
+{"id":"input:28","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/array.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/array.json","dependencies":[],"bundles":[]}}}
+{"id":"input:29","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/array-deps.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/array-deps.json","dependencies":[{"name":"0","version":"x"},{"name":"1","version":"y"}],"bundles":[]}}}
+{"id":"input:30","fn":"readProfilePackages","args":["/proc/self/cwd/fixtures/missing.json"],"expect":{"ok":{"path":"/proc/self/cwd/fixtures/missing.json","dependencies":[],"bundles":[]}}}
+{"id":"input:31","fn":"isValidPackageSpec","args":["pkg"],"expect":{"ok":true}}
+{"id":"input:32","fn":"isValidPackageSpec","args":["pkg@1.2.3"],"expect":{"ok":true}}
+{"id":"input:33","fn":"isValidPackageSpec","args":["pkg@^1.0.0"],"expect":{"ok":true}}
+{"id":"input:34","fn":"isValidPackageSpec","args":["pkg@>=1.0.0 <2.0.0"],"expect":{"ok":true}}
+{"id":"input:35","fn":"isValidPackageSpec","args":["@scope/pkg"],"expect":{"ok":true}}
+{"id":"input:36","fn":"isValidPackageSpec","args":["@scope/pkg@1.0.0-beta.1"],"expect":{"ok":true}}
+{"id":"input:37","fn":"isValidPackageSpec","args":["a-b_c.d~e"],"expect":{"ok":true}}
+{"id":"input:38","fn":"isValidPackageSpec","args":["pkg@~1.2.3"],"expect":{"ok":true}}
+{"id":"input:39","fn":"isValidPackageSpec","args":["pkg@1.0.0 - 2.0.0"],"expect":{"ok":true}}
+{"id":"input:40","fn":"isValidPackageSpec","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"expect":{"ok":true}}
+{"id":"input:41","fn":"isValidPackageSpec","args":[""],"expect":{"ok":false}}
+{"id":"input:42","fn":"isValidPackageSpec","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"expect":{"ok":false}}
+{"id":"input:43","fn":"isValidPackageSpec","args":["pkg\n"],"expect":{"ok":false}}
+{"id":"input:44","fn":"isValidPackageSpec","args":["pkg name"],"expect":{"ok":false}}
+{"id":"input:45","fn":"isValidPackageSpec","args":["pkg;rm"],"expect":{"ok":false}}
+{"id":"input:46","fn":"isValidPackageSpec","args":["pkg|cat"],"expect":{"ok":false}}
+{"id":"input:47","fn":"isValidPackageSpec","args":["pkg$"],"expect":{"ok":false}}
+{"id":"input:48","fn":"isValidPackageSpec","args":["pkg/sub"],"expect":{"ok":false}}
+{"id":"input:49","fn":"isValidPackageSpec","args":["@scope/pkg/extra"],"expect":{"ok":false}}
+{"id":"input:50","fn":"isValidPackageSpec","args":["-pkg"],"expect":{"ok":false}}
+{"id":"input:51","fn":"isValidPackageSpec","args":[".pkg"],"expect":{"ok":false}}
+{"id":"input:52","fn":"isValidPackageSpec","args":["pkg..name"],"expect":{"ok":false}}
+{"id":"input:53","fn":"isValidPackageSpec","args":["pkg@"],"expect":{"ok":false}}
+{"id":"input:54","fn":"isValidPackageSpec","args":["@"],"expect":{"ok":false}}
+{"id":"input:55","fn":"isValidPackageSpec","args":["@scope/"],"expect":{"ok":false}}
+{"id":"input:56","fn":"isValidPackageSpec","args":["pkg@1/evil"],"expect":{"ok":false}}
+{"id":"input:57","fn":"isValidPackageSpec","args":["pkgé"],"expect":{"ok":false}}
+{"id":"input:58","fn":"isValidPackageSpec","args":["pkg@"],"expect":{"ok":false}}
+{"id":"input:59","fn":"isValidPackageSpec","args":["@s/pkg"],"expect":{"ok":true}}
+{"id":"input:60","fn":"parseMarketplaceRequest","args":[""],"expect":{"ok":{"verb":"list"}}}
+{"id":"input:61","fn":"parseMarketplaceRequest","args":["   "],"expect":{"ok":{"verb":"list"}}}
+{"id":"input:62","fn":"parseMarketplaceRequest","args":["list"],"expect":{"ok":{"verb":"list"}}}
+{"id":"input:63","fn":"parseMarketplaceRequest","args":["LIST"],"expect":{"ok":{"verb":"list"}}}
+{"id":"input:64","fn":"parseMarketplaceRequest","args":["installed"],"expect":{"ok":{"verb":"list"}}}
+{"id":"input:65","fn":"parseMarketplaceRequest","args":["list extra"],"expect":{"ok":{"error":"Usage: /marketplace [list|install <package>|remove <package>]"}}}
+{"id":"input:66","fn":"parseMarketplaceRequest","args":["installed x"],"expect":{"ok":{"error":"Usage: /marketplace [list|install <package>|remove <package>]"}}}
+{"id":"input:67","fn":"parseMarketplaceRequest","args":["install pkg"],"expect":{"ok":{"verb":"install","spec":"pkg"}}}
+{"id":"input:68","fn":"parseMarketplaceRequest","args":["add pkg@1.2.3"],"expect":{"ok":{"verb":"install","spec":"pkg@1.2.3"}}}
+{"id":"input:69","fn":"parseMarketplaceRequest","args":["install pkg@>=1.0.0 <2.0.0"],"expect":{"ok":{"verb":"install","spec":"pkg@>=1.0.0 <2.0.0"}}}
+{"id":"input:70","fn":"parseMarketplaceRequest","args":["install"],"expect":{"ok":{"error":"Usage: /marketplace install <package>"}}}
+{"id":"input:71","fn":"parseMarketplaceRequest","args":["install --bad"],"expect":{"ok":{"error":"Not an npm package spec: \"--bad\"."}}}
+{"id":"input:72","fn":"parseMarketplaceRequest","args":["install pkg;rm"],"expect":{"ok":{"error":"Not an npm package spec: \"pkg;rm\"."}}}
+{"id":"input:73","fn":"parseMarketplaceRequest","args":["install pkg@1.2.3 extra"],"expect":{"ok":{"verb":"install","spec":"pkg@1.2.3 extra"}}}
+{"id":"input:74","fn":"parseMarketplaceRequest","args":["add https://example.com/index.json"],"expect":{"ok":{"verb":"add-index","url":"https://example.com/index.json"}}}
+{"id":"input:75","fn":"parseMarketplaceRequest","args":["add http://example.com/index.json"],"expect":{"ok":{"error":"Not a valid https (or loopback http) index URL: \"http://example.com/index.json\"."}}}
+{"id":"input:76","fn":"parseMarketplaceRequest","args":["add http://localhost:8080/index.json"],"expect":{"ok":{"verb":"add-index","url":"http://localhost:8080/index.json"}}}
+{"id":"input:77","fn":"parseMarketplaceRequest","args":["add http://127.0.0.1/x"],"expect":{"ok":{"verb":"add-index","url":"http://127.0.0.1/x"}}}
+{"id":"input:78","fn":"parseMarketplaceRequest","args":["add http://[::1]:3000/x"],"expect":{"ok":{"verb":"add-index","url":"http://[::1]:3000/x"}}}
+{"id":"input:79","fn":"parseMarketplaceRequest","args":["add ftp://example.com/x"],"expect":{"ok":{"error":"Not a valid https (or loopback http) index URL: \"ftp://example.com/x\"."}}}
+{"id":"input:80","fn":"parseMarketplaceRequest","args":["add https://user:pass@example.com/x"],"expect":{"ok":{"error":"Not a valid https (or loopback http) index URL: \"https://user:pass@example.com/x\"."}}}
+{"id":"input:81","fn":"parseMarketplaceRequest","args":["add https://example.com/x#frag"],"expect":{"ok":{"error":"Not a valid https (or loopback http) index URL: \"https://example.com/x#frag\"."}}}
+{"id":"input:82","fn":"parseMarketplaceRequest","args":["add https://"],"expect":{"ok":{"error":"Not a valid https (or loopback http) index URL: \"https://\"."}}}
+{"id":"input:83","fn":"parseMarketplaceRequest","args":["remove pkg"],"expect":{"ok":{"verb":"remove","spec":"pkg"}}}
+{"id":"input:84","fn":"parseMarketplaceRequest","args":["uninstall pkg@1.0.0"],"expect":{"ok":{"verb":"remove","spec":"pkg@1.0.0"}}}
+{"id":"input:85","fn":"parseMarketplaceRequest","args":["remove"],"expect":{"ok":{"error":"Usage: /marketplace remove <package>"}}}
+{"id":"input:86","fn":"parseMarketplaceRequest","args":["remove --bad"],"expect":{"ok":{"error":"Not an npm package spec: \"--bad\"."}}}
+{"id":"input:87","fn":"parseMarketplaceRequest","args":["remove https://example.com/index.json"],"expect":{"ok":{"verb":"remove-index","url":"https://example.com/index.json"}}}
+{"id":"input:88","fn":"parseMarketplaceRequest","args":["remove http://example.com/index.json"],"expect":{"ok":{"verb":"remove-index","url":"http://example.com/index.json"}}}
+{"id":"input:89","fn":"parseMarketplaceRequest","args":["remove ftp://x"],"expect":{"ok":{"error":"Not an http(s) index URL: \"ftp://x\"."}}}
+{"id":"input:90","fn":"parseMarketplaceRequest","args":["search foo bar"],"expect":{"ok":{"verb":"search","text":"foo bar"}}}
+{"id":"input:91","fn":"parseMarketplaceRequest","args":["discover foo"],"expect":{"ok":{"verb":"search","text":"foo"}}}
+{"id":"input:92","fn":"parseMarketplaceRequest","args":["search"],"expect":{"ok":{"error":"Usage: /marketplace search <text>"}}}
+{"id":"input:93","fn":"parseMarketplaceRequest","args":["search   a   b  "],"expect":{"ok":{"verb":"search","text":"a b"}}}
+{"id":"input:94","fn":"parseMarketplaceRequest","args":["indexes"],"expect":{"ok":{"verb":"indexes"}}}
+{"id":"input:95","fn":"parseMarketplaceRequest","args":["sources"],"expect":{"ok":{"verb":"indexes"}}}
+{"id":"input:96","fn":"parseMarketplaceRequest","args":["indexes x"],"expect":{"ok":{"error":"Usage: /marketplace indexes"}}}
+{"id":"input:97","fn":"parseMarketplaceRequest","args":["upgrade"],"expect":{"ok":{"error":"/upgrade is not ported: dsh-pi installs profile bundles by exact npm spec, without a marketplace catalog."}}}
+{"id":"input:98","fn":"parseMarketplaceRequest","args":["unknown"],"expect":{"ok":{"error":"Unknown /marketplace subcommand \"unknown\". Usage: /marketplace [list|install <package>|remove <package>]"}}}
+{"id":"input:99","fn":"parseMarketplaceRequest","args":["FOO bar"],"expect":{"ok":{"error":"Unknown /marketplace subcommand \"FOO\". Usage: /marketplace [list|install <package>|remove <package>]"}}}
+{"id":"input:100","fn":"parseMarketplaceRequest","args":["INSTALL pkg"],"expect":{"ok":{"verb":"install","spec":"pkg"}}}
+{"id":"input:101","fn":"profileCommand","args":["dsh-pi","add","pkg"],"expect":{"ok":{"command":"dsh","args":["plugin","--profile","dsh-pi","add","pkg"]}}}
+{"id":"input:102","fn":"profileCommand","args":["dsh-pi","remove","pkg@1.0.0"],"expect":{"ok":{"command":"dsh","args":["plugin","--profile","dsh-pi","remove","pkg@1.0.0"]}}}
+{"id":"input:103","fn":"profileCommand","args":["custom","add","@s/pkg@^1"],"expect":{"ok":{"command":"dsh","args":["plugin","--profile","custom","add","@s/pkg@^1"]}}}
+{"id":"input:104","fn":"profileCommand","args":["dsh-pi",null,"pkg"],"expect":{"ok":{"command":"dsh","args":["plugin","--profile","dsh-pi",null,"pkg"]}}}
+{"id":"input:105","fn":"profileCommand","args":["","add","x"],"expect":{"ok":{"command":"dsh","args":["plugin","--profile","","add","x"]}}}
+{"id":"input:106","fn":"marketplaceRows","args":[{"path":"/p/package.json","dependencies":[],"bundles":[]}],"expect":{"ok":[{"text":"Profile  /p/package.json","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"Packages","bold":true,"selectable":false},{"text":"  none declared","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"Bundles","bold":true,"selectable":false},{"text":"  none declared","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"Install or remove a package with /marketplace install|remove <pkg>; restart dsh-pi to load it.","tone":"dim","selectable":false}]}}
+{"id":"input:107","fn":"marketplaceRows","args":[{"path":"/p/package.json","dependencies":[{"name":"a","version":"1.0.0"},{"name":"b","version":"^2.0.0"}],"bundles":["x","y"]}],"expect":{"ok":[{"text":"Profile  /p/package.json","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"Packages","bold":true,"selectable":false},{"text":"  a  1.0.0","selectable":false},{"text":"  b  ^2.0.0","selectable":false},{"text":"","selectable":false},{"text":"Bundles","bold":true,"selectable":false},{"text":"  x","tone":"dim","selectable":false},{"text":"  y","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"Install or remove a package with /marketplace install|remove <pkg>; restart dsh-pi to load it.","tone":"dim","selectable":false}]}}
+{"id":"input:108","fn":"marketplaceRows","args":[{"path":"/p/package.json","dependencies":[{"name":"a","version":"unknown"}],"bundles":["only"]}],"expect":{"ok":[{"text":"Profile  /p/package.json","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"Packages","bold":true,"selectable":false},{"text":"  a  unknown","selectable":false},{"text":"","selectable":false},{"text":"Bundles","bold":true,"selectable":false},{"text":"  only","tone":"dim","selectable":false},{"text":"","selectable":false},{"text":"Install or remove a package with /marketplace install|remove <pkg>; restart dsh-pi to load it.","tone":"dim","selectable":false}]}}
+{"id":"input:109","fn":"marketplaceRows","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'path')"}}}
+{"id":"input:110","fn":"profileCommandReport","args":["install","pkg",{"code":0.0,"stdout":"ok","stderr":""}],"expect":{"ok":"Installed pkg into the dsh-pi profile. Restart dsh-pi to load it."}}
+{"id":"input:111","fn":"profileCommandReport","args":["remove","pkg",{"code":0.0,"stdout":"","stderr":""}],"expect":{"ok":"Removed pkg from the dsh-pi profile. Restart dsh-pi to unload it."}}
+{"id":"input:112","fn":"profileCommandReport","args":["install","pkg",{"code":1.0,"stdout":"","stderr":"  failed detail  "}],"expect":{"ok":"Install failed (exit 1): failed detail"}}
+{"id":"input:113","fn":"profileCommandReport","args":["install","pkg",{"code":2.0,"stdout":"  out detail  ","stderr":"   "}],"expect":{"ok":"Install failed (exit 2): out detail"}}
+{"id":"input:114","fn":"profileCommandReport","args":["remove","pkg",{"code":null,"stdout":"","stderr":""}],"expect":{"ok":"Removal failed (exit null)."}}
+{"id":"input:115","fn":"profileCommandReport","args":["install","pkg",{"code":1.0,"stdout":"","stderr":""}],"expect":{"ok":"Install failed (exit 1)."}}
+{"id":"input:116","fn":"profileCommandReport","args":["install","pkg",{"code":0.0,"stdout":"","stderr":"","error":"boom"}],"expect":{"ok":"Could not run the profile command: boom"}}
+{"id":"input:117","fn":"profileCommandReport","args":["remove","pkg",{"code":1.0,"stdout":"","stderr":"","error":null}],"expect":{"ok":"Could not run the profile command: null"}}
+{"id":"input:118","fn":"profileCommandReport","args":["other","pkg",{"code":0.0,"stdout":"","stderr":""}],"expect":{"ok":"Removed pkg from the dsh-pi profile. Restart dsh-pi to unload it."}}
+{"id":"input:119","fn":"profileCommandReport","args":["install","pkg",{"code":3.0,"stdout":"","stderr":"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}],"expect":{"ok":"Install failed (exit 3): xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}

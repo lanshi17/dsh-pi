@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CollabServer, isCollabEnabled, setCollabEnabled, stripTerminalControls } from '../src/collab.ts'
+import { CollabServer, isCollabEnabled, setCollabEnabled, stripTerminalControls } from '../src/shared/runtime/collab.ts'
 
 function readerOf(response: Response): { read: () => Promise<string>, cancel: () => Promise<void> } {
   const reader = response.body!.getReader()

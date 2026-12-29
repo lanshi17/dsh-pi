@@ -1,0 +1,6 @@
+{"fn":"taskLeaseId","args":[""]}
+{"fn":"taskLeaseId","args":["task-1"]}
+{"fn":"taskLeaseId","args":["abc:def"]}
+{"fn":"taskLeaseId","args":["hello world"]}
+{"fn":"taskLeaseId","args":["é😀"]}
+{"fn":"taskLeaseId","args":["line\nbreak"]}

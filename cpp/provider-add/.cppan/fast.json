@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "validProviderUrl": "bool",
+    "parseProviderAdd": "const cppan::Json*",
+    "providerSettingsValue": "const cppan::Json*"
+  }
+}

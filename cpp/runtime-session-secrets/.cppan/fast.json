@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "isSessionSecretName": "bool",
+    "listSessionSecrets": "const cppan::Json*",
+    "removeSessionSecret": "bool",
+    "clearSessionSecrets": "void",
+    "resolveSessionSecret": "const std::string*",
+    "sessionSecretEnvironment": "const std::map<std::string, std::string>*",
+    "sessionSecretVariableNames": "const std::vector<std::string>*",
+    "formatSessionSecretVariables": "std::string_view"
+  }
+}

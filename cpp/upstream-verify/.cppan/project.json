@@ -1,0 +1,86 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T10:08:11Z",
+  "unit": {
+    "name": "verify",
+    "module": "scripts.upstream.verify",
+    "file": "../../scripts/upstream/verify.mjs",
+    "package_root": "../..",
+    "lang": "js",
+    "lines": 89
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "completeSmoke",
+      "line": 22,
+      "params": [
+        {
+          "name": "stdout",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "stderr",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "count",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Bun prints the test summary on stderr; require the exact expected count."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "verifyBuild",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "verify",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "budgets",
+      "reason": "kept in JavaScript: depends on semver range policy in upstream release tooling"
+    }
+  ],
+  "imports": [
+    "node:child_process",
+    "node:fs/promises",
+    "node:path",
+    "../../bin/dsh-child.mjs",
+    "./releases.mjs",
+    "./sync.mjs"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

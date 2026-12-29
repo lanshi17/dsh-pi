@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "pasteLineCount": "double",
+    "shouldCollapsePaste": "bool",
+    "pasteLinesMeta": "std::string_view",
+    "imagePasteMeta": "std::string_view",
+    "referencesAttachments": "bool",
+    "pasteAttachmentContext": "std::string_view",
+    "decodeMacClipboardHex": "const cppan::Json*",
+    "decodePowerShellImage": "const cppan::Json*",
+    "pastedImagePath": "const cppan::Json*"
+  }
+}

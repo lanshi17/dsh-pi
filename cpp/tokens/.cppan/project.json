@@ -1,0 +1,215 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:41:54Z",
+  "unit": {
+    "name": "tokens",
+    "module": "src.terminal.core.tokens",
+    "file": "../../src/terminal/core/tokens.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 118
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/tokens.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "recordTokenUsage",
+      "line": 31,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "turn",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "step",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "usage",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Fold one step's usage into the running totals, replacing any prior usage logged for the same turn/step; totals is Running totals mutated in place; turn is Turn index of the usage; step is Step index of the usage; usage is The step's token usage."
+      ],
+      "risks": []
+    },
+    {
+      "name": "recordEventUsage",
+      "line": 48,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "event",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Fold a usage-bearing session event into the running totals; totals is Running totals mutated in place; event is Session event; ignored when it carries no usage."
+      ],
+      "risks": []
+    },
+    {
+      "name": "cacheHitRate",
+      "line": 61,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Share of billed input (prompt) tokens served from the provider cache, as an integer percent, or `undefined` before any input is billed (avoids 0/0 and a meaningless rate on an empty session); totals is Running totals to measure; returns The cache hit rate percent, or `undefined` when no input is billed."
+      ],
+      "risks": []
+    },
+    {
+      "name": "sessionTokens",
+      "line": 68,
+      "params": [
+        {
+          "name": "session",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Fold every usage-bearing event in a session into fresh totals; session is Session whose events supply usage; returns The accumulated token totals."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatTokens",
+      "line": 80,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a token count with a compact k/m suffix for the footer; value is Token count; returns The compact display string."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCompactTokens",
+      "line": 88,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a token count with the compact uppercase suffix used in one-line compaction notices (`284K`, `9.5K`, `1.2M`); value is Token count; returns The compact display string with no trailing `.0`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatTokenArrow",
+      "line": 105,
+      "params": [
+        {
+          "name": "before",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "after",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format before → after compaction sizes as a direct arrow phrase; before is Token count before compaction; after is Token count after compaction; returns For example `284K → 224K tokens`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "usageLines",
+      "line": 110,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Shared by the session summary and both stats panels."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

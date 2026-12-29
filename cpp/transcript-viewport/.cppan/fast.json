@@ -1,0 +1,13 @@
+{
+  "structs": {
+    "TranscriptScrollStateFast": [
+      {
+        "type": "bool",
+        "name": "offset_from_top_undefined"
+      }
+    ]
+  },
+  "functions": {
+    "createTranscriptScrollState": "TranscriptScrollStateFast"
+  }
+}

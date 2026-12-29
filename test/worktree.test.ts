@@ -16,8 +16,8 @@ import {
   resolveWorktreeTarget,
   worktreePathFor,
   worktreeRows,
-} from '../src/terminal/chat/worktree.ts'
-import { GitError, type GitCommandOutput, type GitRunner } from '../src/terminal/chat/git.ts'
+} from '../src/terminal/chat/git/worktree.ts'
+import { GitError, type GitCommandOutput, type GitRunner } from '../src/terminal/chat/git/git.ts'
 
 function ok(stdout: string): GitCommandOutput {
   return { code: 0, stdout, stderr: '' }

@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "readOcrSettings": "const cppan::Json*"
+  }
+}

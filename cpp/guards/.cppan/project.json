@@ -1,0 +1,66 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T18:09:40Z",
+  "unit": {
+    "name": "guards",
+    "module": "src.shared.contracts.guards",
+    "file": "../../src/shared/contracts/guards.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 18
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/contracts/guards.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "isRecord",
+      "line": 11,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Narrow an unknown value to a plain JSON object."
+      ],
+      "risks": []
+    },
+    {
+      "name": "recordOf",
+      "line": 16,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Narrow an unknown value to a plain record, or undefined when it is not one."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

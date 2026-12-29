@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:27:32Z",
+  "unit": {
+    "name": "retry",
+    "module": "src.terminal.chat.session.retry",
+    "file": "../../src/terminal/chat/session/retry.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 132
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/retry.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "retryablePrompt",
+      "line": 111,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Find the prompt that started the last failed turn; events is durable session events in log order; returns the prompt to re-queue, or the reason there is none."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

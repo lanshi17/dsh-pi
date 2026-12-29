@@ -1,0 +1,61 @@
+{"fn": "recognize", "args": [""]}
+{"fn": "recognize", "args": ["   "]}
+{"fn": "recognize", "args": ["hello"]}
+{"fn": "recognize", "args": ["Hello there"]}
+{"fn": "recognize", "args": ["hi!"]}
+{"fn": "recognize", "args": ["explain this"]}
+{"fn": "recognize", "args": ["what is it?"]}
+{"fn": "recognize", "args": ["how do I do this"]}
+{"fn": "recognize", "args": ["why?"]}
+{"fn": "recognize", "args": ["你好"]}
+{"fn": "recognize", "args": ["你好？"]}
+{"fn": "recognize", "args": ["你好吗"]}
+{"fn": "recognize", "args": ["fix the failing test"]}
+{"fn": "recognize", "args": ["debug this error"]}
+{"fn": "recognize", "args": ["修复这个问题"]}
+{"fn": "recognize", "args": ["报错处理"]}
+{"fn": "recognize", "args": ["implement a function"]}
+{"fn": "recognize", "args": ["refactor code"]}
+{"fn": "recognize", "args": ["写代码"]}
+{"fn": "recognize", "args": ["开发功能"]}
+{"fn": "recognize", "args": ["research sources"]}
+{"fn": "recognize", "args": ["search docs"]}
+{"fn": "recognize", "args": ["研究一下"]}
+{"fn": "recognize", "args": ["比较方案"]}
+{"fn": "recognize", "args": ["rename file"]}
+{"fn": "recognize", "args": ["copy and move files"]}
+{"fn": "recognize", "args": ["read this"]}
+{"fn": "recognize", "args": ["删除文件"]}
+{"fn": "recognize", "args": ["plan the roadmap"]}
+{"fn": "recognize", "args": ["design system"]}
+{"fn": "recognize", "args": ["规划任务"]}
+{"fn": "recognize", "args": ["设计架构"]}
+{"fn": "recognize", "args": ["workflow run"]}
+{"fn": "recognize", "args": ["parallel tasks"]}
+{"fn": "recognize", "args": ["delegate to agent"]}
+{"fn": "recognize", "args": ["并行执行"]}
+{"fn": "recognize", "args": ["/supervisor do this"]}
+{"fn": "recognize", "args": ["/supervisor"]}
+{"fn": "recognize", "args": ["/model run"]}
+{"fn": "recognize", "args": ["/foo-bar x"]}
+{"fn": "recognize", "args": ["/foo-bar!"]}
+{"fn": "recognize", "args": ["/foo/bar"]}
+{"fn": "recognize", "args": ["/"]}
+{"fn": "recognize", "args": ["//x"]}
+{"fn": "recognize", "args": ["/404 ok"]}
+{"fn": "recognize", "args": ["without breaking tests"]}
+{"fn": "recognize", "args": ["must run only fast"]}
+{"fn": "recognize", "args": ["Avoid dangerous ops."]}
+{"fn": "recognize", "args": ["DO NOT delete"]}
+{"fn": "recognize", "args": ["不要删除文件。必须测试"]}
+{"fn": "recognize", "args": ["仅限只读"]}
+{"fn": "recognize", "args": ["multiple constraints: must test. never skip?"]}
+{"fn": "recognize", "args": ["use #123 and `code` and https://example.com/a?b=c and src/a.ts and foo.md and plain"]}
+{"fn": "recognize", "args": ["#abc no `unclosed and https:// example.com"]}
+{"fn": "recognize", "args": ["check 1.2.3 and a-b_c/d.e and http://x/y and 文件.ts"]}
+{"fn": "recognize", "args": ["fix without tests and implement feature"]}
+{"fn": "recognize", "args": ["unknown garbled text"]}
+{"fn": "recognize", "args": ["question?"]}
+{"fn": "recognize", "args": ["question？"]}
+{"fn": "recognize", "args": ["helloWorld"]}
+{"fn": "recognize", "args": ["hi_there"]}

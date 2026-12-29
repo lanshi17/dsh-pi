@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "userHomeDirectory": "std::string_view",
+    "usesTmpWorkspace": "bool",
+    "defaultSessionWorkspace": "std::string_view",
+    "prepareSessionWorkspace": "std::string_view"
+  }
+}

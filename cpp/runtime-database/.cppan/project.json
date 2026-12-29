@@ -1,0 +1,80 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T01:16:41Z",
+  "unit": {
+    "name": "database",
+    "module": "src.shared.runtime.database",
+    "file": "../../src/shared/runtime/database.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 99
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/runtime/database.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "assertDatabaseSchema",
+      "line": 34,
+      "params": [
+        {
+          "name": "db",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "label",
+          "annotation": "Any",
+          "default": "database",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Accept an empty, legacy unversioned dsh-pi database, or this build's exact schema; a newer schema, a foreign database or an unknown legacy table is refused before any service can read or mutate it; db is open application database; label is file or operation label used in diagnostics."
+      ],
+      "risks": []
+    },
+    {
+      "name": "ensureDatabaseSchema",
+      "line": 51,
+      "params": [
+        {
+          "name": "db",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "label",
+          "annotation": "Any",
+          "default": "database",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate and stamp a new, legacy or current database with this build's identity; callers that already hold a write transaction may call this inside it; db is open application database; label is file or operation label used in diagnostics."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

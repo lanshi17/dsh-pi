@@ -1,0 +1,13 @@
+{"fn":"castHeader","args":[80,24,"bash","xterm-256color",1700000000123]}
+{"fn":"castHeader","args":[80,24,null,null,0]}
+{"fn":"castHeader","args":[80,24,1,true,999]}
+{"fn":"castHeader","args":[80.5,23.25,"zsh","screen",-1500]}
+{"fn":"castHeader","args":[0,0,"","",-1]}
+{"fn":"castHeader","args":[80,24,"a\"b\\c\n\t\u0001","t\u007f",1234567890]}
+{"fn":"castEvent","args":[0,""]}
+{"fn":"castEvent","args":[1.5,"hello"]}
+{"fn":"castEvent","args":[0.001,"line1\nline2"]}
+{"fn":"castEvent","args":[12.345,"quote \" and \\ and \u0000\u001f"]}
+{"fn":"castEvent","args":[-0.5,"x"]}
+{"fn":"castEvent","args":[10,"emoji 😀 中文"]}
+{"fn":"castEvent","args":[10,"tab\tcr\r"]}

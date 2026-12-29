@@ -1,0 +1,23 @@
+{"fn":"providerKeyRef","args":["BASE",1]}
+{"fn":"providerKeyRef","args":["BASE",0]}
+{"fn":"providerKeyRef","args":["BASE",-5]}
+{"fn":"providerKeyRef","args":["BASE",2]}
+{"fn":"providerKeyRef","args":["BASE",10]}
+{"fn":"providerKeyRef","args":["BASE",2.5]}
+{"fn":"providerKeyRef","args":["BASE",1.2]}
+{"fn":"providerKeyRef","args":["",2]}
+{"fn":"providerKeyRef","args":["",1]}
+{"fn":"providerKeyRef","args":["é",2]}
+{"fn":"maskProviderKeyPrefix","args":[""]}
+{"fn":"maskProviderKeyPrefix","args":["   "]}
+{"fn":"maskProviderKeyPrefix","args":["\n\t"]}
+{"fn":"maskProviderKeyPrefix","args":["abc"]}
+{"fn":"maskProviderKeyPrefix","args":["abcdefghijk"]}
+{"fn":"maskProviderKeyPrefix","args":["abcdefghijkl"]}
+{"fn":"maskProviderKeyPrefix","args":["abcdefghijklmnopqrst"]}
+{"fn":"maskProviderKeyPrefix","args":["  abcdefghijkl  "]}
+{"fn":"maskProviderKeyPrefix","args":["éééééééééééé"]}
+{"fn":"maskProviderKeyPrefix","args":["ééééééééééé"]}
+{"fn":"maskProviderKeyPrefix","args":["😀😀😀😀😀😀😀😀😀😀😀😀"]}
+{"fn":"maskProviderKeyPrefix","args":["😀😀😀😀😀😀😀😀😀😀😀"]}
+{"fn":"maskProviderKeyPrefix","args":["abc\ndef"]}

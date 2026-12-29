@@ -1,0 +1,48 @@
+{
+  "unit": "session-preview",
+  "module": "src.terminal.chat.session.session-preview",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/session-preview.ts",
+  "lines": 55,
+  "functions": [
+    {
+      "name": "summarizeSessionPreview",
+      "line": 25,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "maxLines",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "timestamps",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "The last few conversation messages, oldest first; tool traffic, injected context, developer messages and empty bodies are skipped so the preview reads like a conversation, not a log dump; events is durable session events in append order; maxLines is maximum excerpts to return; timestamps prefixes each excerpt with its local `MM-DD HH:MM` time; returns plain one-line excerpts prefixed with `You:` or `Assistant:`."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

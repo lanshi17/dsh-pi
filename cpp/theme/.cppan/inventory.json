@@ -1,0 +1,96 @@
+{
+  "unit": "theme",
+  "module": "src.terminal.core.theme",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/theme.ts",
+  "lines": 472,
+  "functions": [
+    {
+      "name": "normalizePaletteFlavor",
+      "line": 131,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Normalize a user-typed or settings-persisted flavor."
+      ],
+      "risks": []
+    },
+    {
+      "name": "paletteSpec",
+      "line": 215,
+      "params": [
+        {
+          "name": "scheme",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "flavor",
+          "annotation": "Any",
+          "default": "ansi",
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "brandText",
+      "line": 310,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Paint trusted static DeepSeek brand art with the official `#4D6BFE` ink; text is static brand text or raster cells; returns text wrapped in the official truecolor foreground and a foreground reset."
+      ],
+      "risks": []
+    },
+    {
+      "name": "gradientText",
+      "line": 337,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Paint `text` left-to-right in the DeepSeek brand gradient with per-character 24-bit foreground codes, resetting to the default foreground at the end; foreground-only, so it stays legible on any terminal background; text is text to colorize, sampled once per character; returns `text` wrapped in truecolor SGR foreground codes."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

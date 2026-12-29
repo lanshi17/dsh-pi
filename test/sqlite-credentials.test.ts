@@ -6,15 +6,15 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { Context } from '@deepseek-ai/cordis'
 import { credentialKey, credentialRef } from '@deepseek-ai/dsh-credentials'
-import { openDatabase } from '../src/database.js'
+import { openDatabase } from '../src/shared/runtime/database.js'
 import {
   clearSessionSecrets, listSessionSecrets, protectChatText, removeSessionSecret, resolveSessionSecret,
-} from '../src/session-secrets.js'
-import { QuestionDialog } from '../src/terminal/components/dialogs.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+} from '../src/shared/runtime/session-secrets.js'
+import { QuestionDialog } from '../src/terminal/components/dialogs/dialogs.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import SqliteCredentialProvider, {
   listStoredCredentials, removeStoredCredential, setStoredKey, verifyCredentialKey,
-} from '../src/sqlite-credentials.js'
+} from '../src/storage/sqlite/sqlite-credentials.js'
 
 function home(t: TestContext): string {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-pi-credentials-'))

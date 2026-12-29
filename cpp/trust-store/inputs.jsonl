@@ -1,0 +1,11 @@
+{"fn":"sha256Text","args":[""]}
+{"fn":"sha256Text","args":["abc"]}
+{"fn":"sha256Text","args":["hello world"]}
+{"fn":"sha256Text","args":["你好"]}
+{"fn":"sha256Text","args":["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}
+{"fn":"readTrustFile","args":["/nonexistent/trust.json"]}
+{"fn":"readTrustFile","args":[""]}
+{"fn":"readTrustFile","args":["package.json"]}
+{"fn":"readTrustFile","args":["CHANGELOG.md"]}
+{"fn":"writeTrustFile","args":["",null]}
+{"fn":"writeTrustFile","args":["",{"a":"b"}]}

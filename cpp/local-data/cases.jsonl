@@ -1,0 +1,9 @@
+{"id":"port:0","fn":"privateDirectory","args":["/tmp","dsh-cpp-local-data-dir-1"],"expect":{"ok":"/tmp/dsh-cpp-local-data-dir-1"}}
+{"id":"port:1","fn":"privateDirectory","args":["/tmp","dsh-cpp-local-data-dir-1"],"expect":{"ok":"/tmp/dsh-cpp-local-data-dir-1"}}
+{"id":"port:2","fn":"privateDirectory","args":["/proc/self/cwd/fixtures/link-parent","link"],"expect":{"err":{"type":"Error","msg":"Expected a private directory at /proc/self/cwd/fixtures/link-parent/link"}}}
+{"id":"port:3","fn":"packaged","args":["/x/node_modules/pkg"],"expect":{"ok":true}}
+{"id":"port:4","fn":"packaged","args":["/x/node_modules2/pkg"],"expect":{"ok":false}}
+{"id":"port:5","fn":"packaged","args":["C:\\x\\node_modules\\pkg"],"expect":{"ok":true}}
+{"id":"port:6","fn":"packaged","args":["/plain/path"],"expect":{"ok":false}}
+{"id":"port:7","fn":"localEnvironment","args":["/proc/self/cwd/fixtures/root","/proc/self/cwd/fixtures/pkg-host"],"expect":{"ok":"/proc/self/cwd/fixtures/root/data/dsh"}}
+{"id":"port:8","fn":"localEnvironment","args":["/x/node_modules/pkg","/proc/self/cwd/fixtures/pkg-host"],"expect":{"ok":"/proc/self/cwd/fixtures/pkg-host/.dsh-pi/data/dsh"}}

@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "registryAssetName": "std::string_view",
+    "nextPatchVersion": "std::string_view"
+  }
+}

@@ -1,0 +1,16 @@
+{"id":"bootAgent:0","fn":"bootAgent","args":[null,"",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:0","fn":"bootAgent","args":[null,"main",null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'get')"}}}
+{"id":"input:1","fn":"bootAgent","args":[5,"",""],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:2","fn":"bootAgent","args":[0,"x","s1"],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:3","fn":"bootAgent","args":["x","main",5],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:4","fn":"bootAgent","args":["","",{}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:5","fn":"bootAgent","args":[true,"x",null],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:6","fn":"bootAgent","args":[false,"main",""],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:7","fn":"bootAgent","args":[[],"","s1"],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:8","fn":"bootAgent","args":[[1],"x",5],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:9","fn":"bootAgent","args":[{},"main",{}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:10","fn":"bootAgent","args":[{"get":null},"",null],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:11","fn":"bootAgent","args":[{"get":5},"x",""],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:12","fn":"bootAgent","args":[{"get":{}},"main","s1"],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:13","fn":"bootAgent","args":[{"get":[]},"",5],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}
+{"id":"input:14","fn":"bootAgent","args":[{"get":"x"},"x",{}],"expect":{"err":{"type":"TypeError","msg":"ctx.get is not a function"}}}

@@ -1,0 +1,72 @@
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "DSH_CHAT_ABC", "kind": "key", "createdAt": 1}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "DSH_CHAT_ABC", "kind": "key", "createdAt": 1}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R1", "name": "MY_KEY", "kind": "token", "createdAt": 1}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R1", "name": "MY_KEY", "kind": "token", "createdAt": 1}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R2", "name": "", "kind": "private key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R2", "name": "", "kind": "private key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R3", "name": null, "kind": "credential"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R3", "name": null, "kind": "credential"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R4", "name": "X", "kind": "unknown"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R4", "name": "X", "kind": "unknown"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R5", "name": "X"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R5", "name": "X"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R6", "name": "X", "kind": null}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R6", "name": "X", "kind": null}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R7", "name": "X", "kind": ""}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R7", "name": "X", "kind": ""}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R8", "name": "X", "kind": 5}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R8", "name": "X", "kind": 5}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"name": "N", "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"name": "N", "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": null, "name": "N", "kind": "token"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": null, "name": "N", "kind": "token"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": 5, "name": "N", "kind": "credential"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": 5, "name": "N", "kind": "credential"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": true, "name": "N", "kind": "private key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": true, "name": "N", "kind": "private key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": ["a", "b"], "name": "N", "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": ["a", "b"], "name": "N", "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": {"x": 1}, "name": "N", "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": {"x": 1}, "name": "N", "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": 5, "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": 5, "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": true, "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": true, "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": false, "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": false, "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": 0, "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": 0, "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": ["a", "b"], "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": ["a", "b"], "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": {"x": 1}, "kind": "key"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": {"x": 1}, "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": null, "kind": "unknown"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": null, "kind": "unknown"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": "", "kind": "unknown"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": "", "kind": "unknown"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": null, "kind": null}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "name": null, "kind": null}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "createdAt": 0, "kind": "credential"}, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "R", "createdAt": 0, "kind": "credential"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [null, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [null, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [5, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [5, true]}
+{"fn": "sessionSecretChoiceLabel", "args": ["str", false]}
+{"fn": "sessionSecretChoiceLabel", "args": ["str", true]}
+{"fn": "sessionSecretChoiceLabel", "args": [true, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [true, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [false, false]}
+{"fn": "sessionSecretChoiceLabel", "args": [false, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [[], false]}
+{"fn": "sessionSecretChoiceLabel", "args": [[], true]}
+{"fn": "sessionSecretChoiceLabel", "args": [["R"], false]}
+{"fn": "sessionSecretChoiceLabel", "args": [["R"], true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "引用😀", "name": "密钥🔑", "kind": "key"}, true]}
+{"fn": "sessionSecretChoiceLabel", "args": [{"ref": "引用😀", "name": "密钥🔑", "kind": "key"}, false]}

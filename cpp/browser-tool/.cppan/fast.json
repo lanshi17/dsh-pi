@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "createBrowserTool": "const cppan::Json*",
+    "registerBrowserTool": "void"
+  }
+}

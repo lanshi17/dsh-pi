@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { latestTodos } from '../src/terminal/chat/todo.js'
-import { eventCounts, shortSession } from '../src/terminal/pi.js'
+import { latestTodos } from '../src/terminal/core/todo.js'
+import { eventCounts, shortSession } from '../src/terminal/components/panels.js'
 
 function event(type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { type, data } as unknown as SessionEvent

@@ -1,0 +1,142 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T16:48:03Z",
+  "unit": {
+    "name": "content",
+    "module": "src.terminal.components.transcript.content",
+    "file": "../../src/terminal/components/transcript/content.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 71
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/components/transcript/content.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "contentText",
+      "line": 6,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Flatten content blocks into a single display string, naming unknown (plugin-extended) block types; content is Content blocks to flatten; returns the concatenated display text."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isAttachmentContextText",
+      "line": 31,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one text block is the hidden attachment payload companion of a user prompt; text is text block content; returns true when the block starts as an attachment context record."
+      ],
+      "risks": []
+    },
+    {
+      "name": "withoutAttachmentContext",
+      "line": 36,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Drop the separate attachment context block, including records written by older versions."
+      ],
+      "risks": []
+    },
+    {
+      "name": "transcriptUserText",
+      "line": 41,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Keep the original prompt and hide its separate attachment block, including older logs."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assistantText",
+      "line": 54,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Flatten an assistant message without duplicating tool-call blocks rendered separately."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseArguments",
+      "line": 65,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse tool-call arguments from their JSON source; raw is Raw JSON arguments text; returns the parsed value, or the raw text with `valid: false` on parse failure."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

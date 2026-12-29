@@ -1,0 +1,28 @@
+{"fn":"parseJoinUrl","args":["https://example.com"]}
+{"fn":"parseJoinUrl","args":[""]}
+{"fn":"parseJoinUrl","args":["   "]}
+{"fn":"parseJoinUrl","args":["not a url"]}
+{"fn":"parseJoinUrl","args":["ftp://example.com"]}
+{"fn":"parseJoinUrl","args":["javascript:alert(1)"]}
+{"fn":"parseJoinUrl","args":["file:///etc/passwd"]}
+{"fn":"parseJoinUrl","args":["https://user:pass@example.com/x"]}
+{"fn":"parseJoinUrl","args":["https://user@example.com/x"]}
+{"fn":"parseJoinUrl","args":["https://@example.com"]}
+{"fn":"parseJoinUrl","args":["https://example.com/"]}
+{"fn":"parseJoinUrl","args":["https://EXAMPLE.COM/path?t=abc#frag"]}
+{"fn":"parseJoinUrl","args":["http://localhost:8080/path?t=x"]}
+{"fn":"parseJoinUrl","args":["https://example.com:443/"]}
+{"fn":"parseJoinUrl","args":["http://example.com:80/x"]}
+{"fn":"parseJoinUrl","args":["http://example.com:8080"]}
+{"fn":"parseJoinUrl","args":["  https://example.com/a  "]}
+{"fn":"parseJoinUrl","args":["https://example.com/a b"]}
+{"fn":"parseJoinUrl","args":["http://"]}
+{"fn":"parseJoinUrl","args":["https://example.com:bad"]}
+{"fn":"parseJoinUrl","args":["https://example.com:99999"]}
+{"fn":"looksLikeCollabViewer","args":[""]}
+{"fn":"looksLikeCollabViewer","args":["EventSource"]}
+{"fn":"looksLikeCollabViewer","args":["/events"]}
+{"fn":"looksLikeCollabViewer","args":["EventSource('/events')"]}
+{"fn":"looksLikeCollabViewer","args":["new EventSource('/events?t=x')"]}
+{"fn":"looksLikeCollabViewer","args":["eventsource /events"]}
+{"fn":"looksLikeCollabViewer","args":["x /events EventSource y"]}

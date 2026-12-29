@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "pluginMarketplaceView": "const cppan::Json*"
+  }
+}

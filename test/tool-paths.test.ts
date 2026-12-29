@@ -3,11 +3,11 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { resolveConfig } from '../src/config.js'
-import { loadMemory } from '../src/memory.js'
-import { createMemoryTool } from '../src/memory-tool.js'
-import { loadRules } from '../src/rules.js'
-import { createRuleTool } from '../src/tool.js'
+import { resolveConfig } from '../src/shared/config/config.js'
+import { loadMemory } from '../src/tools/memory/memory.js'
+import { createMemoryTool } from '../src/tools/memory/memory-tool.js'
+import { loadRules } from '../src/security/rules.js'
+import { createRuleTool } from '../src/tools/tool.js'
 
 function fixture(): { root: string; config: ReturnType<typeof resolveConfig>; cleanup(): void } {
   const root = mkdtempSync(join(tmpdir(), 'dsh-pi-tools-'))

@@ -1,0 +1,141 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-29T02:20:56Z",
+  "unit": {
+    "name": "images",
+    "module": "src.terminal.core.images",
+    "file": "../../src/terminal/core/images.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 104
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "imageLine",
+      "line": 48,
+      "params": [
+        {
+          "name": "line",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse one standalone markdown image line; line is a single source line; returns the reference, or undefined for any other line."
+      ],
+      "risks": []
+    },
+    {
+      "name": "splitImages",
+      "line": 57,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Split markdown into ordinary segments and standalone image lines; text is markdown source; returns ordered parts; image parts carry their reference."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolveImagePath",
+      "line": 80,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Resolve one markdown path against the session workspace; path is absolute, `~`-relative, or workspace-relative path; cwd is session workspace; returns the absolute path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readLocalImage",
+      "line": 86,
+      "params": [
+        {
+          "name": "path",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "maxBytes",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read one local image for the terminal renderer; path is markdown path; cwd is session workspace; maxBytes is size cap; returns the encoded image, or undefined when unsupported, missing or too large."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [
+    "node:fs",
+    "node:path",
+    "../../shared/text/utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-29T03:10:03Z",
+  "unit": {
+    "name": "prompts",
+    "module": "src.shared.text.prompts",
+    "file": "../../src/shared/text/prompts.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 127
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "promptOverlayDirs",
+      "line": 39,
+      "params": [
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the workspace and user prompt override directories; config is resolved plugin config; cwd is session workspace for the relative project directory; returns absolute overlay directories in precedence order."
+      ],
+      "risks": []
+    },
+    {
+      "name": "setPromptOverlayDirs",
+      "line": 48,
+      "params": [
+        {
+          "name": "dirs",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Update the overlay directories consulted by {@link loadPrompt}; dirs is overlay directories; an undefined lane is skipped."
+      ],
+      "risks": []
+    },
+    {
+      "name": "resolvePromptAsset",
+      "line": 81,
+      "params": [
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dirs",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve one prompt through project override, user override, then package; name is path below `prompts/`, without the `.md` suffix; dirs is overlay directories; defaults to the active activation context; returns the winning asset, or undefined when no lane provides it."
+      ],
+      "risks": []
+    },
+    {
+      "name": "loadPrompt",
+      "line": 94,
+      "params": [
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dirs",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Load one packaged prompt file; name is path below `prompts/`, without the `.md` suffix; dirs is overlay directories; defaults to the active activation context; returns the trimmed prompt text; throws when the packaged prompt is missing or empty."
+      ],
+      "risks": []
+    },
+    {
+      "name": "renderPrompt",
+      "line": 101,
+      "params": [
+        {
+          "name": "name",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "dirs",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Render one packaged prompt with simple `{{name}}` substitutions; name is path below `prompts/`, without the `.md` suffix; values is placeholder values; every placeholder in the file is expected; dirs is overlay directories; defaults to the active activation context; returns the rendered prompt."
+      ],
+      "risks": []
+    },
+    {
+      "name": "listBuiltinPromptNames",
+      "line": 124,
+      "params": [
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "List the prompt names packaged under `prompts/`; returns sorted names without the `.md` suffix, slash-separated for nested files."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "safePromptName",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "readPromptFile",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "packagedPrompt",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "collectPromptNames",
+      "reason": "not exported from the module"
+    }
+  ],
+  "imports": [
+    "node:fs",
+    "node:path",
+    "../config/config.js",
+    "../config/package-files.js",
+    "./utils.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

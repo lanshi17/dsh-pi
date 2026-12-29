@@ -1,0 +1,144 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:31:26Z",
+  "unit": {
+    "name": "stream",
+    "module": "src.providers.stream",
+    "file": "../../src/providers/stream.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 166
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "parseRetryAfterMs",
+      "line": 47,
+      "params": [
+        {
+          "name": "headers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse an HTTP Retry-After header into a positive millisecond delay, when valid."
+      ],
+      "risks": []
+    },
+    {
+      "name": "classifyHttpFailure",
+      "line": 55,
+      "params": [
+        {
+          "name": "status",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "message",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "detail",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        },
+        {
+          "name": "headers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Classify a provider HTTP error status into the canonical DSH retry taxonomy."
+      ],
+      "risks": []
+    },
+    {
+      "name": "classifyFailureDetail",
+      "line": 80,
+      "params": [
+        {
+          "name": "detail",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Classify an in-band provider error message/code, returning undefined when it carries no queue signal."
+      ],
+      "risks": []
+    },
+    {
+      "name": "classifyProviderFailure",
+      "line": 89,
+      "params": [
+        {
+          "name": "error",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "aborted",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Classify a thrown provider/fetch/stream error while preserving the full cause chain."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "sseLines",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    }
+  ],
+  "imports": [
+    "@deepseek-ai/dsh-llm"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

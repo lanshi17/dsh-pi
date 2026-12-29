@@ -1,0 +1,13 @@
+{"id":"createThemeCommands:0","fn":"createThemeCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'piPanelDeps' of 'deps' as it is null."}}}
+{"id":"input:0","fn":"createThemeCommands","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot destructure property 'piPanelDeps' of 'deps' as it is null."}}}
+{"id":"input:1","fn":"createThemeCommands","args":[{}],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:2","fn":"createThemeCommands","args":[5],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:3","fn":"createThemeCommands","args":[0],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:4","fn":"createThemeCommands","args":["x"],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:5","fn":"createThemeCommands","args":[""],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:6","fn":"createThemeCommands","args":[true],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:7","fn":"createThemeCommands","args":[false],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:8","fn":"createThemeCommands","args":[[]],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:9","fn":"createThemeCommands","args":[[1]],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:10","fn":"createThemeCommands","args":[{"a":1}],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}
+{"id":"input:11","fn":"createThemeCommands","args":[{"ctx":null,"agent":null,"deps":5}],"expect":{"ok":{"openThemePicker":{"$opaque":"function"},"runTheme":{"$opaque":"function"}}}}

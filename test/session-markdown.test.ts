@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SessionEvent } from '@deepseek-ai/dsh-session'
-import { renderSessionMarkdown, type SessionMarkdownMeta } from '../src/terminal/chat/session-markdown.ts'
+import { renderSessionMarkdown, type SessionMarkdownMeta } from '../src/terminal/chat/session/session-markdown.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { seq, time: seq, type, data } as unknown as SessionEvent

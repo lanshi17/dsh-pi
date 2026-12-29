@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "isQuotaFailure": "bool",
+    "routeKey": "std::string_view",
+    "rankFailoverRoutes": "const cppan::Json*",
+    "selectFailoverRoute": "const cppan::Json*"
+  }
+}

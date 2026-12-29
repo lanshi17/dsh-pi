@@ -1,0 +1,70 @@
+{
+  "unit": "provider-add",
+  "module": "src.shared.providers.provider-add",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/providers/provider-add.ts",
+  "lines": 176,
+  "functions": [
+    {
+      "name": "validProviderUrl",
+      "line": 10,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "parseProviderAdd",
+      "line": 77,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse `/provider add` or `dsh-pi data provider set` arguments."
+      ],
+      "risks": []
+    },
+    {
+      "name": "providerSettingsValue",
+      "line": 144,
+      "params": [
+        {
+          "name": "profile",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `llm-pi-ai` settings value for one route."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

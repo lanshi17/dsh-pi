@@ -1,0 +1,33 @@
+{"fn":"parseProposalJson","args":["{\"files\":{\"a.txt\":\"hello\"},\"rationale\":\"why\",\"optimizer_id\":\"opt\"}"]}
+{"fn":"parseProposalJson","args":["```json\n{\"files\":{},\"rationale\":\"r\",\"n\":1}\n```"]}
+{"fn":"parseProposalJson","args":["```\n{\"a\":true,\"b\":[1,2.5,null,\"x\"]}\n```"]}
+{"fn":"parseProposalJson","args":["Here is the proposal:\n{\"a\":1,\"b\":{\"c\":2}}\nThanks"]}
+{"fn":"parseProposalJson","args":["  {\"a\":\"x\"}  "]}
+{"fn":"parseProposalJson","args":["```json\n{\"a\":1}"]}
+{"fn":"parseProposalJson","args":["{\"a\":1} ```"]}
+{"fn":"parseProposalJson","args":["not json"]}
+{"fn":"parseProposalJson","args":["[1,2]"]}
+{"fn":"parseProposalJson","args":["\"x\""]}
+{"fn":"parseProposalJson","args":["42"]}
+{"fn":"parseProposalJson","args":["null"]}
+{"fn":"parseProposalJson","args":["true"]}
+{"fn":"parseProposalJson","args":[""]}
+{"fn":"parseProposalJson","args":["{bad}"]}
+{"fn":"parseProposalJson","args":["{\"a\":1,\"b\":\"line\\nquote\\\"\"}"]}
+{"fn":"optimizerRequestPayload","args":[{"config":{},"cwd":"/w","target":{"kind":"skill","id":"skill:x","name":"X","path":"/p"},"scope":"project","baseFiles":{"a":"1"},"feedback":"fb","signals":{"totalCalls":2}}]}
+{"fn":"optimizerRequestPayload","args":[{"target":{"kind":"prompt","id":"prompt:persona","name":"Persona"},"scope":"user","baseFiles":{},"feedback":"","signals":{}}]}
+{"fn":"optimizerRequestPayload","args":[{"target":{"kind":"command","id":"command:r","name":"R","path":null},"scope":"project","baseFiles":{"a":"b"},"feedback":"f","signals":{"x":1},"extra":true}]}
+{"fn":"optimizerRequestPayload","args":[{"target":{"kind":"other","id":"id","name":"n"},"scope":null,"baseFiles":null,"feedback":null,"signals":null}]}
+{"fn":"optimizerRequestPayload","args":[{}]}
+{"fn":"optimizerRequestPayload","args":[{"target":null}]}
+{"fn":"optimizerRequestPayload","args":[null]}
+{"fn":"optimizerRequestPayload","args":[{"target":{}}]}
+{"fn":"renderCandidateDiff","args":[{"a.txt":"hello\n"},{"a.txt":"hello world\n"},20000]}
+{"fn":"renderCandidateDiff","args":[{"a.txt":"one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n"},{"a.txt":"one\ntwo\nthree\nfour\nFIVE\nsix\nseven\neight\nnine\nten\n"},20000]}
+{"fn":"renderCandidateDiff","args":[{"b":"old\n"},{"a":"new\n"},20000]}
+{"fn":"renderCandidateDiff","args":[{"a":"hello\n"},{"a":"hello world\n"},30]}
+{"fn":"renderCandidateDiff","args":[{"a":"hello\n"},{"a":"hello world\n"},0]}
+{"fn":"renderCandidateDiff","args":[null,{},20000]}
+{"fn":"renderCandidateDiff","args":[{},null,20000]}
+{"fn":"renderCandidateDiff","args":[{"a":"x"},{"a":"y"},null]}
+{"fn":"renderCandidateDiff","args":[{"a":"same"},{"a":"same"},10]}

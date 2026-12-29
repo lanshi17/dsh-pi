@@ -1,0 +1,195 @@
+{
+  "unit": "pins",
+  "module": "src.terminal.chat.workspace.pins",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/workspace/pins.ts",
+  "lines": 99,
+  "functions": [
+    {
+      "name": "pinsFilePath",
+      "line": 25,
+      "params": [
+        {
+          "name": "home",
+          "annotation": "str",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Default pin store, beside the user's settings and history; home is home directory override (tests); returns the absolute pin file path."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isPinnableId",
+      "line": 30,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one string can be stored as a session id; value is candidate id; returns true for a non-empty, bounded id without whitespace or controls."
+      ],
+      "risks": []
+    },
+    {
+      "name": "normalizePinnedIds",
+      "line": 37,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Normalize whatever the store held into a clean pin list; value is parsed JSON value; returns trimmed, deduplicated ids in stored order, capped."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readPins",
+      "line": 57,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the pin store, tolerating absence and corruption; file is pin file path; returns the stored ids, newest first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writePins",
+      "line": 68,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "ids",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rewrite the pin store atomically; file is pin file path; ids is ids to persist, newest first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pinSession",
+      "line": 73,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Pin one session at the front of the list; file is pin file path; id is session id to pin; returns whether the store changed."
+      ],
+      "risks": []
+    },
+    {
+      "name": "unpinSession",
+      "line": 82,
+      "params": [
+        {
+          "name": "file",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "id",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Remove one session from the pin list; file is pin file path; id is session id to unpin; returns whether the store changed."
+      ],
+      "risks": []
+    },
+    {
+      "name": "orderPinnedFirst",
+      "line": 91,
+      "params": [
+        {
+          "name": "items",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "pinned",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Stable partition: items the predicate accepts first, original order kept in both groups; used after the activity sort, so pinned rows stay newest-first among themselves; items is ordered items; pinned is whether one item is pinned; returns a new array with pinned items first."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

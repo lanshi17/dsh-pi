@@ -1,0 +1,128 @@
+{
+  "unit": "judge",
+  "module": "src.security.judge",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/security/judge.ts",
+  "lines": 673,
+  "functions": [
+    {
+      "name": "approvalState",
+      "line": 483,
+      "params": [
+        {
+          "name": "input",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the JSON state for one approval question; input is the pending tool call and the session context that explains it; returns a JSON-safe state object."
+      ],
+      "risks": []
+    },
+    {
+      "name": "approvalQuestions",
+      "line": 494,
+      "params": [],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The one question every approval asks; returns typed choice question keyed `decision`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "approvalDecision",
+      "line": 509,
+      "params": [
+        {
+          "name": "judgment",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "threshold",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read the approval verdict, gated on the judge's own confidence; judgment is answered judgment; threshold is minimum confidence that may decide without the human; returns the outcome, or undefined when the human must answer."
+      ],
+      "risks": []
+    },
+    {
+      "name": "buildQuestionPlan",
+      "line": 549,
+      "params": [
+        {
+          "name": "items",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "readQuestionPlan",
+      "line": 593,
+      "params": [
+        {
+          "name": "judgment",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "plan",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "threshold",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "items",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Map answered questions back to a DSH answer batch; judgment is answered judgment; plan is the plan the judgment answers; threshold is minimum confidence per question; items are the questions the plan was built from, for their ids; returns the answer batch, or undefined when any question is too close to call."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

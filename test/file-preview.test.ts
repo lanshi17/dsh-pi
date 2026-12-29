@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { Markdown, visibleWidth } from '#omp-tui'
-import { parseFileLocation, pathAtColumn, pathAtPosition, readPreviewFile, PREVIEW_BYTES } from '../src/terminal/chat/file-preview.ts'
-import { createPalette, markdownTheme } from '../src/terminal/components/theme.ts'
-import { stripAnsi } from '../src/terminal/components/text.ts'
+import { parseFileLocation, pathAtColumn, pathAtPosition, readPreviewFile, PREVIEW_BYTES } from '../src/terminal/chat/workspace/file-preview.ts'
+import { createPalette, markdownTheme } from '../src/terminal/core/theme.ts'
+import { stripAnsi } from '../src/terminal/core/text.ts'
 
 test('paths are picked by terminal cell across styles, wide characters, mentions and punctuation', () => {
   const prefix = '修复了 🧪：'

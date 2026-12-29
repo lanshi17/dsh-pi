@@ -1,0 +1,54 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:22:53Z",
+  "unit": {
+    "name": "setup",
+    "module": "src.terminal.chat.host.setup",
+    "file": "../../src/terminal/chat/host/setup.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 169
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/host/setup.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "setupRows",
+      "line": 69,
+      "params": [
+        {
+          "name": "facts",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "includeTitle",
+          "annotation": "Any",
+          "default": true,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Build the `/setup` panel rows; facts is values gathered at open time; returns grouped rows with a tone per readiness state."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

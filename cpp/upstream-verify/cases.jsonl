@@ -1,0 +1,8 @@
+{"id":"port:0","fn":"completeSmoke","args":["out"," 3 pass\n 0 fail\n",3.0],"expect":{"ok":true}}
+{"id":"port:1","fn":"completeSmoke","args":["","foo\n3 pass\n0 fail",3.0],"expect":{"ok":true}}
+{"id":"port:2","fn":"completeSmoke","args":["3 pass\n0 fail\n","",3.0],"expect":{"ok":true}}
+{"id":"port:3","fn":"completeSmoke","args":[" 2 pass\n 0 fail\n","",3.0],"expect":{"ok":false}}
+{"id":"port:4","fn":"completeSmoke","args":["3 pass\n1 fail\n","",3.0],"expect":{"ok":false}}
+{"id":"port:5","fn":"completeSmoke","args":["3 passes\n0 fail\n","",3.0],"expect":{"ok":false}}
+{"id":"port:6","fn":"completeSmoke","args":["3 pass\n 0 fail \n","extra",3.0],"expect":{"ok":false}}
+{"id":"port:7","fn":"completeSmoke","args":["","","3"],"expect":{"ok":false}}

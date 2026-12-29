@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "mcpRows": "const cppan::Json*",
+    "pluginRows": "const cppan::Json*",
+    "presetRows": "const cppan::Json*",
+    "workspaceRows": "const cppan::Json*",
+    "directoryLines": "const std::vector<std::string>*",
+    "terminalSetupLines": "const std::vector<std::string>*"
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "unit": "host-views",
+  "module": "src.terminal.chat.settings.host-views",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/settings/host-views.ts",
+  "lines": 113,
+  "functions": [
+    {
+      "name": "mcpRows",
+      "line": 34,
+      "params": [
+        {
+          "name": "servers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "MCP server rows: name, lifecycle state and any failure detail; servers is managed servers; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pluginRows",
+      "line": 47,
+      "params": [
+        {
+          "name": "entries",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Loader entry rows, enabled state and fiber phase; entries is inventory entries; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "presetRows",
+      "line": 56,
+      "params": [
+        {
+          "name": "presets",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "current",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Preset rows, marking the default and broken declarations; presets is declared presets; current is selected/default preset id, when known; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "workspaceRows",
+      "line": 71,
+      "params": [
+        {
+          "name": "groups",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "currentCwd",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Workspace rows, current workspace first, then by session count; groups is workspace groups; currentCwd is the session's own workspace; returns panel rows."
+      ],
+      "risks": []
+    },
+    {
+      "name": "directoryLines",
+      "line": 92,
+      "params": [
+        {
+          "name": "cwd",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "scope",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "`/dirs` lines: the session workspace plus the sandbox's own roots; cwd is the session's workspace; scope is resolved sandbox facts, absent when no policy is mounted; returns one labelled line per directory fact."
+      ],
+      "risks": []
+    },
+    {
+      "name": "terminalSetupLines",
+      "line": 105,
+      "params": [],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Terminal-setup guidance: what this front door needs from the terminal; returns one bullet per requirement."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

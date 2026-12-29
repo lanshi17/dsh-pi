@@ -8,11 +8,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
 import type { Agent } from '@deepseek-ai/dsh-agent'
-import { currentLocale, setLocale } from '../src/terminal/i18n.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { currentLocale, setLocale } from '../src/terminal/core/i18n.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import type { TuiComponent, TuiOverlayOptions, TuiOverlaySession } from '../src/terminal/extension/types.ts'
-import type { PiPanelDeps } from '../src/terminal/pi.ts'
-import { openSettingsCenter, type SettingsCenterDeps } from '../src/terminal/chat/settings-center.ts'
+import type { PiPanelDeps } from '../src/terminal/components/panels.ts'
+import { openSettingsCenter, type SettingsCenterDeps } from '../src/terminal/chat/settings/settings-center.ts'
 import { createFakeContext } from './helpers.ts'
 
 interface FakeOverlayEntry {
@@ -297,6 +297,30 @@ test('failed model selection shows an inline error status', async () => {
   const text = component.render(100).join('\n')
   assert.match(text, /✗ Could not select model: provider offline/u)
   assert.match(h.notices[0] ?? '', /Could not select model: provider offline/u)
+})
+
+test('model selection from the center preserves the active route reasoning effort', async () => {
+  const h = createHarness()
+  const calls: unknown[] = []
+  const deps: SettingsCenterDeps = {
+    ...h.centerDeps,
+    panel: {
+      ...h.centerDeps.panel,
+      agent: {
+        model: { current: () => ({ provider: 'fake', model: 'fake-model', reasoningEffort: 'high' }) },
+      } as unknown as Agent,
+    },
+    selectModel: async (provider, model, effort) => {
+      calls.push([provider, model, effort])
+    },
+  }
+  openSettingsCenter(deps, { tab: 'models' })
+  await h.tick()
+  const component = h.overlays.latest()!.component
+  component.handleInput?.('\r')
+  await h.tick()
+  await h.tick()
+  assert.deepEqual(calls[0], ['fake', 'fake-model', 'high'])
 })
 
 test('provider and host settings rows delegate to existing panels after closing the center', () => {

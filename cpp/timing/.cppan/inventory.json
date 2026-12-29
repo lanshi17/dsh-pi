@@ -1,0 +1,296 @@
+{
+  "unit": "timing",
+  "module": "src.terminal.core.timing",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/timing.ts",
+  "lines": 471,
+  "functions": [
+    {
+      "name": "openTurn",
+      "line": 260,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The turn index of the currently open turn, or `undefined` when none is open; events is session events to scan from the tail; returns the open turn index, or `undefined`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "activityFrame",
+      "line": 345,
+      "params": [
+        {
+          "name": "flavor",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "phase",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "nowMs",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Pick the boundary-rule firework frame and phase color for one animation tick; flavor is selected working-indicator shape preset; phase is active timing bucket; nowMs is render clock; returns firework frame and palette color role for this tick."
+      ],
+      "risks": []
+    },
+    {
+      "name": "openStepPhase",
+      "line": 360,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Derive the currently open step's active timing bucket, or `undefined` when no step is open; events is session events to scan; returns the open step's active bucket, or `undefined`."
+      ],
+      "risks": []
+    },
+    {
+      "name": "runningPhaseGlyph",
+      "line": 389,
+      "params": [
+        {
+          "name": "events",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "running",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "compacting",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "livePhase",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "glyphs",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "The active status glyph, or `undefined` when idle; events is session events to derive the phase from; running is whether the agent is currently running; compacting is whether a live standalone compaction bracket is open; livePhase is optional live bucket; glyphs is glyph map; returns the active status glyph, or `undefined` when idle."
+      ],
+      "risks": []
+    },
+    {
+      "name": "pulseLevel",
+      "line": 404,
+      "params": [
+        {
+          "name": "nowMs",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "The status throb's brightness at continuous clock `nowMs`: a cosine between {@link STATUS_PULSE_FLOOR} and 1 over {@link STATUS_PULSE_PERIOD_MS}; nowMs is monotonic render clock in milliseconds; returns brightness fraction in [{@link STATUS_PULSE_FLOOR}, 1]."
+      ],
+      "risks": []
+    },
+    {
+      "name": "fadeGlyph",
+      "line": 411,
+      "params": [
+        {
+          "name": "glyph",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "palette",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "colorEnabled",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "truecolor",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "opacity",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "visible",
+          "annotation": "bool",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "One frame of the status glyph at fade `opacity`; glyph is status glyph to paint; palette is active palette supplying muted role; colorEnabled is whether ANSI is emitted; truecolor is whether terminal accepts 24-bit foreground; opacity is brightness fraction; visible is whether non-truecolor fallback shows glyph; returns the gray glyph at this opacity, or a single space when hidden."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatStatusDuration",
+      "line": 433,
+      "params": [
+        {
+          "name": "elapsedMs",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a non-negative elapsed span at whole-second resolution; elapsedMs is elapsed milliseconds; returns the formatted duration (e.g. `1s`, `2m03s`)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatTimingTotals",
+      "line": 441,
+      "params": [
+        {
+          "name": "totals",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "includeModelWait",
+          "annotation": "Any",
+          "default": false,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format the non-zero timing buckets of one step as a middot-joined summary; totals is per-phase totals to format; includeModelWait is whether to always include the model-wait bucket; returns the formatted timing summary."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatQueuedStatus",
+      "line": 449,
+      "params": [
+        {
+          "name": "queued",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Format the queued-steering badge shown on the running status line; queued is number of queued steering messages; returns the badge text, or `undefined` when nothing is queued."
+      ],
+      "risks": []
+    },
+    {
+      "name": "formatCompletionTime",
+      "line": 454,
+      "params": [
+        {
+          "name": "time",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "now",
+          "annotation": "float",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Format a completion timestamp for the step footer; same-day completions read as a bare clock, older steps keep full `YYYY-MM-DD HH:MM:SS`; time is epoch milliseconds; returns the formatted local timestamp."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

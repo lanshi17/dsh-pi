@@ -1,0 +1,31 @@
+{"fn":"formatTargets","args":[[]]}
+{"fn":"formatTargets","args":[null]}
+{"fn":"formatTargets","args":[[{"id":"prompt:persona","kind":"prompt","name":"persona","scope":"project","description":"Working style"},{"id":"command:review","kind":"command","name":"review","scope":"user","path":"/tmp/review.md","description":"Review"}]]}
+{"fn":"formatTargets","args":[[{"id":"skill:x","kind":"skill","name":"x","scope":"project","path":null,"description":"Skill"}]]}
+{"fn":"formatSignals","args":[{"generatedAt":"t","service":{"available":true,"path":"/opt/sr","command":"sr"}, "errors":[]}]}
+{"fn":"formatSignals","args":[{"generatedAt":"t","service":{"available":false,"path":"","command":"sr","error":"broken"}, "usage":{"totalCalls":12,"distinctSkills":2,"skills":[{"skill":"sk1","calls":5,"usage_score":3.14159,"search_bias":null,"last_used":"2024-01-01"},{"skill":"sk2","calls":1,"usage_score":0.5,"search_bias":1,"last_used":null}],"missingSkills":["m1","m2"]}, "errors":["e1","e2"]}]}
+{"fn":"formatSignals","args":[{"generatedAt":"t","service":{"available":true,"path":"/p","command":""}, "usage":{"totalCalls":0,"distinctSkills":0,"skills":[],"missingSkills":[]}, "errors":[]}]}
+{"fn":"formatSignals","args":[null]}
+{"fn":"formatCandidateSummary","args":[{"id":"ev-1","status":"pending","targetKind":"prompt","targetId":"prompt:persona","rationale":"First line\nSecond line"}]}
+{"fn":"formatCandidateSummary","args":[{"id":"ev-2","status":"approved","targetKind":"command","targetId":"command:project:review","rationale":"line\nmore","evaluation":{"approved":true}}]}
+{"fn":"formatCandidateSummary","args":[{"id":"ev-3","status":"rejected","targetKind":"skill","targetId":"skill:x","rationale":"yyy","evaluation":{"approved":false}}]}
+{"fn":"formatCandidateSummary","args":[{"id":"ev-4","status":"pending","targetKind":"prompt","targetId":"prompt:persona","rationale":""}]}
+{"fn":"formatCandidateSummary","args":[{"id":"ev-5","status":"pending","targetKind":"prompt","targetId":"prompt:persona","rationale":"0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789EXTRA"}]}
+{"fn":"formatCandidateSummary","args":[null]}
+{"fn":"formatCandidateList","args":[[]]}
+{"fn":"formatCandidateList","args":[null]}
+{"fn":"formatCandidateList","args":[[{"id":"ev-1","status":"pending","targetKind":"prompt","targetId":"prompt:persona","rationale":"r1"},{"id":"ev-2","status":"approved","targetKind":"skill","targetId":"skill:x","rationale":"r2","evaluation":{"approved":true}}]]}
+{"fn":"formatCandidateDetails","args":[{"id":"ev-1","targetKind":"prompt","targetId":"prompt:persona","scope":"project","status":"pending","createdAt":"2024","rationale":"why","optimizer":"opt","feedback":"","signals":{"service":{"available":true,"path":"/p"},"topSkills":[]},"registry":{"experimentId":"exp1","assetKind":"prompt","assetName":"a","baseVersion":"1.0.0","candidateVersion":"1.0.1","state":"workspace"},"baseFiles":{},"files":{}},false]}
+{"fn":"formatCandidateDetails","args":[{"id":"ev-2","targetKind":"command","targetId":"command:review","scope":"user","status":"applied","createdAt":"2024-01-01","rationale":"r","optimizer":"llm:x","feedback":"fb","signals":{"service":{"available":false,"path":""},"topSkills":[{"skill":"sk1"},{"skill":"sk2"}]},"registry":{"experimentId":"e2","assetKind":"skill","assetName":"skill-a","baseVersion":"0.0.1","candidateVersion":"0.0.2","state":"shared"},"evaluation":{"evaluator":"ev","approved":true,"reason":"good","quality":0.95},"evaluationError":"warn","decision":{"reviewer":"rev","approved":true,"reason":"ok"},"apply":{"at":"2024-02-01","path":"/tmp/x","rolledBackAt":"2024-02-02","appliedHash":"h","previous":"old"},"baseFiles":{},"files":{}},0]}
+{"fn":"formatCandidateDetails","args":[{"id":"ev-3","targetKind":"prompt","targetId":"prompt:persona","scope":"project","status":"rejected","createdAt":"t","rationale":"r","optimizer":"o","feedback":"fb2","signals":{"service":{"available":true,"path":""},"topSkills":[{"skill":"s"}]},"registry":{"experimentId":"e","assetKind":"prompt","assetName":"a","baseVersion":"1.0.0","candidateVersion":"1.0.1","state":"workspace"},"evaluation":{"evaluator":"ev","approved":false},"decision":{"reviewer":"rev","approved":false,"reason":"bad"},"baseFiles":{},"files":{}},null]}
+{"fn":"formatCandidateDetails","args":[{"id":"ev-4","targetKind":"prompt","targetId":"prompt:persona","scope":"project","status":"pending","createdAt":"t","rationale":"r","optimizer":"o","feedback":"fb3","signals":{"service":{"available":false,"path":""},"topSkills":[]},"registry":{"experimentId":"e","assetKind":"prompt","assetName":"a","baseVersion":"1.0.0","candidateVersion":"1.0.1","state":"workspace"},"baseFiles":{"a.txt":"hello\n"},"files":{"a.txt":"hello world\n"}},true]}
+{"fn":"formatCandidateDetails","args":[{"id":"ev-5","targetKind":"skill","targetId":"skill:demo","scope":"user","status":"pending","createdAt":"t","rationale":"r","optimizer":"o","feedback":"fb","signals":{"service":{"available":true,"path":"/p"},"topSkills":[{"skill":"z"}]},"registry":{"experimentId":"e","assetKind":"skill","assetName":"demo","baseVersion":"1.0.0","candidateVersion":"1.0.1","state":"shared"},"baseFiles":{"a.txt":"one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\n"},"files":{"a.txt":"one\ntwo\nthree\nfour\nFIVE\nsix\nseven\neight\nnine\nten\n"}},"yes"]}
+{"fn":"formatCandidateDetails","args":[null,false]}
+{"fn":"formatAutoStatus","args":[null]}
+{"fn":"formatAutoStatus","args":[{}]}
+{"fn":"formatAutoStatus","args":["auto"]}
+{"fn":"formatAutoStatus","args":[{"statusText":1}]}
+{"fn":"formatCycleReport","args":[{"proposed":[],"evaluated":[],"applied":[],"skipped":[],"errors":[]}]}
+{"fn":"formatCycleReport","args":[{"proposed":["p1","p2"],"evaluated":["e1"],"applied":["a1"],"skipped":["s1","s2"],"errors":["err1","err2"]}]}
+{"fn":"formatCycleReport","args":[{"proposed":[],"evaluated":[],"applied":[],"skipped":["s1","s2","s3","s4","s5","s6","s7","s8","s9","s10","s11","s12"],"errors":[]}]}
+{"fn":"formatCycleReport","args":[null]}

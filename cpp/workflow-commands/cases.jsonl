@@ -1,0 +1,677 @@
+{"id":"isWorkflowCommand:0","fn":"isWorkflowCommand","args":[""],"expect":{"ok":false}}
+{"id":"workflowPreflight:0","fn":"workflowPreflight","args":[null,"",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"isWorkflowCommand","args":["review"],"expect":{"ok":true}}
+{"id":"input:1","fn":"isWorkflowCommand","args":["commit"],"expect":{"ok":true}}
+{"id":"input:2","fn":"isWorkflowCommand","args":["handoff"],"expect":{"ok":true}}
+{"id":"input:3","fn":"isWorkflowCommand","args":["Review"],"expect":{"ok":false}}
+{"id":"input:4","fn":"isWorkflowCommand","args":["REVIEW"],"expect":{"ok":false}}
+{"id":"input:5","fn":"isWorkflowCommand","args":[" review"],"expect":{"ok":false}}
+{"id":"input:6","fn":"isWorkflowCommand","args":["review "],"expect":{"ok":false}}
+{"id":"input:7","fn":"isWorkflowCommand","args":[""],"expect":{"ok":false}}
+{"id":"input:8","fn":"isWorkflowCommand","args":["reviews"],"expect":{"ok":false}}
+{"id":"input:9","fn":"isWorkflowCommand","args":["handoff "],"expect":{"ok":false}}
+{"id":"input:10","fn":"isWorkflowCommand","args":["code-review"],"expect":{"ok":false}}
+{"id":"input:11","fn":"isWorkflowCommand","args":["commit\n"],"expect":{"ok":false}}
+{"id":"input:12","fn":"isWorkflowCommand","args":["review "],"expect":{"ok":false}}
+{"id":"input:13","fn":"isWorkflowCommand","args":["中文"],"expect":{"ok":false}}
+{"id":"input:14","fn":"isWorkflowCommand","args":["handoffx"],"expect":{"ok":false}}
+{"id":"input:15","fn":"isWorkflowCommand","args":["HANdOFF"],"expect":{"ok":false}}
+{"id":"input:16","fn":"isWorkflowCommand","args":["5"],"expect":{"ok":false}}
+{"id":"input:17","fn":"workflowPreflight","args":["review","","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:18","fn":"workflowPreflight","args":["review","","clean"],"expect":{"ok":"Nothing to review: the working tree is clean. Pass a target (a revision, range, or path) or make a change first."}}
+{"id":"input:19","fn":"workflowPreflight","args":["review","","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:20","fn":"workflowPreflight","args":["review","","not-repo"],"expect":{"ok":"Not a git repository: /dsh review needs one, or pass a path to review files directly."}}
+{"id":"input:21","fn":"workflowPreflight","args":["review","","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:22","fn":"workflowPreflight","args":["review","",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:23","fn":"workflowPreflight","args":["review","",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:24","fn":"workflowPreflight","args":["review","",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:25","fn":"workflowPreflight","args":["review","",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:26","fn":"workflowPreflight","args":["review","   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:27","fn":"workflowPreflight","args":["review","   ","clean"],"expect":{"ok":"Nothing to review: the working tree is clean. Pass a target (a revision, range, or path) or make a change first."}}
+{"id":"input:28","fn":"workflowPreflight","args":["review","   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:29","fn":"workflowPreflight","args":["review","   ","not-repo"],"expect":{"ok":"Not a git repository: /dsh review needs one, or pass a path to review files directly."}}
+{"id":"input:30","fn":"workflowPreflight","args":["review","   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:31","fn":"workflowPreflight","args":["review","   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:32","fn":"workflowPreflight","args":["review","   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:33","fn":"workflowPreflight","args":["review","   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:34","fn":"workflowPreflight","args":["review","   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:35","fn":"workflowPreflight","args":["review","\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:36","fn":"workflowPreflight","args":["review","\t\n","clean"],"expect":{"ok":"Nothing to review: the working tree is clean. Pass a target (a revision, range, or path) or make a change first."}}
+{"id":"input:37","fn":"workflowPreflight","args":["review","\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:38","fn":"workflowPreflight","args":["review","\t\n","not-repo"],"expect":{"ok":"Not a git repository: /dsh review needs one, or pass a path to review files directly."}}
+{"id":"input:39","fn":"workflowPreflight","args":["review","\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:40","fn":"workflowPreflight","args":["review","\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:41","fn":"workflowPreflight","args":["review","\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:42","fn":"workflowPreflight","args":["review","\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:43","fn":"workflowPreflight","args":["review","\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:44","fn":"workflowPreflight","args":["review","  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:45","fn":"workflowPreflight","args":["review","  target  ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:46","fn":"workflowPreflight","args":["review","  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:47","fn":"workflowPreflight","args":["review","  target  ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:48","fn":"workflowPreflight","args":["review","  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:49","fn":"workflowPreflight","args":["review","  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:50","fn":"workflowPreflight","args":["review","  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:51","fn":"workflowPreflight","args":["review","  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:52","fn":"workflowPreflight","args":["review","  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:53","fn":"workflowPreflight","args":["review"," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:54","fn":"workflowPreflight","args":["review"," ","clean"],"expect":{"ok":"Nothing to review: the working tree is clean. Pass a target (a revision, range, or path) or make a change first."}}
+{"id":"input:55","fn":"workflowPreflight","args":["review"," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:56","fn":"workflowPreflight","args":["review"," ","not-repo"],"expect":{"ok":"Not a git repository: /dsh review needs one, or pass a path to review files directly."}}
+{"id":"input:57","fn":"workflowPreflight","args":["review"," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:58","fn":"workflowPreflight","args":["review"," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:59","fn":"workflowPreflight","args":["review"," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:60","fn":"workflowPreflight","args":["review"," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:61","fn":"workflowPreflight","args":["review"," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:62","fn":"workflowPreflight","args":["review"," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:63","fn":"workflowPreflight","args":["review"," main ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:64","fn":"workflowPreflight","args":["review"," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:65","fn":"workflowPreflight","args":["review"," main ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:66","fn":"workflowPreflight","args":["review"," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:67","fn":"workflowPreflight","args":["review"," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:68","fn":"workflowPreflight","args":["review"," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:69","fn":"workflowPreflight","args":["review"," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:70","fn":"workflowPreflight","args":["review"," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:71","fn":"workflowPreflight","args":["review","a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:72","fn":"workflowPreflight","args":["review","a b","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:73","fn":"workflowPreflight","args":["review","a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:74","fn":"workflowPreflight","args":["review","a b","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:75","fn":"workflowPreflight","args":["review","a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:76","fn":"workflowPreflight","args":["review","a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:77","fn":"workflowPreflight","args":["review","a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:78","fn":"workflowPreflight","args":["review","a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:79","fn":"workflowPreflight","args":["review","a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:80","fn":"workflowPreflight","args":["review","\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:81","fn":"workflowPreflight","args":["review","\nfoo\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:82","fn":"workflowPreflight","args":["review","\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:83","fn":"workflowPreflight","args":["review","\nfoo\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:84","fn":"workflowPreflight","args":["review","\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:85","fn":"workflowPreflight","args":["review","\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:86","fn":"workflowPreflight","args":["review","\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:87","fn":"workflowPreflight","args":["review","\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:88","fn":"workflowPreflight","args":["review","\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:89","fn":"workflowPreflight","args":["review","😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:90","fn":"workflowPreflight","args":["review","😀","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:91","fn":"workflowPreflight","args":["review","😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:92","fn":"workflowPreflight","args":["review","😀","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:93","fn":"workflowPreflight","args":["review","😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:94","fn":"workflowPreflight","args":["review","😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:95","fn":"workflowPreflight","args":["review","😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:96","fn":"workflowPreflight","args":["review","😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:97","fn":"workflowPreflight","args":["review","😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:98","fn":"workflowPreflight","args":["commit","","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:99","fn":"workflowPreflight","args":["commit","","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:100","fn":"workflowPreflight","args":["commit","","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:101","fn":"workflowPreflight","args":["commit","","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:102","fn":"workflowPreflight","args":["commit","","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:103","fn":"workflowPreflight","args":["commit","",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:104","fn":"workflowPreflight","args":["commit","",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:105","fn":"workflowPreflight","args":["commit","",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:106","fn":"workflowPreflight","args":["commit","",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:107","fn":"workflowPreflight","args":["commit","   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:108","fn":"workflowPreflight","args":["commit","   ","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:109","fn":"workflowPreflight","args":["commit","   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:110","fn":"workflowPreflight","args":["commit","   ","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:111","fn":"workflowPreflight","args":["commit","   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:112","fn":"workflowPreflight","args":["commit","   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:113","fn":"workflowPreflight","args":["commit","   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:114","fn":"workflowPreflight","args":["commit","   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:115","fn":"workflowPreflight","args":["commit","   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:116","fn":"workflowPreflight","args":["commit","\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:117","fn":"workflowPreflight","args":["commit","\t\n","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:118","fn":"workflowPreflight","args":["commit","\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:119","fn":"workflowPreflight","args":["commit","\t\n","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:120","fn":"workflowPreflight","args":["commit","\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:121","fn":"workflowPreflight","args":["commit","\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:122","fn":"workflowPreflight","args":["commit","\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:123","fn":"workflowPreflight","args":["commit","\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:124","fn":"workflowPreflight","args":["commit","\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:125","fn":"workflowPreflight","args":["commit","  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:126","fn":"workflowPreflight","args":["commit","  target  ","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:127","fn":"workflowPreflight","args":["commit","  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:128","fn":"workflowPreflight","args":["commit","  target  ","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:129","fn":"workflowPreflight","args":["commit","  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:130","fn":"workflowPreflight","args":["commit","  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:131","fn":"workflowPreflight","args":["commit","  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:132","fn":"workflowPreflight","args":["commit","  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:133","fn":"workflowPreflight","args":["commit","  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:134","fn":"workflowPreflight","args":["commit"," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:135","fn":"workflowPreflight","args":["commit"," ","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:136","fn":"workflowPreflight","args":["commit"," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:137","fn":"workflowPreflight","args":["commit"," ","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:138","fn":"workflowPreflight","args":["commit"," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:139","fn":"workflowPreflight","args":["commit"," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:140","fn":"workflowPreflight","args":["commit"," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:141","fn":"workflowPreflight","args":["commit"," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:142","fn":"workflowPreflight","args":["commit"," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:143","fn":"workflowPreflight","args":["commit"," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:144","fn":"workflowPreflight","args":["commit"," main ","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:145","fn":"workflowPreflight","args":["commit"," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:146","fn":"workflowPreflight","args":["commit"," main ","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:147","fn":"workflowPreflight","args":["commit"," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:148","fn":"workflowPreflight","args":["commit"," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:149","fn":"workflowPreflight","args":["commit"," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:150","fn":"workflowPreflight","args":["commit"," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:151","fn":"workflowPreflight","args":["commit"," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:152","fn":"workflowPreflight","args":["commit","a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:153","fn":"workflowPreflight","args":["commit","a b","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:154","fn":"workflowPreflight","args":["commit","a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:155","fn":"workflowPreflight","args":["commit","a b","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:156","fn":"workflowPreflight","args":["commit","a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:157","fn":"workflowPreflight","args":["commit","a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:158","fn":"workflowPreflight","args":["commit","a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:159","fn":"workflowPreflight","args":["commit","a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:160","fn":"workflowPreflight","args":["commit","a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:161","fn":"workflowPreflight","args":["commit","\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:162","fn":"workflowPreflight","args":["commit","\nfoo\n","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:163","fn":"workflowPreflight","args":["commit","\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:164","fn":"workflowPreflight","args":["commit","\nfoo\n","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:165","fn":"workflowPreflight","args":["commit","\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:166","fn":"workflowPreflight","args":["commit","\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:167","fn":"workflowPreflight","args":["commit","\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:168","fn":"workflowPreflight","args":["commit","\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:169","fn":"workflowPreflight","args":["commit","\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:170","fn":"workflowPreflight","args":["commit","😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:171","fn":"workflowPreflight","args":["commit","😀","clean"],"expect":{"ok":"Nothing to commit: the working tree is clean."}}
+{"id":"input:172","fn":"workflowPreflight","args":["commit","😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:173","fn":"workflowPreflight","args":["commit","😀","not-repo"],"expect":{"ok":"Not a git repository: /dsh commit needs one."}}
+{"id":"input:174","fn":"workflowPreflight","args":["commit","😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:175","fn":"workflowPreflight","args":["commit","😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:176","fn":"workflowPreflight","args":["commit","😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:177","fn":"workflowPreflight","args":["commit","😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:178","fn":"workflowPreflight","args":["commit","😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:179","fn":"workflowPreflight","args":["handoff","","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:180","fn":"workflowPreflight","args":["handoff","","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:181","fn":"workflowPreflight","args":["handoff","","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:182","fn":"workflowPreflight","args":["handoff","","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:183","fn":"workflowPreflight","args":["handoff","","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:184","fn":"workflowPreflight","args":["handoff","",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:185","fn":"workflowPreflight","args":["handoff","",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:186","fn":"workflowPreflight","args":["handoff","",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:187","fn":"workflowPreflight","args":["handoff","",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:188","fn":"workflowPreflight","args":["handoff","   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:189","fn":"workflowPreflight","args":["handoff","   ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:190","fn":"workflowPreflight","args":["handoff","   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:191","fn":"workflowPreflight","args":["handoff","   ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:192","fn":"workflowPreflight","args":["handoff","   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:193","fn":"workflowPreflight","args":["handoff","   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:194","fn":"workflowPreflight","args":["handoff","   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:195","fn":"workflowPreflight","args":["handoff","   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:196","fn":"workflowPreflight","args":["handoff","   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:197","fn":"workflowPreflight","args":["handoff","\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:198","fn":"workflowPreflight","args":["handoff","\t\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:199","fn":"workflowPreflight","args":["handoff","\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:200","fn":"workflowPreflight","args":["handoff","\t\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:201","fn":"workflowPreflight","args":["handoff","\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:202","fn":"workflowPreflight","args":["handoff","\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:203","fn":"workflowPreflight","args":["handoff","\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:204","fn":"workflowPreflight","args":["handoff","\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:205","fn":"workflowPreflight","args":["handoff","\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:206","fn":"workflowPreflight","args":["handoff","  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:207","fn":"workflowPreflight","args":["handoff","  target  ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:208","fn":"workflowPreflight","args":["handoff","  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:209","fn":"workflowPreflight","args":["handoff","  target  ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:210","fn":"workflowPreflight","args":["handoff","  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:211","fn":"workflowPreflight","args":["handoff","  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:212","fn":"workflowPreflight","args":["handoff","  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:213","fn":"workflowPreflight","args":["handoff","  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:214","fn":"workflowPreflight","args":["handoff","  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:215","fn":"workflowPreflight","args":["handoff"," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:216","fn":"workflowPreflight","args":["handoff"," ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:217","fn":"workflowPreflight","args":["handoff"," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:218","fn":"workflowPreflight","args":["handoff"," ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:219","fn":"workflowPreflight","args":["handoff"," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:220","fn":"workflowPreflight","args":["handoff"," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:221","fn":"workflowPreflight","args":["handoff"," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:222","fn":"workflowPreflight","args":["handoff"," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:223","fn":"workflowPreflight","args":["handoff"," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:224","fn":"workflowPreflight","args":["handoff"," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:225","fn":"workflowPreflight","args":["handoff"," main ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:226","fn":"workflowPreflight","args":["handoff"," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:227","fn":"workflowPreflight","args":["handoff"," main ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:228","fn":"workflowPreflight","args":["handoff"," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:229","fn":"workflowPreflight","args":["handoff"," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:230","fn":"workflowPreflight","args":["handoff"," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:231","fn":"workflowPreflight","args":["handoff"," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:232","fn":"workflowPreflight","args":["handoff"," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:233","fn":"workflowPreflight","args":["handoff","a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:234","fn":"workflowPreflight","args":["handoff","a b","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:235","fn":"workflowPreflight","args":["handoff","a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:236","fn":"workflowPreflight","args":["handoff","a b","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:237","fn":"workflowPreflight","args":["handoff","a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:238","fn":"workflowPreflight","args":["handoff","a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:239","fn":"workflowPreflight","args":["handoff","a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:240","fn":"workflowPreflight","args":["handoff","a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:241","fn":"workflowPreflight","args":["handoff","a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:242","fn":"workflowPreflight","args":["handoff","\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:243","fn":"workflowPreflight","args":["handoff","\nfoo\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:244","fn":"workflowPreflight","args":["handoff","\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:245","fn":"workflowPreflight","args":["handoff","\nfoo\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:246","fn":"workflowPreflight","args":["handoff","\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:247","fn":"workflowPreflight","args":["handoff","\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:248","fn":"workflowPreflight","args":["handoff","\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:249","fn":"workflowPreflight","args":["handoff","\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:250","fn":"workflowPreflight","args":["handoff","\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:251","fn":"workflowPreflight","args":["handoff","😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:252","fn":"workflowPreflight","args":["handoff","😀","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:253","fn":"workflowPreflight","args":["handoff","😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:254","fn":"workflowPreflight","args":["handoff","😀","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:255","fn":"workflowPreflight","args":["handoff","😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:256","fn":"workflowPreflight","args":["handoff","😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:257","fn":"workflowPreflight","args":["handoff","😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:258","fn":"workflowPreflight","args":["handoff","😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:259","fn":"workflowPreflight","args":["handoff","😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:260","fn":"workflowPreflight","args":["other","","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:261","fn":"workflowPreflight","args":["other","","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:262","fn":"workflowPreflight","args":["other","","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:263","fn":"workflowPreflight","args":["other","","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:264","fn":"workflowPreflight","args":["other","","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:265","fn":"workflowPreflight","args":["other","",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:266","fn":"workflowPreflight","args":["other","",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:267","fn":"workflowPreflight","args":["other","",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:268","fn":"workflowPreflight","args":["other","",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:269","fn":"workflowPreflight","args":["other","   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:270","fn":"workflowPreflight","args":["other","   ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:271","fn":"workflowPreflight","args":["other","   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:272","fn":"workflowPreflight","args":["other","   ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:273","fn":"workflowPreflight","args":["other","   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:274","fn":"workflowPreflight","args":["other","   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:275","fn":"workflowPreflight","args":["other","   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:276","fn":"workflowPreflight","args":["other","   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:277","fn":"workflowPreflight","args":["other","   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:278","fn":"workflowPreflight","args":["other","\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:279","fn":"workflowPreflight","args":["other","\t\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:280","fn":"workflowPreflight","args":["other","\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:281","fn":"workflowPreflight","args":["other","\t\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:282","fn":"workflowPreflight","args":["other","\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:283","fn":"workflowPreflight","args":["other","\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:284","fn":"workflowPreflight","args":["other","\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:285","fn":"workflowPreflight","args":["other","\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:286","fn":"workflowPreflight","args":["other","\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:287","fn":"workflowPreflight","args":["other","  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:288","fn":"workflowPreflight","args":["other","  target  ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:289","fn":"workflowPreflight","args":["other","  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:290","fn":"workflowPreflight","args":["other","  target  ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:291","fn":"workflowPreflight","args":["other","  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:292","fn":"workflowPreflight","args":["other","  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:293","fn":"workflowPreflight","args":["other","  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:294","fn":"workflowPreflight","args":["other","  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:295","fn":"workflowPreflight","args":["other","  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:296","fn":"workflowPreflight","args":["other"," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:297","fn":"workflowPreflight","args":["other"," ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:298","fn":"workflowPreflight","args":["other"," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:299","fn":"workflowPreflight","args":["other"," ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:300","fn":"workflowPreflight","args":["other"," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:301","fn":"workflowPreflight","args":["other"," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:302","fn":"workflowPreflight","args":["other"," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:303","fn":"workflowPreflight","args":["other"," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:304","fn":"workflowPreflight","args":["other"," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:305","fn":"workflowPreflight","args":["other"," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:306","fn":"workflowPreflight","args":["other"," main ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:307","fn":"workflowPreflight","args":["other"," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:308","fn":"workflowPreflight","args":["other"," main ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:309","fn":"workflowPreflight","args":["other"," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:310","fn":"workflowPreflight","args":["other"," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:311","fn":"workflowPreflight","args":["other"," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:312","fn":"workflowPreflight","args":["other"," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:313","fn":"workflowPreflight","args":["other"," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:314","fn":"workflowPreflight","args":["other","a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:315","fn":"workflowPreflight","args":["other","a b","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:316","fn":"workflowPreflight","args":["other","a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:317","fn":"workflowPreflight","args":["other","a b","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:318","fn":"workflowPreflight","args":["other","a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:319","fn":"workflowPreflight","args":["other","a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:320","fn":"workflowPreflight","args":["other","a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:321","fn":"workflowPreflight","args":["other","a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:322","fn":"workflowPreflight","args":["other","a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:323","fn":"workflowPreflight","args":["other","\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:324","fn":"workflowPreflight","args":["other","\nfoo\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:325","fn":"workflowPreflight","args":["other","\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:326","fn":"workflowPreflight","args":["other","\nfoo\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:327","fn":"workflowPreflight","args":["other","\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:328","fn":"workflowPreflight","args":["other","\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:329","fn":"workflowPreflight","args":["other","\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:330","fn":"workflowPreflight","args":["other","\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:331","fn":"workflowPreflight","args":["other","\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:332","fn":"workflowPreflight","args":["other","😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:333","fn":"workflowPreflight","args":["other","😀","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:334","fn":"workflowPreflight","args":["other","😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:335","fn":"workflowPreflight","args":["other","😀","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:336","fn":"workflowPreflight","args":["other","😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:337","fn":"workflowPreflight","args":["other","😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:338","fn":"workflowPreflight","args":["other","😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:339","fn":"workflowPreflight","args":["other","😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:340","fn":"workflowPreflight","args":["other","😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:341","fn":"workflowPreflight","args":["","","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:342","fn":"workflowPreflight","args":["","","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:343","fn":"workflowPreflight","args":["","","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:344","fn":"workflowPreflight","args":["","","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:345","fn":"workflowPreflight","args":["","","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:346","fn":"workflowPreflight","args":["","",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:347","fn":"workflowPreflight","args":["","",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:348","fn":"workflowPreflight","args":["","",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:349","fn":"workflowPreflight","args":["","",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:350","fn":"workflowPreflight","args":["","   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:351","fn":"workflowPreflight","args":["","   ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:352","fn":"workflowPreflight","args":["","   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:353","fn":"workflowPreflight","args":["","   ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:354","fn":"workflowPreflight","args":["","   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:355","fn":"workflowPreflight","args":["","   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:356","fn":"workflowPreflight","args":["","   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:357","fn":"workflowPreflight","args":["","   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:358","fn":"workflowPreflight","args":["","   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:359","fn":"workflowPreflight","args":["","\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:360","fn":"workflowPreflight","args":["","\t\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:361","fn":"workflowPreflight","args":["","\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:362","fn":"workflowPreflight","args":["","\t\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:363","fn":"workflowPreflight","args":["","\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:364","fn":"workflowPreflight","args":["","\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:365","fn":"workflowPreflight","args":["","\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:366","fn":"workflowPreflight","args":["","\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:367","fn":"workflowPreflight","args":["","\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:368","fn":"workflowPreflight","args":["","  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:369","fn":"workflowPreflight","args":["","  target  ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:370","fn":"workflowPreflight","args":["","  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:371","fn":"workflowPreflight","args":["","  target  ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:372","fn":"workflowPreflight","args":["","  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:373","fn":"workflowPreflight","args":["","  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:374","fn":"workflowPreflight","args":["","  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:375","fn":"workflowPreflight","args":["","  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:376","fn":"workflowPreflight","args":["","  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:377","fn":"workflowPreflight","args":[""," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:378","fn":"workflowPreflight","args":[""," ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:379","fn":"workflowPreflight","args":[""," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:380","fn":"workflowPreflight","args":[""," ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:381","fn":"workflowPreflight","args":[""," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:382","fn":"workflowPreflight","args":[""," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:383","fn":"workflowPreflight","args":[""," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:384","fn":"workflowPreflight","args":[""," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:385","fn":"workflowPreflight","args":[""," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:386","fn":"workflowPreflight","args":[""," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:387","fn":"workflowPreflight","args":[""," main ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:388","fn":"workflowPreflight","args":[""," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:389","fn":"workflowPreflight","args":[""," main ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:390","fn":"workflowPreflight","args":[""," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:391","fn":"workflowPreflight","args":[""," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:392","fn":"workflowPreflight","args":[""," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:393","fn":"workflowPreflight","args":[""," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:394","fn":"workflowPreflight","args":[""," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:395","fn":"workflowPreflight","args":["","a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:396","fn":"workflowPreflight","args":["","a b","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:397","fn":"workflowPreflight","args":["","a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:398","fn":"workflowPreflight","args":["","a b","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:399","fn":"workflowPreflight","args":["","a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:400","fn":"workflowPreflight","args":["","a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:401","fn":"workflowPreflight","args":["","a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:402","fn":"workflowPreflight","args":["","a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:403","fn":"workflowPreflight","args":["","a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:404","fn":"workflowPreflight","args":["","\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:405","fn":"workflowPreflight","args":["","\nfoo\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:406","fn":"workflowPreflight","args":["","\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:407","fn":"workflowPreflight","args":["","\nfoo\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:408","fn":"workflowPreflight","args":["","\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:409","fn":"workflowPreflight","args":["","\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:410","fn":"workflowPreflight","args":["","\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:411","fn":"workflowPreflight","args":["","\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:412","fn":"workflowPreflight","args":["","\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:413","fn":"workflowPreflight","args":["","😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:414","fn":"workflowPreflight","args":["","😀","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:415","fn":"workflowPreflight","args":["","😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:416","fn":"workflowPreflight","args":["","😀","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:417","fn":"workflowPreflight","args":["","😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:418","fn":"workflowPreflight","args":["","😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:419","fn":"workflowPreflight","args":["","😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:420","fn":"workflowPreflight","args":["","😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:421","fn":"workflowPreflight","args":["","😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:422","fn":"workflowPreflight","args":[null,"","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:423","fn":"workflowPreflight","args":[null,"","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:424","fn":"workflowPreflight","args":[null,"","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:425","fn":"workflowPreflight","args":[null,"","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:426","fn":"workflowPreflight","args":[null,"","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:427","fn":"workflowPreflight","args":[null,"",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:428","fn":"workflowPreflight","args":[null,"",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:429","fn":"workflowPreflight","args":[null,"",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:430","fn":"workflowPreflight","args":[null,"",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:431","fn":"workflowPreflight","args":[null,"   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:432","fn":"workflowPreflight","args":[null,"   ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:433","fn":"workflowPreflight","args":[null,"   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:434","fn":"workflowPreflight","args":[null,"   ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:435","fn":"workflowPreflight","args":[null,"   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:436","fn":"workflowPreflight","args":[null,"   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:437","fn":"workflowPreflight","args":[null,"   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:438","fn":"workflowPreflight","args":[null,"   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:439","fn":"workflowPreflight","args":[null,"   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:440","fn":"workflowPreflight","args":[null,"\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:441","fn":"workflowPreflight","args":[null,"\t\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:442","fn":"workflowPreflight","args":[null,"\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:443","fn":"workflowPreflight","args":[null,"\t\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:444","fn":"workflowPreflight","args":[null,"\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:445","fn":"workflowPreflight","args":[null,"\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:446","fn":"workflowPreflight","args":[null,"\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:447","fn":"workflowPreflight","args":[null,"\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:448","fn":"workflowPreflight","args":[null,"\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:449","fn":"workflowPreflight","args":[null,"  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:450","fn":"workflowPreflight","args":[null,"  target  ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:451","fn":"workflowPreflight","args":[null,"  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:452","fn":"workflowPreflight","args":[null,"  target  ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:453","fn":"workflowPreflight","args":[null,"  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:454","fn":"workflowPreflight","args":[null,"  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:455","fn":"workflowPreflight","args":[null,"  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:456","fn":"workflowPreflight","args":[null,"  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:457","fn":"workflowPreflight","args":[null,"  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:458","fn":"workflowPreflight","args":[null," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:459","fn":"workflowPreflight","args":[null," ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:460","fn":"workflowPreflight","args":[null," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:461","fn":"workflowPreflight","args":[null," ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:462","fn":"workflowPreflight","args":[null," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:463","fn":"workflowPreflight","args":[null," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:464","fn":"workflowPreflight","args":[null," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:465","fn":"workflowPreflight","args":[null," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:466","fn":"workflowPreflight","args":[null," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:467","fn":"workflowPreflight","args":[null," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:468","fn":"workflowPreflight","args":[null," main ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:469","fn":"workflowPreflight","args":[null," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:470","fn":"workflowPreflight","args":[null," main ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:471","fn":"workflowPreflight","args":[null," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:472","fn":"workflowPreflight","args":[null," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:473","fn":"workflowPreflight","args":[null," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:474","fn":"workflowPreflight","args":[null," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:475","fn":"workflowPreflight","args":[null," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:476","fn":"workflowPreflight","args":[null,"a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:477","fn":"workflowPreflight","args":[null,"a b","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:478","fn":"workflowPreflight","args":[null,"a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:479","fn":"workflowPreflight","args":[null,"a b","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:480","fn":"workflowPreflight","args":[null,"a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:481","fn":"workflowPreflight","args":[null,"a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:482","fn":"workflowPreflight","args":[null,"a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:483","fn":"workflowPreflight","args":[null,"a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:484","fn":"workflowPreflight","args":[null,"a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:485","fn":"workflowPreflight","args":[null,"\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:486","fn":"workflowPreflight","args":[null,"\nfoo\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:487","fn":"workflowPreflight","args":[null,"\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:488","fn":"workflowPreflight","args":[null,"\nfoo\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:489","fn":"workflowPreflight","args":[null,"\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:490","fn":"workflowPreflight","args":[null,"\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:491","fn":"workflowPreflight","args":[null,"\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:492","fn":"workflowPreflight","args":[null,"\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:493","fn":"workflowPreflight","args":[null,"\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:494","fn":"workflowPreflight","args":[null,"😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:495","fn":"workflowPreflight","args":[null,"😀","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:496","fn":"workflowPreflight","args":[null,"😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:497","fn":"workflowPreflight","args":[null,"😀","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:498","fn":"workflowPreflight","args":[null,"😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:499","fn":"workflowPreflight","args":[null,"😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:500","fn":"workflowPreflight","args":[null,"😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:501","fn":"workflowPreflight","args":[null,"😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:502","fn":"workflowPreflight","args":[null,"😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:503","fn":"workflowPreflight","args":[5.0,"","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:504","fn":"workflowPreflight","args":[5.0,"","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:505","fn":"workflowPreflight","args":[5.0,"","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:506","fn":"workflowPreflight","args":[5.0,"","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:507","fn":"workflowPreflight","args":[5.0,"","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:508","fn":"workflowPreflight","args":[5.0,"",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:509","fn":"workflowPreflight","args":[5.0,"",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:510","fn":"workflowPreflight","args":[5.0,"",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:511","fn":"workflowPreflight","args":[5.0,"",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:512","fn":"workflowPreflight","args":[5.0,"   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:513","fn":"workflowPreflight","args":[5.0,"   ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:514","fn":"workflowPreflight","args":[5.0,"   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:515","fn":"workflowPreflight","args":[5.0,"   ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:516","fn":"workflowPreflight","args":[5.0,"   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:517","fn":"workflowPreflight","args":[5.0,"   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:518","fn":"workflowPreflight","args":[5.0,"   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:519","fn":"workflowPreflight","args":[5.0,"   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:520","fn":"workflowPreflight","args":[5.0,"   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:521","fn":"workflowPreflight","args":[5.0,"\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:522","fn":"workflowPreflight","args":[5.0,"\t\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:523","fn":"workflowPreflight","args":[5.0,"\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:524","fn":"workflowPreflight","args":[5.0,"\t\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:525","fn":"workflowPreflight","args":[5.0,"\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:526","fn":"workflowPreflight","args":[5.0,"\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:527","fn":"workflowPreflight","args":[5.0,"\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:528","fn":"workflowPreflight","args":[5.0,"\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:529","fn":"workflowPreflight","args":[5.0,"\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:530","fn":"workflowPreflight","args":[5.0,"  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:531","fn":"workflowPreflight","args":[5.0,"  target  ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:532","fn":"workflowPreflight","args":[5.0,"  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:533","fn":"workflowPreflight","args":[5.0,"  target  ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:534","fn":"workflowPreflight","args":[5.0,"  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:535","fn":"workflowPreflight","args":[5.0,"  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:536","fn":"workflowPreflight","args":[5.0,"  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:537","fn":"workflowPreflight","args":[5.0,"  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:538","fn":"workflowPreflight","args":[5.0,"  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:539","fn":"workflowPreflight","args":[5.0," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:540","fn":"workflowPreflight","args":[5.0," ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:541","fn":"workflowPreflight","args":[5.0," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:542","fn":"workflowPreflight","args":[5.0," ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:543","fn":"workflowPreflight","args":[5.0," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:544","fn":"workflowPreflight","args":[5.0," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:545","fn":"workflowPreflight","args":[5.0," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:546","fn":"workflowPreflight","args":[5.0," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:547","fn":"workflowPreflight","args":[5.0," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:548","fn":"workflowPreflight","args":[5.0," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:549","fn":"workflowPreflight","args":[5.0," main ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:550","fn":"workflowPreflight","args":[5.0," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:551","fn":"workflowPreflight","args":[5.0," main ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:552","fn":"workflowPreflight","args":[5.0," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:553","fn":"workflowPreflight","args":[5.0," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:554","fn":"workflowPreflight","args":[5.0," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:555","fn":"workflowPreflight","args":[5.0," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:556","fn":"workflowPreflight","args":[5.0," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:557","fn":"workflowPreflight","args":[5.0,"a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:558","fn":"workflowPreflight","args":[5.0,"a b","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:559","fn":"workflowPreflight","args":[5.0,"a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:560","fn":"workflowPreflight","args":[5.0,"a b","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:561","fn":"workflowPreflight","args":[5.0,"a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:562","fn":"workflowPreflight","args":[5.0,"a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:563","fn":"workflowPreflight","args":[5.0,"a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:564","fn":"workflowPreflight","args":[5.0,"a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:565","fn":"workflowPreflight","args":[5.0,"a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:566","fn":"workflowPreflight","args":[5.0,"\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:567","fn":"workflowPreflight","args":[5.0,"\nfoo\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:568","fn":"workflowPreflight","args":[5.0,"\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:569","fn":"workflowPreflight","args":[5.0,"\nfoo\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:570","fn":"workflowPreflight","args":[5.0,"\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:571","fn":"workflowPreflight","args":[5.0,"\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:572","fn":"workflowPreflight","args":[5.0,"\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:573","fn":"workflowPreflight","args":[5.0,"\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:574","fn":"workflowPreflight","args":[5.0,"\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:575","fn":"workflowPreflight","args":[5.0,"😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:576","fn":"workflowPreflight","args":[5.0,"😀","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:577","fn":"workflowPreflight","args":[5.0,"😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:578","fn":"workflowPreflight","args":[5.0,"😀","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:579","fn":"workflowPreflight","args":[5.0,"😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:580","fn":"workflowPreflight","args":[5.0,"😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:581","fn":"workflowPreflight","args":[5.0,"😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:582","fn":"workflowPreflight","args":[5.0,"😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:583","fn":"workflowPreflight","args":[5.0,"😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:584","fn":"workflowPreflight","args":[true,"","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:585","fn":"workflowPreflight","args":[true,"","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:586","fn":"workflowPreflight","args":[true,"","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:587","fn":"workflowPreflight","args":[true,"","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:588","fn":"workflowPreflight","args":[true,"","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:589","fn":"workflowPreflight","args":[true,"",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:590","fn":"workflowPreflight","args":[true,"",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:591","fn":"workflowPreflight","args":[true,"",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:592","fn":"workflowPreflight","args":[true,"",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:593","fn":"workflowPreflight","args":[true,"   ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:594","fn":"workflowPreflight","args":[true,"   ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:595","fn":"workflowPreflight","args":[true,"   ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:596","fn":"workflowPreflight","args":[true,"   ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:597","fn":"workflowPreflight","args":[true,"   ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:598","fn":"workflowPreflight","args":[true,"   ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:599","fn":"workflowPreflight","args":[true,"   ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:600","fn":"workflowPreflight","args":[true,"   ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:601","fn":"workflowPreflight","args":[true,"   ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:602","fn":"workflowPreflight","args":[true,"\t\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:603","fn":"workflowPreflight","args":[true,"\t\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:604","fn":"workflowPreflight","args":[true,"\t\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:605","fn":"workflowPreflight","args":[true,"\t\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:606","fn":"workflowPreflight","args":[true,"\t\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:607","fn":"workflowPreflight","args":[true,"\t\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:608","fn":"workflowPreflight","args":[true,"\t\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:609","fn":"workflowPreflight","args":[true,"\t\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:610","fn":"workflowPreflight","args":[true,"\t\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:611","fn":"workflowPreflight","args":[true,"  target  ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:612","fn":"workflowPreflight","args":[true,"  target  ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:613","fn":"workflowPreflight","args":[true,"  target  ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:614","fn":"workflowPreflight","args":[true,"  target  ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:615","fn":"workflowPreflight","args":[true,"  target  ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:616","fn":"workflowPreflight","args":[true,"  target  ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:617","fn":"workflowPreflight","args":[true,"  target  ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:618","fn":"workflowPreflight","args":[true,"  target  ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:619","fn":"workflowPreflight","args":[true,"  target  ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:620","fn":"workflowPreflight","args":[true," ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:621","fn":"workflowPreflight","args":[true," ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:622","fn":"workflowPreflight","args":[true," ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:623","fn":"workflowPreflight","args":[true," ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:624","fn":"workflowPreflight","args":[true," ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:625","fn":"workflowPreflight","args":[true," ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:626","fn":"workflowPreflight","args":[true," ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:627","fn":"workflowPreflight","args":[true," ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:628","fn":"workflowPreflight","args":[true," ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:629","fn":"workflowPreflight","args":[true," main ","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:630","fn":"workflowPreflight","args":[true," main ","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:631","fn":"workflowPreflight","args":[true," main ","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:632","fn":"workflowPreflight","args":[true," main ","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:633","fn":"workflowPreflight","args":[true," main ","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:634","fn":"workflowPreflight","args":[true," main ",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:635","fn":"workflowPreflight","args":[true," main ",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:636","fn":"workflowPreflight","args":[true," main ",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:637","fn":"workflowPreflight","args":[true," main ",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:638","fn":"workflowPreflight","args":[true,"a b","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:639","fn":"workflowPreflight","args":[true,"a b","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:640","fn":"workflowPreflight","args":[true,"a b","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:641","fn":"workflowPreflight","args":[true,"a b","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:642","fn":"workflowPreflight","args":[true,"a b","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:643","fn":"workflowPreflight","args":[true,"a b",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:644","fn":"workflowPreflight","args":[true,"a b",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:645","fn":"workflowPreflight","args":[true,"a b",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:646","fn":"workflowPreflight","args":[true,"a b",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:647","fn":"workflowPreflight","args":[true,"\nfoo\n","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:648","fn":"workflowPreflight","args":[true,"\nfoo\n","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:649","fn":"workflowPreflight","args":[true,"\nfoo\n","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:650","fn":"workflowPreflight","args":[true,"\nfoo\n","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:651","fn":"workflowPreflight","args":[true,"\nfoo\n","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:652","fn":"workflowPreflight","args":[true,"\nfoo\n",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:653","fn":"workflowPreflight","args":[true,"\nfoo\n",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:654","fn":"workflowPreflight","args":[true,"\nfoo\n",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:655","fn":"workflowPreflight","args":[true,"\nfoo\n",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:656","fn":"workflowPreflight","args":[true,"😀","dirty"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:657","fn":"workflowPreflight","args":[true,"😀","clean"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:658","fn":"workflowPreflight","args":[true,"😀","unknown"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:659","fn":"workflowPreflight","args":[true,"😀","not-repo"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:660","fn":"workflowPreflight","args":[true,"😀","other"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:661","fn":"workflowPreflight","args":[true,"😀",""],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:662","fn":"workflowPreflight","args":[true,"😀",null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:663","fn":"workflowPreflight","args":[true,"😀",5.0],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:664","fn":"workflowPreflight","args":[true,"😀",true],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"port:0","fn":"workflowPrompt","args":["review","","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Run a prioritized code review.\n\nReview the uncommitted working tree (staged and unstaged). Start from git: `git status --short`, `git diff`, `git diff --staged`; scope the diff to the target when one was given. Read the touched files for context instead of reviewing the diff alone.\n\nReport only findings you verified in the code, ordered by severity:\n- P0: breaks correctness, data, security, or the build for users.\n- P1: likely bug or regression that must be fixed before shipping.\n- P2: maintainability or performance risk worth fixing soon.\n- P3: polish only.\n\nFor each finding: severity, `file:line`, what is wrong, why it matters, and your confidence. Do not pad the list; an empty finding list is a valid result.\n\nEnd with a verdict: `ship`, `ship after P0/P1 fixes`, or `do not ship`. If a subagent tool is visible, you may fan out independent reviewers and merge their findings; otherwise review directly. Do not edit files."}}
+{"id":"port:1","fn":"workflowPrompt","args":["review","src/app.ts","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Run a prioritized code review.\n\nReview \"src/app.ts\" (interpret it as a git revision, range, path, or flag). Start from git: `git status --short`, `git diff`, `git diff --staged`; scope the diff to the target when one was given. Read the touched files for context instead of reviewing the diff alone.\n\nReport only findings you verified in the code, ordered by severity:\n- P0: breaks correctness, data, security, or the build for users.\n- P1: likely bug or regression that must be fixed before shipping.\n- P2: maintainability or performance risk worth fixing soon.\n- P3: polish only.\n\nFor each finding: severity, `file:line`, what is wrong, why it matters, and your confidence. Do not pad the list; an empty finding list is a valid result.\n\nEnd with a verdict: `ship`, `ship after P0/P1 fixes`, or `do not ship`. If a subagent tool is visible, you may fan out independent reviewers and merge their findings; otherwise review directly. Do not edit files."}}
+{"id":"port:2","fn":"workflowPrompt","args":["review","line1\n\tline2\u0001  tail","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Run a prioritized code review.\n\nReview \"line1 line2 tail\" (interpret it as a git revision, range, path, or flag). Start from git: `git status --short`, `git diff`, `git diff --staged`; scope the diff to the target when one was given. Read the touched files for context instead of reviewing the diff alone.\n\nReport only findings you verified in the code, ordered by severity:\n- P0: breaks correctness, data, security, or the build for users.\n- P1: likely bug or regression that must be fixed before shipping.\n- P2: maintainability or performance risk worth fixing soon.\n- P3: polish only.\n\nFor each finding: severity, `file:line`, what is wrong, why it matters, and your confidence. Do not pad the list; an empty finding list is a valid result.\n\nEnd with a verdict: `ship`, `ship after P0/P1 fixes`, or `do not ship`. If a subagent tool is visible, you may fan out independent reviewers and merge their findings; otherwise review directly. Do not edit files."}}
+{"id":"port:3","fn":"workflowPrompt","args":["review","xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Run a prioritized code review.\n\nReview \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…\" (interpret it as a git revision, range, path, or flag). Start from git: `git status --short`, `git diff`, `git diff --staged`; scope the diff to the target when one was given. Read the touched files for context instead of reviewing the diff alone.\n\nReport only findings you verified in the code, ordered by severity:\n- P0: breaks correctness, data, security, or the build for users.\n- P1: likely bug or regression that must be fixed before shipping.\n- P2: maintainability or performance risk worth fixing soon.\n- P3: polish only.\n\nFor each finding: severity, `file:line`, what is wrong, why it matters, and your confidence. Do not pad the list; an empty finding list is a valid result.\n\nEnd with a verdict: `ship`, `ship after P0/P1 fixes`, or `do not ship`. If a subagent tool is visible, you may fan out independent reviewers and merge their findings; otherwise review directly. Do not edit files."}}
+{"id":"port:4","fn":"workflowPrompt","args":["commit","","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Prepare atomic commits for the current working tree.\n\nInspect `git status --short`, `git diff`, `git diff --staged`, and `git log -5 --oneline`. Split unrelated changes into separate commits ordered by dependency, and reject a split with a cycle before writing anything. For each commit, state the message, the exact files/hunks it contains, and why it stands alone. Keep source before tests before docs, and leave lockfile noise out unless it belongs to the change.\n\nDo not run `git commit` yet. Present the plan and ask the user to confirm; they can rerun `/dsh commit --execute` to apply it."}}
+{"id":"port:5","fn":"workflowPrompt","args":["commit","--execute fix stuff","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Prepare atomic commits for the current working tree.\n\nInspect `git status --short`, `git diff`, `git diff --staged`, and `git log -5 --oneline`. Split unrelated changes into separate commits ordered by dependency, and reject a split with a cycle before writing anything. For each commit, state the message, the exact files/hunks it contains, and why it stands alone. Keep source before tests before docs, and leave lockfile noise out unless it belongs to the change.\n\nThe user explicitly asked to execute: after presenting the plan, run the commits with `git add`/`git commit` (never `--amend`, never push). Stop and report if a hook or conflict fails.\n\nAdditional note: fix stuff"}}
+{"id":"port:6","fn":"workflowPrompt","args":["commit","fix --execute more","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Prepare atomic commits for the current working tree.\n\nInspect `git status --short`, `git diff`, `git diff --staged`, and `git log -5 --oneline`. Split unrelated changes into separate commits ordered by dependency, and reject a split with a cycle before writing anything. For each commit, state the message, the exact files/hunks it contains, and why it stands alone. Keep source before tests before docs, and leave lockfile noise out unless it belongs to the change.\n\nThe user explicitly asked to execute: after presenting the plan, run the commits with `git add`/`git commit` (never `--amend`, never push). Stop and report if a hook or conflict fails.\n\nAdditional note: fix more"}}
+{"id":"port:7","fn":"workflowPrompt","args":["commit","note {{action}}","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Prepare atomic commits for the current working tree.\n\nInspect `git status --short`, `git diff`, `git diff --staged`, and `git log -5 --oneline`. Split unrelated changes into separate commits ordered by dependency, and reject a split with a cycle before writing anything. For each commit, state the message, the exact files/hunks it contains, and why it stands alone. Keep source before tests before docs, and leave lockfile noise out unless it belongs to the change.\n\nDo not run `git commit` yet. Present the plan and ask the user to confirm; they can rerun `/dsh commit --execute` to apply it.\n\nAdditional note: note {{action}}"}}
+{"id":"port:8","fn":"workflowPrompt","args":["handoff","","/proc/self/cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Write a handoff document for the next agent.\n\nWrite only to \"/proc/self/cwd/fixtures/dsh-home/workspaces/d3b9483074a4c2c9716440e9dc331d0d7d97e9c13c96933c6ccb26136e16996a/handoff.md\" (create the directory if needed; do not substitute a project path). Include:\n- the objective and its current status;\n- decisions made and why;\n- files changed and the checks already run, with their results;\n- remaining work in priority order;\n- open questions, risks, and the exact next file or command to start from.\n\nUse the session context; verify every path you name exists before writing it. Keep the document under 120 lines and do not paste large diffs. Finish by printing the path and a five-line summary."}}
+{"id":"port:9","fn":"workflowPrompt","args":["handoff","next agent\nplease","/proc/self/cwd/fixtures/workflow-cwd","/proc/self/cwd/fixtures/dsh-home"],"expect":{"ok":"Write a handoff document for the next agent.\n\nWrite only to \"/proc/self/cwd/fixtures/dsh-home/workspaces/eda4cb00498dbf1702c9cd8a2ed11b6bcbb265e768c869b3a4f24b50629aec8b/handoff.md\" (create the directory if needed; do not substitute a project path). Include:\n- the objective and its current status;\n- decisions made and why;\n- files changed and the checks already run, with their results;\n- remaining work in priority order;\n- open questions, risks, and the exact next file or command to start from.\n\nUse the session context; verify every path you name exists before writing it. Keep the document under 120 lines and do not paste large diffs. Finish by printing the path and a five-line summary.\n\nAdditional note: next agent please"}}

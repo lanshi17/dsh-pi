@@ -1,0 +1,22 @@
+{"fn":"sanitizeRuleText","args":[""]}
+{"fn":"sanitizeRuleText","args":["plain"]}
+{"fn":"sanitizeRuleText","args":["  hello world  "]}
+{"fn":"sanitizeRuleText","args":["\tfoo\nbar"]}
+{"fn":"sanitizeRuleText","args":["- item"]}
+{"fn":"sanitizeRuleText","args":["* item"]}
+{"fn":"sanitizeRuleText","args":["+ item"]}
+{"fn":"sanitizeRuleText","args":["1. item"]}
+{"fn":"sanitizeRuleText","args":["12) item"]}
+{"fn":"sanitizeRuleText","args":["1.item"]}
+{"fn":"sanitizeRuleText","args":["-  \t item"]}
+{"fn":"sanitizeRuleText","args":["  - item"]}
+{"fn":"sanitizeRuleText","args":["\u00a0- item\u3000"]}
+{"fn":"sanitizeRuleText","args":["a\u0000b\u001fc\u007fd\u009fe"]}
+{"fn":"sanitizeRuleText","args":["a\u0001\u0002b"]}
+{"fn":"sanitizeRuleText","args":["a\n\t b"]}
+{"fn":"sanitizeRuleText","args":["café — naïve"]}
+{"fn":"sanitizeRuleText","args":["\n"]}
+{"fn":"sanitizeRuleText","args":["1) item"]}
+{"fn":"sanitizeRuleText","args":["a  b"]}
+{"fn":"sanitizeRuleText","args":["-"]}
+{"fn":"sanitizeRuleText","args":["1."]}

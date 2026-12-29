@@ -9,11 +9,12 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import type { ResolvedConfig } from '../config.js'
-import type { LoggerLike } from '../contracts.js'
-import { writeAtomic } from '../data-paths.js'
-import { promptOverlayDirs, resolvePromptAsset } from '../prompts.js'
-import { messageOf } from '../utils.js'
+import type { ResolvedConfig } from '../shared/config/config.js'
+import type { LoggerLike } from '../shared/contracts/contracts.js'
+import { recordOf } from '../shared/contracts/guards.js'
+import { writeAtomic } from '../shared/config/data-paths.js'
+import { promptOverlayDirs, resolvePromptAsset } from '../shared/text/prompts.js'
+import { expandHomePath, messageOf } from '../shared/text/utils.js'
 import {
   ensureDir,
   ledgerPath,
@@ -27,7 +28,6 @@ import { parseCommandLine, runProcess } from './process.js'
 import { generateProposal, type OptimizerLlm } from './proposal.js'
 import {
   createSkillRegistryClient,
-  expandHomePath,
   type RegistryAssetRecord,
   type SkillRegistryClient,
 } from './skill-registry.js'
@@ -85,12 +85,6 @@ export interface ProposeInput {
 
 function nowIso(): string {
   return new Date().toISOString()
-}
-
-function asRecord(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
 }
 
 function findCandidate(ledger: EvolutionLedger, id: string): EvolutionCandidate | undefined {
@@ -454,7 +448,7 @@ export class EvolutionService {
       stagedFiles.cleanup()
     }
     if (experiment.status !== 'pending') {
-      const errorDetail = asRecord(experiment.details)?.error
+      const errorDetail = recordOf(experiment.details)?.error
       const detail = typeof errorDetail === 'string' ? errorDetail : experiment.summary
       throw new Error(`SkillRegistry failed to stage ${target.id}: ${detail}`)
     }
@@ -538,7 +532,7 @@ export class EvolutionService {
       } catch {
         throw new Error('evaluator stdout is not JSON')
       }
-      const payload = asRecord(parsed)
+      const payload = recordOf(parsed)
       if (payload === undefined || typeof payload.approved !== 'boolean') {
         throw new Error('evaluator output must be a JSON object with boolean "approved"')
       }

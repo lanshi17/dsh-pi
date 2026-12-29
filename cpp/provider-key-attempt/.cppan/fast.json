@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "currentProviderKeyAttempt": "const cppan::Json*",
+    "runWithProviderKeyAttempt": "void",
+    "attemptKeyFor": "const cppan::Json*"
+  }
+}

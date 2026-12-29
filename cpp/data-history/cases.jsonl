@@ -1,0 +1,95 @@
+{"id":"previewHistory:0","fn":"previewHistory","args":[""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"latestSessionIn:0","fn":"latestSessionIn","args":[""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"listHistory:0","fn":"listHistory","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'query')"}}}
+{"id":"archiveHistory:0","fn":"archiveHistory","args":["",true],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"labelHistory:0","fn":"labelHistory","args":["",""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:0","fn":"previewHistory","args":[""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:1","fn":"previewHistory","args":["id"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:2","fn":"previewHistory","args":["abc\n"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:3","fn":"previewHistory","args":["中文"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:4","fn":"previewHistory","args":["a b"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:5","fn":"previewHistory","args":["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:6","fn":"previewHistory","args":["-"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:7","fn":"previewHistory","args":["0"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:8","fn":"latestSessionIn","args":[""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:9","fn":"latestSessionIn","args":["/w"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:10","fn":"latestSessionIn","args":["/nonexistent"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:11","fn":"latestSessionIn","args":["中文"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:12","fn":"latestSessionIn","args":["a/b"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:13","fn":"latestSessionIn","args":["x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:14","fn":"archiveHistory","args":["",true],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:15","fn":"archiveHistory","args":["",false],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:16","fn":"labelHistory","args":["",""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:17","fn":"labelHistory","args":["","label"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:18","fn":"labelHistory","args":["","multi\nline"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:19","fn":"labelHistory","args":["","secret sk-1234567890abcdef"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:20","fn":"labelHistory","args":["","中文"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:21","fn":"archiveHistory","args":["id",true],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:22","fn":"archiveHistory","args":["id",false],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:23","fn":"labelHistory","args":["id",""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:24","fn":"labelHistory","args":["id","label"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:25","fn":"labelHistory","args":["id","multi\nline"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:26","fn":"labelHistory","args":["id","secret sk-1234567890abcdef"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:27","fn":"labelHistory","args":["id","中文"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:28","fn":"archiveHistory","args":["中文",true],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:29","fn":"archiveHistory","args":["中文",false],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:30","fn":"labelHistory","args":["中文",""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:31","fn":"labelHistory","args":["中文","label"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:32","fn":"labelHistory","args":["中文","multi\nline"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:33","fn":"labelHistory","args":["中文","secret sk-1234567890abcdef"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:34","fn":"labelHistory","args":["中文","中文"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:35","fn":"listHistory","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'query')"}}}
+{"id":"input:36","fn":"listHistory","args":[5],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:37","fn":"listHistory","args":[0],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:38","fn":"listHistory","args":["x"],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:39","fn":"listHistory","args":[""],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:40","fn":"listHistory","args":[true],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:41","fn":"listHistory","args":[false],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:42","fn":"listHistory","args":[[]],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:43","fn":"listHistory","args":[[1]],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:44","fn":"listHistory","args":[{"a":1}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:45","fn":"listHistory","args":[{}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:46","fn":"listHistory","args":[{"offset":0}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:47","fn":"listHistory","args":[{"offset":1}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:48","fn":"listHistory","args":[{"offset":-1}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:49","fn":"listHistory","args":[{"offset":1.5}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:50","fn":"listHistory","args":[{"offset":9007199254740991}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:51","fn":"listHistory","args":[{"offset":9007199254740992}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:52","fn":"listHistory","args":[{"offset":"1"}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:53","fn":"listHistory","args":[{"offset":null}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:54","fn":"listHistory","args":[{"offset":true}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:55","fn":"listHistory","args":[{"offset":[]}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:56","fn":"listHistory","args":[{"offset":{}}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:57","fn":"listHistory","args":[{"limit":0}],"expect":{"ok":[]}}
+{"id":"input:58","fn":"listHistory","args":[{"limit":-0.0}],"expect":{"ok":[]}}
+{"id":"input:59","fn":"listHistory","args":[{"limit":1}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:60","fn":"listHistory","args":[{"limit":-1}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:61","fn":"listHistory","args":[{"limit":1.5}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:62","fn":"listHistory","args":[{"limit":9007199254740991}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:63","fn":"listHistory","args":[{"limit":9007199254740992}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:64","fn":"listHistory","args":[{"limit":"1"}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:65","fn":"listHistory","args":[{"limit":null}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:66","fn":"listHistory","args":[{"limit":true}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:67","fn":"listHistory","args":[{"limit":false}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:68","fn":"listHistory","args":[{"limit":[]}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:69","fn":"listHistory","args":[{"limit":{}}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:70","fn":"listHistory","args":[{"limit":0,"offset":-1}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:71","fn":"listHistory","args":[{"limit":0,"offset":1.5}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:72","fn":"listHistory","args":[{"limit":0,"offset":1,"query":null}],"expect":{"ok":[]}}
+{"id":"input:73","fn":"listHistory","args":[{"limit":1,"offset":1.5}],"expect":{"err":{"type":"RangeError","msg":"History offset and limit must be non-negative integers"}}}
+{"id":"input:74","fn":"listHistory","args":[{"limit":1,"query":""}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:75","fn":"listHistory","args":[{"limit":1,"query":"  "}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:76","fn":"listHistory","args":[{"limit":1,"query":"abc"}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:77","fn":"listHistory","args":[{"limit":1,"query":null}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'trim')"}}}
+{"id":"input:78","fn":"listHistory","args":[{"limit":1,"query":5}],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:79","fn":"listHistory","args":[{"limit":1,"query":true}],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:80","fn":"listHistory","args":[{"limit":1,"query":false}],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:81","fn":"listHistory","args":[{"limit":1,"query":[]}],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:82","fn":"listHistory","args":[{"limit":1,"query":{}}],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:83","fn":"listHistory","args":[{"limit":1,"query":["a"]}],"expect":{"err":{"type":"TypeError","msg":"query.trim is not a function"}}}
+{"id":"input:84","fn":"listHistory","args":[{"limit":1,"query":"x","archived":true}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:85","fn":"listHistory","args":[{"limit":1,"query":"x","archived":false}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:86","fn":"listHistory","args":[{"limit":1,"query":"x","archived":null}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:87","fn":"listHistory","args":[{"limit":1,"query":"x","archived":"true"}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:88","fn":"listHistory","args":[{"offset":0,"limit":50,"query":"x"}],"expect":{"err":{"type":"Error","msg":"DSH_HOME is not initialized. Start with dsh-pi."}}}
+{"id":"input:89","fn":"listHistory","args":[{"offset":0,"limit":0,"query":null}],"expect":{"ok":[]}}

@@ -1,0 +1,92 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T19:45:51Z",
+  "unit": {
+    "name": "trust-store",
+    "module": "src.security.trust-store",
+    "file": "../../src/security/trust-store.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 36
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/security/trust-store.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "sha256Text",
+      "line": 12,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "SHA-256 hex digest of UTF-8 file text."
+      ],
+      "risks": []
+    },
+    {
+      "name": "readTrustFile",
+      "line": 17,
+      "params": [
+        {
+          "name": "filePath",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "dict[str]",
+      "raises": false,
+      "doc": [
+        "Read a `{ version: 1, files: Record<string, string> }` trust store; returns empty on missing/corrupt file."
+      ],
+      "risks": []
+    },
+    {
+      "name": "writeTrustFile",
+      "line": 34,
+      "params": [
+        {
+          "name": "filePath",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "files",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Atomically write a `{ version: 1, files }` trust store."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

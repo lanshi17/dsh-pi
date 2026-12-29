@@ -1,0 +1,33 @@
+{"fn":"permissionPresetChoices","args":[null]}
+{"fn":"permissionPresetChoices","args":[{}]}
+{"fn":"permissionPresetChoices","args":[{"names":[]}]}
+{"fn":"permissionPresetChoices","args":[{"names":["read","write","read","  ",""]}]}
+{"fn":"permissionPresetChoices","args":[{"names":[" x "]}]}
+{"fn":"permissionPresetChoices","args":[{"names":"not-array"}]}
+{"fn":"permissionPresetChoices","args":[{"names":["a"],"catalog":null}]}
+{"fn":"permissionPresetChoices","args":[{"names":["b","a"],"catalog":{"options":[]}}]}
+{"fn":"permissionPresetChoices","args":["x"]}
+{"fn":"permissionPresetChoices","args":[[]]}
+{"fn":"nextPermissionPreset","args":[{"names":["a","b","c"]},"a"]}
+{"fn":"nextPermissionPreset","args":[{"names":["a","b","c"]},"c"]}
+{"fn":"nextPermissionPreset","args":[{"names":["a","b","c"]},"z"]}
+{"fn":"nextPermissionPreset","args":[{"names":["a","b","c"]},null]}
+{"fn":"nextPermissionPreset","args":[{"names":[]},"a"]}
+{"fn":"nextPermissionPreset","args":[null,"a"]}
+{"fn":"currentPermissionPreset","args":[null,{}]}
+{"fn":"currentPermissionPreset","args":[{},{}]}
+{"fn":"currentPermissionPreset","args":[{"current":null},{}]}
+{"fn":"currentPermissionPreset","args":[{"current":"not-function"},{}]}
+{"fn":"currentPermissionPreset","args":[{"names":["a"]},{}]}
+{"fn":"currentPermissionPreset","args":["x",{}]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write","workspace-write","danger-full-access"]},"read",""]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write","workspace-write","danger-full-access"]},"read","w"]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write","workspace-write","danger-full-access"]},"read"," WOR "]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write"]},"read"," re " ]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write"]},"read"," "]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write"]},"read","a b"]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write"]},"read","a\tb"]}
+{"fn":"permissionPresetCompletions","args":[null,"read","r"]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write"]},null,"r"]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write"]},"read","RE"]}
+{"fn":"permissionPresetCompletions","args":[{"names":["read","write"]},"read","zzz"]}

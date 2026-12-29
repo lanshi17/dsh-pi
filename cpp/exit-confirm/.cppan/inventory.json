@@ -1,0 +1,72 @@
+{
+  "unit": "exit-confirm",
+  "module": "src.terminal.chat.session.exit-confirm",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/session/exit-confirm.ts",
+  "lines": 207,
+  "functions": [
+    {
+      "name": "isInterruptBurst",
+      "line": 49,
+      "params": [
+        {
+          "name": "chunk",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one chunk carries nothing but interrupt bytes; a terminal may repeat a held key, or hand both halves of one double-tap over together, so a chunk can hold several `\\x03` bytes; `matchesKey` compares the whole chunk, so without this check such a chunk reads as \"some other key\"; chunk is one decoded input chunk; returns `true` for `\\x03`, `\\x03\\x03`, … and nothing else."
+      ],
+      "risks": []
+    },
+    {
+      "name": "isTerminalReport",
+      "line": 54,
+      "params": [
+        {
+          "name": "chunk",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether one chunk is a reply the terminal wrote on its own: cursor-position and cell-size reports, attribute and mode queries, keyboard-flag answers and pointer reports; they travel the input path like typing, but no key the user pressed produced them, so they must not drop a pending exit; chunk is one decoded input chunk; returns `true` when the chunk is a terminal reply rather than input."
+      ],
+      "risks": []
+    },
+    {
+      "name": "interruptEvent",
+      "line": 71,
+      "params": [
+        {
+          "name": "chunk",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Classify one chunk that is a `Ctrl+C`; terminals speaking the Kitty keyboard protocol report the event type on the sequence itself (`\\x1b[99;5:2u` for a repeat, `:3u` for the release); legacy terminals send bare `\\x03`, where all that distinguishes a hold is how many bytes arrive together: several interrupt bytes in one chunk are one held keystroke, never several taps; chunk is one decoded input chunk carrying `Ctrl+C`; returns the event it reports, `'press'` when it reports nothing."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

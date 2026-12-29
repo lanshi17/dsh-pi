@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 
 function recordedStore(modules) {
@@ -40,5 +40,36 @@ export function removeStaleProfileDependencies(dir, dataHome) {
   const store = resolve(root, stored)
   if (isInside(root, store)) return false
   rmSync(modules, { recursive: true, force: true })
+  return true
+}
+
+/**
+ * Drop the profile's package link when it points at another copy.
+ * pnpm trusts an up-to-date lockfile and leaves a stale link alone, so setup
+ * must clear the link itself before reinstalling this package.
+ */
+export function removeStalePackageLink(dir, packageName, root) {
+  const entry = join(dir, 'node_modules', ...packageName.split('/'))
+  let stat
+  try {
+    stat = lstatSync(entry)
+  } catch {
+    return false
+  }
+  if (!stat.isSymbolicLink()) return false
+  let expected
+  try {
+    expected = realpathSync(root)
+  } catch {
+    expected = resolve(root)
+  }
+  let target
+  try {
+    target = realpathSync(entry)
+  } catch {
+    target = undefined
+  }
+  if (target !== undefined && target === expected) return false
+  rmSync(entry, { force: true })
   return true
 }

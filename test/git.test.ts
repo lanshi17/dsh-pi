@@ -19,7 +19,7 @@ import {
   type GitCommandOutput,
   type GitRequest,
   type GitRunner,
-} from '../src/terminal/chat/git.ts'
+} from '../src/terminal/chat/git/git.ts'
 
 function ok(stdout: string): GitCommandOutput {
   return { code: 0, stdout, stderr: '' }

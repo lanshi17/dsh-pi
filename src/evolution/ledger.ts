@@ -5,29 +5,25 @@
  */
 
 import { mkdirSync, readFileSync } from 'node:fs'
-import { writeAtomic } from '../data-paths.js'
-import { workspaceDataPath } from '../data-paths.js'
+import { writeAtomic } from '../shared/config/data-paths.js'
+import { workspaceDataPath } from '../shared/config/data-paths.js'
 import type { EvolutionCandidate, EvolutionLedger } from './types.js'
 
 const EMPTY_LEDGER: EvolutionLedger = Object.freeze({ version: 1, sequence: 0, candidates: [] })
 
 /** Absolute ledger file for one workspace. */
-export function ledgerPath(cwd: string): string {
-  return workspaceDataPath(cwd, 'evolution/state.json')
+export function ledgerPath(cwd: string, dshHome: string | undefined = process.env['DSH_HOME']): string {
+  return workspaceDataPath(cwd, 'evolution/state.json', dshHome)
 }
 
 /** Scratch directory for SkillRegistry validation bundles. */
-export function validationRoot(cwd: string): string {
-  return workspaceDataPath(cwd, 'evolution/tmp')
+export function validationRoot(cwd: string, dshHome: string | undefined = process.env['DSH_HOME']): string {
+  return workspaceDataPath(cwd, 'evolution/tmp', dshHome)
 }
 
-/**
- * Read one workspace ledger; a missing file is an empty ledger.
- * @param cwd - workspace directory.
- * @returns validated ledger state.
- */
-export function loadLedger(cwd: string): EvolutionLedger {
-  const path = ledgerPath(cwd)
+/** Read one workspace ledger; a missing file is an empty ledger; cwd is workspace directory; returns validated ledger state. */
+export function loadLedger(cwd: string, dshHome: string | undefined = process.env['DSH_HOME']): EvolutionLedger {
+  const path = ledgerPath(cwd, dshHome)
   let raw: string
   try {
     raw = readFileSync(path, 'utf8')
@@ -55,13 +51,9 @@ export function loadLedger(cwd: string): EvolutionLedger {
   })
 }
 
-/**
- * Persist one ledger atomically.
- * @param cwd - workspace directory.
- * @param ledger - complete next state.
- */
-export function saveLedger(cwd: string, ledger: EvolutionLedger): void {
-  const path = ledgerPath(cwd)
+/** Persist one ledger atomically; cwd is workspace directory; ledger is complete next state. */
+export function saveLedger(cwd: string, ledger: EvolutionLedger, dshHome: string | undefined = process.env['DSH_HOME']): void {
+  const path = ledgerPath(cwd, dshHome)
   writeAtomic(path, `${JSON.stringify(ledger, null, 2)}\n`)
 }
 

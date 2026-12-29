@@ -1,0 +1,132 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:47:58Z",
+  "unit": {
+    "name": "search-rank",
+    "module": "src.terminal.core.search-rank",
+    "file": "../../src/terminal/core/search-rank.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 127
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/core/search-rank.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "rankSearch",
+      "line": 64,
+      "params": [
+        {
+          "name": "items",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "fields",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rank items by fuzzy relevance while preserving catalog order for ties; exact and prefix matches against a field outrank a fuzzy hit inside another field; multi-token queries may also span fields (provider + model, id + keyword), which is why the combined projection is scored when a candidate exposes more than one field; items is candidates in stable catalog order; query is user-typed search text; fields is prioritized searchable projections for one candidate; returns matching items, best first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "modelSearchFields",
+      "line": 106,
+      "params": [
+        {
+          "name": "choice",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Searchable fields of a model route, from most to least authoritative; choice is one advertised provider/model route; returns fields for {@link rankSearch} or {@link rankModelChoices}."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rankModelChoices",
+      "line": 117,
+      "params": [
+        {
+          "name": "choices",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Rank model choices by route, model id, display name and description; choices is advertised routes in catalog order; query is user-typed filter or completion prefix; returns matching choices, best first."
+      ],
+      "risks": []
+    },
+    {
+      "name": "rankModelIds",
+      "line": 125,
+      "params": [
+        {
+          "name": "models",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Rank bare model ids advertised by one gateway; models is model ids in gateway order; query is user-typed model filter; returns matching model ids, best first."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

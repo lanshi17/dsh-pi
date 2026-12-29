@@ -9,7 +9,7 @@ import {
   declaredModelCount,
   modelProviderRow,
   providerSectionRow,
-} from '../src/terminal/chat/provider-view.ts'
+} from '../src/terminal/chat/settings/provider-view.ts'
 
 const en = (fallback: string) => fallback
 const zh = (_fallback: string, cn: string) => cn

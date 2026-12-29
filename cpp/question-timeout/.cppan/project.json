@@ -1,0 +1,47 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T00:53:34Z",
+  "unit": {
+    "name": "question-timeout",
+    "module": "src.terminal.chat.session.question-timeout",
+    "file": "../../src/terminal/chat/session/question-timeout.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 147
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/session/question-timeout.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "watchQuestionTimeout",
+      "line": 48,
+      "params": [
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Observe a blocking question deadline without taking ownership of it; options supplies service, request identity, agent and redraw callback; returns a disposable countdown that can hold the Host deadline."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

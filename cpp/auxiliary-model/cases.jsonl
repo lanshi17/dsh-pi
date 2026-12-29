@@ -1,0 +1,9 @@
+{"id":"readAuxiliaryModels:0","fn":"readAuxiliaryModels","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:0","fn":"readAuxiliaryModels","args":[null],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:1","fn":"readAuxiliaryModels","args":[{}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:2","fn":"readAuxiliaryModels","args":[{"get":"x"}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:3","fn":"readAuxiliaryModels","args":[{"get":1}],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:4","fn":"readAuxiliaryModels","args":["ctx"],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:5","fn":"readAuxiliaryModels","args":[42],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:6","fn":"readAuxiliaryModels","args":[[]],"expect":{"ok":{"$opaque":"undefined"}}}
+{"id":"input:7","fn":"readAuxiliaryModels","args":[true],"expect":{"ok":{"$opaque":"undefined"}}}

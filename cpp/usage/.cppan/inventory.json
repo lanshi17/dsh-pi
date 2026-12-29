@@ -1,0 +1,79 @@
+{
+  "unit": "usage",
+  "module": "src.shared.providers.usage",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/shared/providers/usage.ts",
+  "lines": 37,
+  "functions": [
+    {
+      "name": "usageCount",
+      "line": 18,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse a non-negative integer usage counter (normalizing -0 to +0 for lossless logs)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "usageSection",
+      "line": 23,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract a plain-object sub-section from a wire usage payload."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseServerToolUse",
+      "line": 28,
+      "params": [
+        {
+          "name": "server",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "options",
+          "annotation": "Any",
+          "default": {},
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Parse server_tool_use counters with optional Anthropic web_* alias fallback."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

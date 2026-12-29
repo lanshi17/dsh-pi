@@ -1,0 +1,56 @@
+{"id":"browserConfigPath:0","fn":"browserConfigPath","args":[""],"expect":{"ok":".dsh-pi/browser.json"}}
+{"id":"parseBrowserConfig:0","fn":"parseBrowserConfig","args":[""],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["browser.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:0","fn":"browserConfigPath","args":["/home/u"],"expect":{"ok":"/home/u/.dsh-pi/browser.json"}}
+{"id":"input:1","fn":"browserConfigPath","args":["/home/u/"],"expect":{"ok":"/home/u/.dsh-pi/browser.json"}}
+{"id":"input:2","fn":"browserConfigPath","args":[""],"expect":{"ok":".dsh-pi/browser.json"}}
+{"id":"input:3","fn":"browserConfigPath","args":["/"],"expect":{"ok":"/.dsh-pi/browser.json"}}
+{"id":"input:4","fn":"browserConfigPath","args":["a/b"],"expect":{"ok":"a/b/.dsh-pi/browser.json"}}
+{"id":"input:5","fn":"browserConfigPath","args":["a/../b"],"expect":{"ok":"b/.dsh-pi/browser.json"}}
+{"id":"input:6","fn":"browserConfigPath","args":["./x/./y"],"expect":{"ok":"x/y/.dsh-pi/browser.json"}}
+{"id":"input:7","fn":"browserConfigPath","args":["a//b//"],"expect":{"ok":"a/b/.dsh-pi/browser.json"}}
+{"id":"input:8","fn":"browserConfigPath","args":["a/../.."],"expect":{"ok":"../.dsh-pi/browser.json"}}
+{"id":"input:9","fn":"browserConfigPath","args":["."],"expect":{"ok":".dsh-pi/browser.json"}}
+{"id":"input:10","fn":"browserConfigPath","args":["/a/../../b"],"expect":{"ok":"/b/.dsh-pi/browser.json"}}
+{"id":"input:11","fn":"browserConfigPath","args":["relative"],"expect":{"ok":"relative/.dsh-pi/browser.json"}}
+{"id":"input:12","fn":"parseBrowserConfig","args":[""],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["browser.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:13","fn":"parseBrowserConfig","args":["   "],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["browser.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:14","fn":"parseBrowserConfig","args":["\t\n"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["browser.json is not valid JSON: Unexpected end of JSON input"]}}}
+{"id":"input:15","fn":"parseBrowserConfig","args":["null"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:16","fn":"parseBrowserConfig","args":["true"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:17","fn":"parseBrowserConfig","args":["false"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:18","fn":"parseBrowserConfig","args":["5"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:19","fn":"parseBrowserConfig","args":["1.5"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:20","fn":"parseBrowserConfig","args":["\"str\""],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:21","fn":"parseBrowserConfig","args":["[]"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:22","fn":"parseBrowserConfig","args":["[{\"endpoint\": \"https://arr\"}]"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:23","fn":"parseBrowserConfig","args":["{}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:24","fn":"parseBrowserConfig","args":["{\"endpoint\": \"http://127.0.0.1:9222\"}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:25","fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://example.com\"}"],"expect":{"ok":{"config":{"endpoint":"https://example.com"},"errors":[]}}}
+{"id":"input:26","fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://example.com/path?q=1#h\"}"],"expect":{"ok":{"config":{"endpoint":"https://example.com/path?q=1#h"},"errors":[]}}}
+{"id":"input:27","fn":"parseBrowserConfig","args":["{\"endpoint\": \"HTTP://EXAMPLE.COM\"}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:28","fn":"parseBrowserConfig","args":["{\"endpoint\": \"Https://example.com\"}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:29","fn":"parseBrowserConfig","args":["{\"endpoint\": \" http://x\"}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:30","fn":"parseBrowserConfig","args":["{\"endpoint\": \"http://\"}"],"expect":{"ok":{"config":{"endpoint":"http://"},"errors":[]}}}
+{"id":"input:31","fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://\"}"],"expect":{"ok":{"config":{"endpoint":"https://"},"errors":[]}}}
+{"id":"input:32","fn":"parseBrowserConfig","args":["{\"endpoint\": \"http:/x\"}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:33","fn":"parseBrowserConfig","args":["{\"endpoint\": \"ftp://x\"}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:34","fn":"parseBrowserConfig","args":["{\"endpoint\": \"http://a b\"}"],"expect":{"ok":{"config":{"endpoint":"http://a b"},"errors":[]}}}
+{"id":"input:35","fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://x\\n\"}"],"expect":{"ok":{"config":{"endpoint":"https://x\n"},"errors":[]}}}
+{"id":"input:36","fn":"parseBrowserConfig","args":["{\"endpoint\": \"\"}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:37","fn":"parseBrowserConfig","args":["{\"endpoint\": null}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:38","fn":"parseBrowserConfig","args":["{\"endpoint\": 5}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:39","fn":"parseBrowserConfig","args":["{\"endpoint\": true}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:40","fn":"parseBrowserConfig","args":["{\"endpoint\": []}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:41","fn":"parseBrowserConfig","args":["{\"endpoint\": {}}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:42","fn":"parseBrowserConfig","args":["{\"endpoint\": [\"https://x\"]}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"input:43","fn":"parseBrowserConfig","args":["{\"endpoint\": \"https://ok\", \"extra\": 1}"],"expect":{"ok":{"config":{"endpoint":"https://ok"},"errors":[]}}}
+{"id":"input:44","fn":"parseBrowserConfig","args":["{\"extra\": 1}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":[]}}}
+{"id":"input:45","fn":"parseBrowserConfig","args":["{\"endpoint\": null, \"extra\": 2}"],"expect":{"ok":{"config":{"endpoint":"http://127.0.0.1:9222"},"errors":["\"endpoint\" must be an http(s) URL"]}}}
+{"id":"port:0","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-valid",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9333"}}}
+{"id":"port:1","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-invalid",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}
+{"id":"port:2","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-badjson",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}
+{"id":"port:3","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-missing",{}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}
+{"id":"port:4","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-valid",{"DSH_BROWSER_ENDPOINT":"https://env.example:9333"}],"expect":{"ok":{"endpoint":"https://env.example:9333"}}}
+{"id":"port:5","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-valid",{"DSH_BROWSER_ENDPOINT":"ws://bad"}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9333"}}}
+{"id":"port:6","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-missing",{"DSH_BROWSER_ENDPOINT":"http://env.example"}],"expect":{"ok":{"endpoint":"http://env.example"}}}
+{"id":"port:7","fn":"readBrowserConfig","args":["/proc/self/cwd/fixtures/home-missing",{"DSH_BROWSER_ENDPOINT":5.0}],"expect":{"ok":{"endpoint":"http://127.0.0.1:9222"}}}

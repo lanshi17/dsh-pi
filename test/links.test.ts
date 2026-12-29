@@ -13,7 +13,7 @@ import {
   isOpenableUrl,
   lastSessionLink,
   openerCommandFor,
-} from '../src/terminal/chat/links.ts'
+} from '../src/terminal/chat/workspace/links.ts'
 
 function event(seq: number, type: string, data: Record<string, unknown> = {}): SessionEvent {
   return { seq, type, data, time: 0 } as unknown as SessionEvent

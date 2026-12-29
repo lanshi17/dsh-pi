@@ -1,0 +1,44 @@
+{"id":"readPricing:0","fn":"readPricing","args":[""],"expect":{"ok":{}}}
+{"id":"estimateCost:0","fn":"estimateCost","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"formatUsd:0","fn":"formatUsd","args":[0.0],"expect":{"ok":"$0.0000"}}
+{"id":"formatTokens:0","fn":"formatTokens","args":[0.0],"expect":{"ok":"0"}}
+{"id":"costReport:0","fn":"costReport","args":[null,null,"",""],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"costBreakdown:0","fn":"costBreakdown","args":[null,null],"expect":{"err":{"type":"TypeError","msg":"byStep is not iterable"}}}
+{"id":"input:0","fn":"readPricing","args":["/nonexistent/pricing.json"],"expect":{"ok":{}}}
+{"id":"input:1","fn":"readPricing","args":[""],"expect":{"ok":{}}}
+{"id":"input:2","fn":"readPricing","args":["package.json"],"expect":{"ok":{}}}
+{"id":"input:3","fn":"readPricing","args":["CHANGELOG.md"],"expect":{"ok":{}}}
+{"id":"input:4","fn":"estimateCost","args":[{"input":1000000,"output":500000,"cacheRead":200000,"cacheWrite":0},{"input":1,"output":2,"cacheRead":0.5,"cacheWrite":1}],"expect":{"ok":2.1}}
+{"id":"input:5","fn":"estimateCost","args":[{"input":1000000,"output":500000,"cacheRead":200000,"cacheWrite":100000},{"input":1,"output":2}],"expect":{"ok":2.0}}
+{"id":"input:6","fn":"estimateCost","args":[{"input":0,"output":0,"cacheRead":0,"cacheWrite":0},{"input":0,"output":0}],"expect":{"ok":0.0}}
+{"id":"input:7","fn":"estimateCost","args":[{"input":3,"output":4,"cacheRead":5,"cacheWrite":6},{"input":0.5,"output":2,"cacheRead":0.05,"cacheWrite":0.1}],"expect":{"ok":1.035e-5}}
+{"id":"input:8","fn":"estimateCost","args":[null,{"input":1,"output":2}],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:9","fn":"estimateCost","args":[{"input":1,"output":2},null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:10","fn":"formatUsd","args":[0],"expect":{"ok":"$0.0000"}}
+{"id":"input:11","fn":"formatUsd","args":[0.5],"expect":{"ok":"$0.5000"}}
+{"id":"input:12","fn":"formatUsd","args":[1],"expect":{"ok":"$1.00"}}
+{"id":"input:13","fn":"formatUsd","args":[2],"expect":{"ok":"$2.00"}}
+{"id":"input:14","fn":"formatUsd","args":[1.234],"expect":{"ok":"$1.23"}}
+{"id":"input:15","fn":"formatUsd","args":[0.00123],"expect":{"ok":"$0.0012"}}
+{"id":"input:16","fn":"formatUsd","args":[1e-5],"expect":{"ok":"$0.0000"}}
+{"id":"input:17","fn":"formatUsd","args":[12.3456],"expect":{"ok":"$12.35"}}
+{"id":"input:18","fn":"formatUsd","args":[-1],"expect":{"ok":"$-1.0000"}}
+{"id":"input:19","fn":"formatTokens","args":[0],"expect":{"ok":"0"}}
+{"id":"input:20","fn":"formatTokens","args":[999],"expect":{"ok":"999"}}
+{"id":"input:21","fn":"formatTokens","args":[1000],"expect":{"ok":"1,000"}}
+{"id":"input:22","fn":"formatTokens","args":[1234567],"expect":{"ok":"1,234,567"}}
+{"id":"input:23","fn":"formatTokens","args":[-1234],"expect":{"ok":"-1,234"}}
+{"id":"input:24","fn":"formatTokens","args":[1234.4],"expect":{"ok":"1,234"}}
+{"id":"input:25","fn":"formatTokens","args":[1234.5],"expect":{"ok":"1,235"}}
+{"id":"input:26","fn":"formatTokens","args":[1000000000000000],"expect":{"ok":"1,000,000,000,000,000"}}
+{"id":"input:27","fn":"costReport","args":[{"input":1000000,"output":500000,"cacheRead":0,"cacheWrite":0},{"input":1,"output":2},"provider/model","/tmp/pricing.json"],"expect":{"ok":["$2.00 estimated · provider/model","input 1,000,000 × $1.00/M","output 500,000 × $2.00/M","prices from /tmp/pricing.json"]}}
+{"id":"input:28","fn":"costReport","args":[{"input":1000000,"output":500000,"cacheRead":200000,"cacheWrite":100000},{"input":1,"output":2,"cacheRead":0.5,"cacheWrite":0.05},"p/m","price.json"],"expect":{"ok":["$2.10 estimated · p/m","input 1,000,000 × $1.00/M","output 500,000 × $2.00/M","cache read 200,000 × $0.5000/M","cache write 100,000 × $0.0500/M","prices from price.json"]}}
+{"id":"input:29","fn":"costReport","args":[null,{"input":1,"output":2},"p/m","file"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:30","fn":"costReport","args":[{"input":1,"output":2},null,"p/m","file"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}
+{"id":"input:31","fn":"costReport","args":[{},{},"p/m","file"],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of undefined (reading 'toFixed')"}}}
+{"id":"input:32","fn":"costBreakdown","args":[[],{"input":1,"output":2}],"expect":{"ok":[]}}
+{"id":"input:33","fn":"costBreakdown","args":[[["1:1",{"inputTokens":1000000,"outputTokens":500000}]],{"input":1,"output":2}],"expect":{"ok":["turn 1: $2.00 · in 1,000,000 out 500,000"]}}
+{"id":"input:34","fn":"costBreakdown","args":[[["2:1",{"inputTokens":200,"outputTokens":100}],["1:1",{"inputTokens":100,"outputTokens":50,"cacheReadTokens":20,"cacheWriteTokens":10}],["1:2",{"inputTokens":50,"outputTokens":25}],["x:1",{"inputTokens":1,"outputTokens":1}],["1.5:1",{"inputTokens":1,"outputTokens":1}],[" 3:4",{"inputTokens":10,"outputTokens":5}]],{"input":1,"output":2,"cacheRead":0.5,"cacheWrite":0.25}],"expect":{"ok":["turn 1: $0.0003 · in 150 out 75","turn 2: $0.0004 · in 200 out 100","turn 3: $0.0000 · in 10 out 5"]}}
+{"id":"input:35","fn":"costBreakdown","args":[null,{"input":1,"output":2}],"expect":{"err":{"type":"TypeError","msg":"byStep is not iterable"}}}
+{"id":"input:36","fn":"costBreakdown","args":[{"1:1":{"inputTokens":1,"outputTokens":1}},{"input":1,"output":2}],"expect":{"err":{"type":"TypeError","msg":"byStep is not iterable"}}}
+{"id":"input:37","fn":"costBreakdown","args":[[["1:1",{"inputTokens":1,"outputTokens":1}]],null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'input')"}}}

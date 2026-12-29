@@ -1,0 +1,14 @@
+{"fn":"isCompactCheckpointSource","args":[null]}
+{"fn":"isCompactCheckpointSource","args":[{}]}
+{"fn":"isCompactCheckpointSource","args":[{"kind":"compact-checkpoint"}]}
+{"fn":"isCompactCheckpointSource","args":[{"kind":"user"}]}
+{"fn":"isCompactCheckpointSource","args":[{"kind":null}]}
+{"fn":"isCompactCheckpointSource","args":["compact-checkpoint"]}
+{"fn":"isCompactCheckpointSource","args":[{"kind":"compact-checkpoint","extra":1}]}
+{"fn":"assertNever","args":["x","switch"]}
+{"fn":"assertNever","args":[null,"switch"]}
+{"fn":"assertNever","args":[false,null]}
+{"fn":"assertNever","args":[{"a":1},""]}
+{"fn":"assertNever","args":[[1,2],"list"]}
+{"fn":"assertNever","args":[5,"num"]}
+{"fn":"assertNever","args":["",null]}

@@ -1,0 +1,119 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T20:15:20Z",
+  "unit": {
+    "name": "model-catalog",
+    "module": "src.providers.models.model-catalog",
+    "file": "../../src/providers/models/model-catalog.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 203
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "readDeclaredProviderModels",
+      "line": 76,
+      "params": [
+        {
+          "name": "ctx",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Read every model the stored provider profiles declare, keyed by route; a profile that declares no `models` (an installed pi-ai catalog route that inherits its list) contributes nothing here; its adapter is still the only source; a missing settings service, an unreadable namespace or a malformed profile degrades to an empty map: selectors keep whatever the adapters advertise; ctx is host context carrying the LLM and settings services; returns declared models per provider route."
+      ],
+      "risks": []
+    },
+    {
+      "name": "mergeDeclaredModels",
+      "line": 189,
+      "params": [
+        {
+          "name": "provider",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "advertised",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "declared",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Merge declared models into one provider's live catalog; the live entry wins on an id collision: it carries the adapter's own name and any metadata the profile does not restate; provider is route the models belong to; advertised is what the adapter currently lists; declared is what the stored profile declares, when anything; returns the live models followed by the declared ones the live list lacks."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "export { ... }",
+      "reason": "an export list: the signature is not restated here"
+    },
+    {
+      "name": "declaredModelsOf",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "resolveRouteKey",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "refreshRoute",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "undeclaredModels",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "refreshProviderModels",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    }
+  ],
+  "imports": [
+    "@deepseek-ai/cordis",
+    "@deepseek-ai/dsh-credentials",
+    "@deepseek-ai/dsh-llm",
+    "../../shared/config/provider-namespaces.js",
+    "../../shared/providers/provider-key-attempt.js",
+    "../../shared/contracts/services.js",
+    "../../shared/contracts/guards.js",
+    "../../shared/providers/provider-profiles.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

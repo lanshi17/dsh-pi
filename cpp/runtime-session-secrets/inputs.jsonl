@@ -1,0 +1,92 @@
+{"fn": "isSessionSecretName", "args": ["abc"]}
+{"fn": "isSessionSecretName", "args": ["_a"]}
+{"fn": "isSessionSecretName", "args": ["A1"]}
+{"fn": "isSessionSecretName", "args": ["_"]}
+{"fn": "isSessionSecretName", "args": ["a_1"]}
+{"fn": "isSessionSecretName", "args": ["a"]}
+{"fn": "isSessionSecretName", "args": ["A_B9"]}
+{"fn": "isSessionSecretName", "args": [""]}
+{"fn": "isSessionSecretName", "args": ["1a"]}
+{"fn": "isSessionSecretName", "args": ["a-b"]}
+{"fn": "isSessionSecretName", "args": ["a b"]}
+{"fn": "isSessionSecretName", "args": [" a"]}
+{"fn": "isSessionSecretName", "args": ["a "]}
+{"fn": "isSessionSecretName", "args": ["\n"]}
+{"fn": "isSessionSecretName", "args": ["a.b"]}
+{"fn": "isSessionSecretName", "args": ["$"]}
+{"fn": "isSessionSecretName", "args": ["中文"]}
+{"fn": "isSessionSecretName", "args": ["a😀"]}
+{"fn": "isSessionSecretName", "args": ["a\tb"]}
+{"fn": "isSessionSecretName", "args": ["xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"]}
+{"fn": "listSessionSecrets", "args": ["default"]}
+{"fn": "clearSessionSecrets", "args": ["default"]}
+{"fn": "sessionSecretEnvironment", "args": ["default"]}
+{"fn": "sessionSecretVariableNames", "args": ["default"]}
+{"fn": "listSessionSecrets", "args": ["s1"]}
+{"fn": "clearSessionSecrets", "args": ["s1"]}
+{"fn": "sessionSecretEnvironment", "args": ["s1"]}
+{"fn": "sessionSecretVariableNames", "args": ["s1"]}
+{"fn": "listSessionSecrets", "args": ["s1 "]}
+{"fn": "clearSessionSecrets", "args": ["s1 "]}
+{"fn": "sessionSecretEnvironment", "args": ["s1 "]}
+{"fn": "sessionSecretVariableNames", "args": ["s1 "]}
+{"fn": "listSessionSecrets", "args": [""]}
+{"fn": "clearSessionSecrets", "args": [""]}
+{"fn": "sessionSecretEnvironment", "args": [""]}
+{"fn": "sessionSecretVariableNames", "args": [""]}
+{"fn": "listSessionSecrets", "args": ["a/b"]}
+{"fn": "clearSessionSecrets", "args": ["a/b"]}
+{"fn": "sessionSecretEnvironment", "args": ["a/b"]}
+{"fn": "sessionSecretVariableNames", "args": ["a/b"]}
+{"fn": "listSessionSecrets", "args": [" "]}
+{"fn": "clearSessionSecrets", "args": [" "]}
+{"fn": "sessionSecretEnvironment", "args": [" "]}
+{"fn": "sessionSecretVariableNames", "args": [" "]}
+{"fn": "listSessionSecrets", "args": ["😀"]}
+{"fn": "clearSessionSecrets", "args": ["😀"]}
+{"fn": "sessionSecretEnvironment", "args": ["😀"]}
+{"fn": "sessionSecretVariableNames", "args": ["😀"]}
+{"fn": "listSessionSecrets", "args": ["null"]}
+{"fn": "clearSessionSecrets", "args": ["null"]}
+{"fn": "sessionSecretEnvironment", "args": ["null"]}
+{"fn": "sessionSecretVariableNames", "args": ["null"]}
+{"fn": "listSessionSecrets", "args": ["0"]}
+{"fn": "clearSessionSecrets", "args": ["0"]}
+{"fn": "sessionSecretEnvironment", "args": ["0"]}
+{"fn": "sessionSecretVariableNames", "args": ["0"]}
+{"fn": "removeSessionSecret", "args": ["", "default"]}
+{"fn": "removeSessionSecret", "args": ["", "s1"]}
+{"fn": "removeSessionSecret", "args": ["", ""]}
+{"fn": "removeSessionSecret", "args": ["ref", "default"]}
+{"fn": "removeSessionSecret", "args": ["ref", "s1"]}
+{"fn": "removeSessionSecret", "args": ["ref", ""]}
+{"fn": "removeSessionSecret", "args": ["DSH_CHAT_ABCDEF0123456789", "default"]}
+{"fn": "removeSessionSecret", "args": ["DSH_CHAT_ABCDEF0123456789", "s1"]}
+{"fn": "removeSessionSecret", "args": ["DSH_CHAT_ABCDEF0123456789", ""]}
+{"fn": "removeSessionSecret", "args": ["NAME", "default"]}
+{"fn": "removeSessionSecret", "args": ["NAME", "s1"]}
+{"fn": "removeSessionSecret", "args": ["NAME", ""]}
+{"fn": "removeSessionSecret", "args": ["x", "default"]}
+{"fn": "removeSessionSecret", "args": ["x", "s1"]}
+{"fn": "removeSessionSecret", "args": ["x", ""]}
+{"fn": "resolveSessionSecret", "args": ["", "default"]}
+{"fn": "resolveSessionSecret", "args": ["", "s1"]}
+{"fn": "resolveSessionSecret", "args": ["ref", "default"]}
+{"fn": "resolveSessionSecret", "args": ["ref", "s1"]}
+{"fn": "resolveSessionSecret", "args": ["DSH_CHAT_ABCDEF0123456789", "default"]}
+{"fn": "resolveSessionSecret", "args": ["DSH_CHAT_ABCDEF0123456789", "s1"]}
+{"fn": "resolveSessionSecret", "args": ["x", "default"]}
+{"fn": "resolveSessionSecret", "args": ["x", "s1"]}
+{"fn": "formatSessionSecretVariables", "args": [null]}
+{"fn": "formatSessionSecretVariables", "args": ["default"]}
+{"fn": "formatSessionSecretVariables", "args": ["s1"]}
+{"fn": "formatSessionSecretVariables", "args": [""]}
+{"fn": "formatSessionSecretVariables", "args": [5]}
+{"fn": "formatSessionSecretVariables", "args": [true]}
+{"fn": "formatSessionSecretVariables", "args": [false]}
+{"fn": "formatSessionSecretVariables", "args": [[]]}
+{"fn": "formatSessionSecretVariables", "args": [{}]}
+{"fn": "formatSessionSecretVariables", "args": [["s"]]}
+{"fn": "formatSessionSecretVariables", "args": [{"x": 1}]}
+{"fn": "formatSessionSecretVariables", "args": [" "]}
+{"fn": "formatSessionSecretVariables", "args": ["😀"]}

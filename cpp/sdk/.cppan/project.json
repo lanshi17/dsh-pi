@@ -1,0 +1,201 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-28T09:41:58Z",
+  "unit": {
+    "name": "sdk",
+    "module": "src.app.sdk",
+    "file": "../../src/app/sdk.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 1639
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "validatedSessionEvent",
+      "line": 1426,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Validate the event envelope and the fields consumed by SDK readers."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [
+    {
+      "name": "JsonRpcResponseError",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "TransportClosedError",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "RequestTimeoutError",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "SdkProtocolError",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "NotificationSubscriptionImpl",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "LineTransport",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "defaultLauncherPath",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "resolveLauncherBase",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "resolveLaunch",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "parseSavedRoute",
+      "reason": "a function declaration without a body"
+    },
+    {
+      "name": "savedRoute",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "resolveRoute",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "validatedRoute",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "DshPiClient",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "DshPiHarness",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "DshPiSession",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "RunActivity",
+      "reason": "a class: its methods are not module exports"
+    },
+    {
+      "name": "queryInput",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    },
+    {
+      "name": "validatedTurnEndReason",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "isInboxReceipt",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "finalResponse",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "terminalFinishReason",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "objectParams",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "isUserQuestionRequest",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "abortError",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "errorMessage",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "toError",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "assertNonEmptyString",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "validateDuration",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "validateClientOptions",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "validateHarnessOptions",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "validateInitializeParams",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "exitsWithin",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "forceTerminateWithin",
+      "reason": "not exported from the module"
+    },
+    {
+      "name": "disposeRuntimeProcess",
+      "reason": "an async function returns a Promise, which the wire does not carry"
+    }
+  ],
+  "imports": [
+    "node:child_process",
+    "node:crypto",
+    "node:fs",
+    "node:path",
+    "node:string_decoder",
+    "node:url",
+    "../shared/contracts/guards.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

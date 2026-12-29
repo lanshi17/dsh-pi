@@ -1,0 +1,30 @@
+{"id":"parseJoinUrl:0","fn":"parseJoinUrl","args":[""],"expect":{"ok":{"error":"Usage: /join <http(s) viewer URL>"}}}
+{"id":"looksLikeCollabViewer:0","fn":"looksLikeCollabViewer","args":[""],"expect":{"ok":false}}
+{"id":"input:0","fn":"parseJoinUrl","args":["https://example.com"],"expect":{"ok":{"url":"https://example.com/"}}}
+{"id":"input:1","fn":"parseJoinUrl","args":[""],"expect":{"ok":{"error":"Usage: /join <http(s) viewer URL>"}}}
+{"id":"input:2","fn":"parseJoinUrl","args":["   "],"expect":{"ok":{"error":"Usage: /join <http(s) viewer URL>"}}}
+{"id":"input:3","fn":"parseJoinUrl","args":["not a url"],"expect":{"ok":{"error":"Not a URL: \"not a url\"."}}}
+{"id":"input:4","fn":"parseJoinUrl","args":["ftp://example.com"],"expect":{"ok":{"error":"Only http(s) links can be joined: \"ftp://example.com\"."}}}
+{"id":"input:5","fn":"parseJoinUrl","args":["javascript:alert(1)"],"expect":{"ok":{"error":"Only http(s) links can be joined: \"javascript:alert(1)\"."}}}
+{"id":"input:6","fn":"parseJoinUrl","args":["file:///etc/passwd"],"expect":{"ok":{"error":"Only http(s) links can be joined: \"file:///etc/passwd\"."}}}
+{"id":"input:7","fn":"parseJoinUrl","args":["https://user:pass@example.com/x"],"expect":{"ok":{"error":"Viewer URLs cannot contain embedded credentials."}}}
+{"id":"input:8","fn":"parseJoinUrl","args":["https://user@example.com/x"],"expect":{"ok":{"error":"Viewer URLs cannot contain embedded credentials."}}}
+{"id":"input:9","fn":"parseJoinUrl","args":["https://@example.com"],"expect":{"ok":{"url":"https://example.com/"}}}
+{"id":"input:10","fn":"parseJoinUrl","args":["https://example.com/"],"expect":{"ok":{"url":"https://example.com/"}}}
+{"id":"input:11","fn":"parseJoinUrl","args":["https://EXAMPLE.COM/path?t=abc#frag"],"expect":{"ok":{"url":"https://example.com/path?t=abc#frag"}}}
+{"id":"input:12","fn":"parseJoinUrl","args":["http://localhost:8080/path?t=x"],"expect":{"ok":{"url":"http://localhost:8080/path?t=x"}}}
+{"id":"input:13","fn":"parseJoinUrl","args":["https://example.com:443/"],"expect":{"ok":{"url":"https://example.com/"}}}
+{"id":"input:14","fn":"parseJoinUrl","args":["http://example.com:80/x"],"expect":{"ok":{"url":"http://example.com/x"}}}
+{"id":"input:15","fn":"parseJoinUrl","args":["http://example.com:8080"],"expect":{"ok":{"url":"http://example.com:8080/"}}}
+{"id":"input:16","fn":"parseJoinUrl","args":["  https://example.com/a  "],"expect":{"ok":{"url":"https://example.com/a"}}}
+{"id":"input:17","fn":"parseJoinUrl","args":["https://example.com/a b"],"expect":{"ok":{"url":"https://example.com/a%20b"}}}
+{"id":"input:18","fn":"parseJoinUrl","args":["http://"],"expect":{"ok":{"error":"Not a URL: \"http://\"."}}}
+{"id":"input:19","fn":"parseJoinUrl","args":["https://example.com:bad"],"expect":{"ok":{"error":"Not a URL: \"https://example.com:bad\"."}}}
+{"id":"input:20","fn":"parseJoinUrl","args":["https://example.com:99999"],"expect":{"ok":{"error":"Not a URL: \"https://example.com:99999\"."}}}
+{"id":"input:21","fn":"looksLikeCollabViewer","args":[""],"expect":{"ok":false}}
+{"id":"input:22","fn":"looksLikeCollabViewer","args":["EventSource"],"expect":{"ok":false}}
+{"id":"input:23","fn":"looksLikeCollabViewer","args":["/events"],"expect":{"ok":false}}
+{"id":"input:24","fn":"looksLikeCollabViewer","args":["EventSource('/events')"],"expect":{"ok":true}}
+{"id":"input:25","fn":"looksLikeCollabViewer","args":["new EventSource('/events?t=x')"],"expect":{"ok":true}}
+{"id":"input:26","fn":"looksLikeCollabViewer","args":["eventsource /events"],"expect":{"ok":false}}
+{"id":"input:27","fn":"looksLikeCollabViewer","args":["x /events EventSource y"],"expect":{"ok":true}}

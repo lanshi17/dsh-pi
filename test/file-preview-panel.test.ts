@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { visibleWidth } from '#omp-tui'
-import { FilePreview, type PreviewOptions } from '../src/terminal/components/file-preview.ts'
-import { stripAnsi } from '../src/terminal/components/text.ts'
-import { createPalette } from '../src/terminal/components/theme.ts'
+import { FilePreview, type PreviewOptions } from '../src/terminal/chat/workspace/file-preview-panel.ts'
+import { stripAnsi } from '../src/terminal/core/text.ts'
+import { createPalette } from '../src/terminal/core/theme.ts'
 import type { TuiOverlayHost } from '../src/terminal/extension/types.ts'
-import { setLocale } from '../src/terminal/i18n.ts'
+import { setLocale } from '../src/terminal/core/i18n.ts'
 
 function panel(opts: Partial<PreviewOptions>, rows = 18) {
   let closed = false

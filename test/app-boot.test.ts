@@ -2,7 +2,7 @@
  * Full-app PTY boot: a temporary DSH profile with a local fake provider, the
  * real dsh-pi terminal row, real prompts and real slash commands.
  *
- * Skipped unless `script`, `dsh` and a built `lib/types` exist.
+ * Skipped unless `script`, a compatible DSH runtime and a built `lib/types` exist.
  * @module dsh-pi/test/app-boot
  */
 
@@ -15,10 +15,11 @@ import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { DatabaseSync } from 'node:sqlite'
-import { installedHome, installedLauncher, isolatedDshEnv } from './installed-launcher.ts'
-import { workspaceDataDir } from '../src/data-paths.ts'
-import { DshPiHarness } from '../src/sdk.ts'
-import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/settings-file.ts'
+import { installedHome, installedLauncher, isolatedDshEnv, testDshFailureReason } from './installed-launcher.ts'
+import { workspaceDataDir } from '../src/shared/config/data-paths.ts'
+import { Agent as AdkAgent, Runner as AdkRunner } from '../src/app/adk.ts'
+import { DshPiHarness } from '../src/app/sdk.ts'
+import { readTuiSettings, settingsFilePath, settingsRows, settingsSnapshot, writeTuiSettings } from '../src/terminal/core/settings-file.ts'
 import { estimateContent } from '@deepseek-ai/dsh-token-meter/estimate'
 import { recognize } from '../src/orchestration/contracts.ts'
 
@@ -39,8 +40,9 @@ function tinyPng(): Buffer {
 function bootFailureReason(): string | undefined {
   if (process.platform !== 'linux' && process.platform !== 'darwin') return `unsupported platform: ${process.platform}`
   if (spawnSync('sh', ['-c', 'command -v script'], { stdio: 'ignore' }).status !== 0) return 'missing `script` binary'
-  if (spawnSync('sh', ['-c', 'command -v dsh'], { stdio: 'ignore' }).status !== 0) return 'missing `dsh` binary'
-  if (!existsSync(join(repo, 'lib', 'types', 'index.js'))) return 'missing built lib/types/index.js'
+  const dshProblem = testDshFailureReason()
+  if (dshProblem !== undefined) return dshProblem
+  if (!existsSync(join(repo, 'lib', 'types', 'app', 'index.js'))) return 'missing built lib/types/app/index.js'
   return undefined
 }
 
@@ -819,9 +821,9 @@ test('permission switches replace a temporary notice without adding rows to the 
   const current = await redraw()
   assert.match(current, /preset danger-full-access/u)
   assert.doesNotMatch(current, /preset (read-only|workspace-write)/u)
-  // Only the divider moves back over the expired row; the prompt stays pinned.
+  // OMP may move the divider with a delete-line sequence instead of repainting it.
   const beforeExpiry = app.output().length
-  await app.waitFor(text => text.includes('──', beforeExpiry), 5000)
+  await app.waitFor(text => /──|\x1b\[\d*M/u.test(text.slice(beforeExpiry)), 5000)
   assert.doesNotMatch(await redraw(), /preset danger-full-access/u)
   app.write('\u000f')
   await app.waitFor(text => stripAnsi(text).includes('Tool and context cards collapsed.'), 5000)
@@ -2072,7 +2074,7 @@ test('provider add writes the route into the profile patch', { skip: !canBoot() 
   }
 })
 
-test('built-in provider onboarding only asks for the API key', { skip: !canBoot() }, async (t) => {
+test('built-in provider onboarding asks for the API key and lets the user choose the default model', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => {
@@ -2087,12 +2089,19 @@ test('built-in provider onboarding only asks for the API key', { skip: !canBoot(
     app.write('/provider add\r')
     await app.waitFor(text => stripAnsi(text).includes('Choose a model provider'))
     app.write('deepseek\r')
-    await app.waitFor(text => {
-      const rendered = stripAnsi(text)
-      return rendered.includes('Add provider · DeepSeek') && rendered.includes('Default model  deepseek-v4-pro')
-    })
+    await app.waitFor(text => stripAnsi(text).includes('Add provider · DeepSeek'))
+    const keyFrame = stripAnsi(app.output())
+    const keyTail = keyFrame.slice(keyFrame.lastIndexOf('Add provider · DeepSeek'))
+    assert.match(keyTail, /API key:/u)
+    assert.doesNotMatch(keyTail, /Default model|Endpoint\s+https:\/\/api\.deepseek\.com/u)
     const quickKey = 'quick-fixture-key'
     app.write(`${quickKey}\r`)
+    await app.waitFor(text => stripAnsi(text).includes('Choose default model · DeepSeek'))
+    const pickerFrame = stripAnsi(app.output())
+    const pickerTail = pickerFrame.slice(pickerFrame.lastIndexOf('Choose default model · DeepSeek'))
+    assert.match(pickerTail, /deepseek-v4-pro/u)
+    assert.match(pickerTail, /deepseek-flash/u)
+    app.write('\r')
     await app.waitFor(text => stripAnsi(text).includes('Provider "deepseek" saved and set as the default (deepseek/deepseek-v4-pro).'))
     const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
     const route = patch.slice(patch.indexOf('deepseek:'))
@@ -2113,7 +2122,52 @@ test('built-in provider onboarding only asks for the API key', { skip: !canBoot(
   }
 })
 
-test('provider search prefills an editable route and saves the selected discovered model', { skip: !canBoot() }, async (t) => {
+test('provider onboarding saves a packaged preset missing from the installed catalog and Enter skips the connectivity check', { skip: !canBoot() }, async (t) => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  const app = startApp(home, undefined, { COMMAND_CODE_API_KEY: undefined })
+  try {
+    await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+    const start = app.output().length
+    app.write('/provider add\r')
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Choose a model provider'))
+    app.write('commandcode')
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Command Code'))
+    app.write('\r')
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Add provider · Command Code'))
+    const keyStart = app.output().length
+    app.write('commandcode-fixture-key\r')
+    await app.waitFor(text => {
+      const tail = stripAnsi(text.slice(keyStart))
+      return tail.includes('Checking connectivity') || tail.includes('Provider "commandcode" saved')
+    })
+    if (!stripAnsi(app.output().slice(keyStart)).includes('Provider "commandcode" saved')) {
+      app.write('\r')
+    }
+    await app.waitFor(text => stripAnsi(text.slice(start)).includes('Provider "commandcode" saved and set as the default'))
+    const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    const route = patch.slice(patch.indexOf('commandcode:'))
+    assert.match(route, /apiKeyEnv: COMMAND_CODE_API_KEY/u)
+    assert.match(route, /api: openai-responses/u)
+    assert.match(route, /baseURL: https:\/\/api\.commandcode\.ai\/provider\/v1\s/u)
+    assert.match(route, /id: claude-sonnet-5/u)
+    assert.doesNotMatch(stripAnsi(app.output()), /resolves no models/u)
+    await new Promise(resolve => setTimeout(resolve, 500))
+    const exit = app.waitExit()
+    app.write('/q\r')
+    assert.equal(await exit, 0)
+  } finally {
+    if (app.child.exitCode === null) app.child.kill('SIGKILL')
+  }
+})
+
+test('models.yml custom providers load into the catalog and accept keys without endpoint editing', { skip: !canBoot() }, async (t) => {
   const provider = await startFakeProvider({ listModels: true })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => {
@@ -2122,72 +2176,86 @@ test('provider search prefills an editable route and saves the selected discover
     rmSync(home, { recursive: true, force: true })
   })
   createProfile(home, provider.port)
-  const app = startApp(home, undefined, { TOKENSPLUS_API_KEY: undefined })
+  const base = `http://127.0.0.1:${String(provider.port)}/v1`
+  mkdirSync(join(home, '.dsh-pi', 'agent'), { recursive: true })
+  const modelsFile = join(home, '.dsh-pi', 'agent', 'models.yml')
+  const originalModels = [
+    'providers:',
+    '  custom-gw:',
+    `    baseUrl: ${base}`,
+    '    api: openai-completions',
+    '    apiKey: CUSTOM_GW_KEY',
+    '    models: [fixture-custom]',
+    '  openai:',
+    `    baseUrl: ${base}`,
+    '    api: openai-responses',
+    '    apiKey: PROXY_OPENAI_KEY',
+    '    models: [fixture-override]',
+    '',
+  ].join('\n')
+  writeFileSync(modelsFile, originalModels)
+  const app = startApp(home, undefined, { CUSTOM_GW_KEY: undefined })
   try {
     await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
-    app.write('/provider add\r')
-    await app.waitFor(text => stripAnsi(text).includes('Choose a model provider'))
-    app.write('token\r')
-    await app.waitFor(text => {
-      const rendered = stripAnsi(text)
-      return rendered.includes('Add provider · TokenPlus') && rendered.includes('https://api.tokenplus.cn/v1')
-    })
-    // Tab opens the full editable form; from Model, move back to Base URL and direct discovery at the test server.
-    app.write('\t')
-    await app.waitFor(text => stripAnsi(text).includes('Add a model provider'))
-
-    const base = `http://127.0.0.1:${String(provider.port)}/v1`
-    app.write(`\x1b[Z\x1b[Z\x15${base}\x0b`)
-    await app.waitFor(text => stripAnsi(text).includes('Enter accepts'))
-    app.write('wrong-key\r\t\t\t\t\r')
-    await app.waitFor(text => stripAnsi(text).includes('No models discovered'))
-    const beforeRetry = app.output().length
-    app.write('\x0b')
-    await app.waitFor(text => stripAnsi(text.slice(beforeRetry)).includes('Enter accepts'))
-    app.write('\x15test-key\r\r')
-    await app.waitFor(text => stripAnsi(text).includes('Provider "tokensplus" saved'))
+    await sendCommand(app, '/model custom-gw/fixture-custom')
+    await app.waitFor(text => stripAnsi(text).includes('Model selected: custom-gw/fixture-custom.'))
     const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
-    const route = patch.slice(patch.indexOf('tokensplus:'))
-    assert.ok(route.includes(base))
-    assert.match(route, /api: openai-responses/u)
-    assert.match(route, /apiKeyEnv: TOKENSPLUS_API_KEY/u)
-    assert.match(route, /id: fixture-listed-model/u)
-    assert.doesNotMatch(route, /test-key/u)
-    assert.doesNotMatch(stripAnsi(app.output()), /test-key/u)
-    // Shape the saved route like a real user profile: extra retry policy and several models.
-    const seeded = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
-    writeFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), seeded.replace('id: fixture-listed-model', 'id: fixture-listed-model\n        retryPolicy:\n          mode: normal\n          maxRetries: 5'))
-    await sendCommand(app, '/model tokensplus/fixture-new-model')
-    await app.waitFor(text => stripAnsi(text).includes('Model selected: tokensplus/fixture-new-model.'))
-    const beforePanel = app.output().length
-    await sendCommand(app, '/provider')
-    await app.waitFor(text => /❯\s+● tokensplus/u.test(stripAnsi(text.slice(beforePanel))))
-    app.write('\r')
-    await app.waitFor(text => stripAnsi(text).includes('Edit provider "tokensplus"'))
+    assert.ok(patch.includes('custom-gw:'))
+    assert.ok(patch.includes(base))
+    assert.match(patch, /api: openai-completions/u)
+    assert.match(patch, /apiKeyEnv: CUSTOM_GW_KEY/u)
+    assert.match(patch, /id: fixture-custom/u)
+
+    const before = app.output().length
+    await sendCommand(app, '/provider edit custom-gw')
+    await app.waitFor(text => stripAnsi(text.slice(before)).includes('Edit provider "custom-gw"'))
     const beforeKey = app.output().length
-    app.write('\x0b')
-    await app.waitFor(text => stripAnsi(text.slice(beforeKey)).includes('Enter accepts'))
-    const beforeSave = app.output().length
-    // Switch to Chat Completions for the fixture and keep the existing model selection.
-    app.write('rotated-key\r\t \t\t\t\r')
-    await app.waitFor(text => stripAnsi(text.slice(beforeSave)).includes('Provider "tokensplus" saved'))
+    app.write('custom-typed-key\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforeKey)).includes('Provider "custom-gw" saved'))
+    assert.equal(readFileSync(modelsFile, 'utf8'), originalModels)
     const edited = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
-    assert.match(edited.slice(edited.indexOf('tokensplus:')), /api: openai-completions/u)
-    assert.match(edited, /id: fixture-listed-model/u)
-    assert.match(edited, /id: fixture-new-model/u)
-    assert.match(edited.slice(edited.indexOf('tokensplus:')), /retryPolicy:/u)
-    assert.doesNotMatch(edited + stripAnsi(app.output()), /rotated-key|wrong-key/u)
+    assert.ok(edited.includes(base))
+    assert.match(edited, /api: openai-completions/u)
+    assert.match(edited, /id: fixture-custom/u)
+    assert.doesNotMatch(edited + stripAnsi(app.output()), /custom-typed-key/u)
+
+    // A models.yml override of a built-in route keeps its endpoint and key reference
+    // through the `/provider add` picker path, not only through `/provider edit`.
+    const beforePicker = app.output().length
+    app.write('/provider add\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforePicker)).includes('Choose a model provider'))
+    app.write('openai\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforePicker)).includes('Add provider · OpenAI'))
+    const openaiKeyFrame = stripAnsi(app.output())
+    const openaiKeyTail = openaiKeyFrame.slice(openaiKeyFrame.lastIndexOf('Add provider · OpenAI'))
+    assert.match(openaiKeyTail, /API key:/u)
+    assert.equal(openaiKeyTail.includes(base), false)
+    assert.doesNotMatch(openaiKeyTail, /openai-responses/u)
+    const beforeOpenaiKey = app.output().length
+    app.write('proxy-openai-key\r')
+    await app.waitFor(text => stripAnsi(text.slice(beforeOpenaiKey)).includes('Provider "openai" saved'))
+    const overridden = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+    const openaiRoute = overridden.slice(overridden.indexOf('openai:'))
+    assert.ok(openaiRoute.includes(base))
+    assert.match(openaiRoute, /apiKeyEnv: PROXY_OPENAI_KEY/u)
+    assert.match(openaiRoute, /api: openai-responses/u)
+    assert.match(openaiRoute, /id: fixture-override/u)
+    assert.doesNotMatch(openaiRoute, /OPENAI_API_KEY/u)
+    assert.doesNotMatch(overridden + stripAnsi(app.output()), /proxy-openai-key/u)
+    const beforeReopen = app.output().length
+    await sendCommand(app, '/provider edit openai')
+    await app.waitFor(text => stripAnsi(text.slice(beforeReopen)).includes('#1 PROXY_OPENAI_KEY · file'))
+    app.write('\u001B')
+    await new Promise(resolve => setTimeout(resolve, 500))
+
     const dbFile = join(home, 'dsh-pi.sqlite')
     const sql = new DatabaseSync(dbFile, { readOnly: true })
-    assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 1)
-    assert.equal(sql.prepare("SELECT count(*) AS n FROM models WHERE provider = 'tokensplus'").get()?.n, 2)
+    assert.equal(sql.prepare('SELECT count(*) AS n FROM credentials').get()?.n, 2)
     sql.close()
     assert.equal(existsSync(join(home, '.credentials.yaml')), false)
     for (const file of [dbFile, `${dbFile}-wal`]) if (existsSync(file)) {
-      assert.doesNotMatch(readFileSync(file, 'latin1'), /wrong-key|rotated-key|test-key/u)
+      assert.doesNotMatch(readFileSync(file, 'latin1'), /custom-typed-key|proxy-openai-key/u)
     }
-    app.write('hello after key rotation\r')
-    await app.waitFor(text => stripAnsi(text).includes('FAKE REPLY 42'))
     const exit = app.waitExit()
     app.write('/q\r')
     assert.equal(await exit, 0)
@@ -2541,9 +2609,11 @@ test('TypeSafe settings persist across restart and answer a real terminal questi
   try {
     await setup.waitFor(text => /dsh\s+>/.test(stripAnsi(text)), 8000)
     setup.write('/settings\r')
-    await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
+    await setup.waitFor(text => stripAnsi(text).includes('Host settings'), 4000)
     // TypeSafe sits three rows above the bottom (followed by OCR providers, Web Search providers and Hooks).
-    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A\r')
+    setup.write('\x1b[F\x1b[A\x1b[A\x1b[A')
+    await setup.waitFor(text => /TypeSafe\s+off/u.test(stripAnsi(text)), 4000)
+    setup.write('\r')
     await setup.waitFor(text => stripAnsi(text).includes('TypeSafe · System One'), 4000)
     setup.write('\x1b[B\x1b[B\x1b[B\r')
     await setup.waitFor(text => stripAnsi(text).includes('Enter save'), 4000)
@@ -2608,6 +2678,57 @@ test('the real app answers an ask_user_question dialog', { skip: !canBoot() }, a
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
   }
+})
+
+test('a timed ask_user_question continues and Shift+Left reopens it for a late answer', { skip: !canBoot(), timeout: 30_000 }, async t => {
+  const seen: string[] = []
+  const provider = await startFakeProvider({
+    script: async body => {
+      seen.push(body)
+      const messages = (JSON.parse(body) as { messages?: { role?: string; content?: unknown }[] }).messages ?? []
+      if (messages.some(message => message.role === 'user' && JSON.stringify(message.content).includes('answer_to_pending_question'))) {
+        return 'LATE ANSWER RECEIVED'
+      }
+      if (messages.some(message => message.role === 'tool')) return 'CONTINUED WORK'
+      return [{
+        id: 'call_ask_later',
+        name: 'ask_user_question',
+        args: {
+          questions: [{
+            id: 'q1',
+            header: 'Later',
+            question: 'Pick later',
+            options: [{ label: 'Yes' }, { label: 'No' }],
+          }],
+          timeout: 1,
+        },
+      }]
+    },
+  })
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port)
+  appendFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), '- id: session-title-llm\n  disabled: true\n')
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('ask later\r')
+  await app.waitFor(text => text.includes('Pick later'), 6000)
+  await app.waitFor(text => text.includes('CONTINUED WORK'), 8000)
+  await app.waitFor(text => stripAnsi(text).includes('Work continues — press Shift+←'), 4000)
+  const offset = app.output().length
+  app.write('\x1b[1;2D')
+  await app.waitFor(text => stripAnsi(text.slice(offset)).includes('Pick later'), 5000)
+  app.write('\r')
+  await app.waitFor(text => text.includes('LATE ANSWER RECEIVED'), 8000)
+  assert.ok(seen.some(body => body.includes('answer_to_pending_question') && body.includes('Yes')), 'the late reply reaches the model')
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
 })
 
 test('the real app shows the host goal in the DSH Hub', { skip: !canBoot() }, async () => {
@@ -3019,7 +3140,7 @@ test('the real app switches the model from the picker', { skip: !canBoot() }, as
       await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
       await new Promise(resolve => setTimeout(resolve, 1_000))
       app.write('/model\r')
-      await app.waitFor(text => text.includes('Select model'), 20_000)
+      await app.waitFor(text => text.includes('Switch Model'), 20_000)
       app.write('fake-model-2')
       await new Promise(resolve => setTimeout(resolve, 400))
       app.write('\r')
@@ -3330,6 +3451,39 @@ test('the configuration center switches sections and toggles a setting', { skip:
   assert.equal(await exit, 0)
 })
 
+test('the configuration center edits the shared auxiliary model row', { skip: !canBoot() }, async t => {
+  const provider = await startFakeProvider()
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-aux-model-'))
+  t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
+  createProfile(home, provider.port)
+  const app = startApp(home)
+  t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
+  await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
+  app.write('/config models\r')
+  await app.waitFor(text => /Auxiliary models/u.test(stripAnsi(text))
+    && /Shared default · automatic/u.test(stripAnsi(text)), 10_000)
+  // End selects the last task row (Auto review); four rows up is Shared default.
+  app.write('\x1b[F')
+  await new Promise(resolve => setTimeout(resolve, 100))
+  for (let step = 0; step < 4; step += 1) {
+    app.write('\x1b[A')
+    await new Promise(resolve => setTimeout(resolve, 80))
+  }
+  app.write('\r')
+  await app.waitFor(text => /Shared auxiliary model/u.test(stripAnsi(text))
+    && /fake\/fake-model-2/u.test(stripAnsi(text)), 6000)
+  // The editor lists Automatic first; End selects the last sorted route.
+  app.write('\x1b[F')
+  await new Promise(resolve => setTimeout(resolve, 100))
+  app.write('\r')
+  await app.waitFor(text => /Shared auxiliary model: fake\/fake-model-2/u.test(stripAnsi(text)), 6000)
+  const patch = readFileSync(join(home, 'profiles', 'dsh-pi-test', 'cordis.patch.yml'), 'utf8')
+  assert.match(patch, /- id: auxiliary-model[\s\S]*?model:\s*\n\s*provider: fake[\s\S]*?model: fake-model-2/u)
+  const exit = app.waitExit()
+  app.write('/q\r')
+  assert.equal(await exit, 0)
+})
+
 test('the plugin marketplace lists built-in plugins enabled and toggles one for the next start', { skip: !canBoot() }, async t => {
   const provider = await startFakeProvider()
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-plugins-'))
@@ -3436,7 +3590,8 @@ test('fullscreen scrolls and copies through the transcript while the prompt stay
 })
 
 test('fullscreen keeps native mouse selection through redraw and keyboard scrolling', { skip: !canBoot() }, async t => {
-  const provider = await startFakeProvider()
+  const lines = Array.from({ length: 60 }, (_, index) => `ROW-${String(index).padStart(3, '0')}`)
+  const provider = await startFakeProvider({ sequence: ['```text\n' + lines.join('\n') + '\n```'] })
   const home = mkdtempSync(join(tmpdir(), 'dsh-pi-app-'))
   t.after(() => { provider.server.close(); rmSync(home, { recursive: true, force: true }) })
   createProfile(home, provider.port)
@@ -3444,8 +3599,8 @@ test('fullscreen keeps native mouse selection through redraw and keyboard scroll
   const app = startApp(home, 'stty rows 16 cols 80 && dsh --profile dsh-pi-test')
   t.after(() => { if (app.child.exitCode === null) app.child.kill('SIGKILL') })
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text)))
-  app.write('/status print\r')
-  await app.waitFor(text => text.includes('Registered tools'))
+  app.write('print rows\r')
+  await app.waitFor(text => text.includes('ROW-059'))
   const offset = app.output().length
   app.write('\x0c')
   await app.waitFor(text => /dsh\s+>/.test(stripAnsi(text.slice(offset))))
@@ -4496,5 +4651,45 @@ test('/compact reports a token arrow and rejects arguments in the live app', { s
   } finally {
     provider.server.close()
     rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test('agent build executes write and read tools through the real SDK session', { skip: !canBoot() }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsh-pi-build-'))
+  const cwd = join(home, 'ws')
+  const file = join(cwd, 'example.txt')
+  const provider = await startFakeProvider({
+    script: async body => {
+      const { messages } = JSON.parse(body) as { messages: { role: string, content: unknown }[] }
+      const last = messages.findLast(message => message.role === 'tool'
+        || (message.role === 'user' && JSON.stringify(message.content).includes('Original task')))
+      if (!last) return 'No issues'
+      const text = JSON.stringify(last.content)
+      if (last.role === 'tool') return text.includes('build-proof') ? 'verified' : 'wrote file'
+      if (text.includes('Implement the requested changes')) {
+        return [{ id: 'write_fixture', name: 'write', args: { file_path: file, content: 'build-proof' } }]
+      }
+      if (text.includes('Review the changes against')) {
+        return [{ id: 'read_fixture', name: 'read', args: { file_path: file } }]
+      }
+      return 'plan ready'
+    },
+  })
+  t.after(() => {
+    provider.server.closeAllConnections()
+    provider.server.close()
+    rmSync(home, { recursive: true, force: true })
+  })
+  createProfile(home, provider.port, 'sdk', 131072)
+  const runner = new AdkRunner({
+    agent: new AdkAgent({ name: 'builder', provider: 'fake', model: 'fake-model' }),
+    runtime: { cwd, processCwd: cwd, dshPiBin: installedLauncher(home), env: testEnv(home) },
+  })
+  try {
+    const result = await runner.build({ task: 'Write example.txt and check its contents' })
+    assert.equal(readFileSync(file, 'utf8').trim(), 'build-proof')
+    assert.equal(result.finalResponse, 'verified')
+  } finally {
+    await runner.close()
   }
 })

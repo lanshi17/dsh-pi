@@ -6,7 +6,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { withSuspendedUi, type SuspendHost } from '../src/terminal/chat/suspend.ts'
+import { withSuspendedUi, type SuspendHost } from '../src/terminal/chat/session/suspend.ts'
 
 function host(events: string[], disposed = false): SuspendHost {
   return {

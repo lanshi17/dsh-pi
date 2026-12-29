@@ -1,0 +1,16 @@
+{"fn":"stripTerminalControls","args":[""]}
+{"fn":"stripTerminalControls","args":["plain"]}
+{"fn":"stripTerminalControls","args":["a\u001b[31mred\u001b[0mb"]}
+{"fn":"stripTerminalControls","args":["\u001b]0;title\u0007x"]}
+{"fn":"stripTerminalControls","args":["\u001b]0;title\u001b\\x"]}
+{"fn":"stripTerminalControls","args":["\u001b]0;title"]}
+{"fn":"stripTerminalControls","args":["\u001b]a\u001b\\b\u0007c"]}
+{"fn":"stripTerminalControls","args":["\u001b]a\u001b\\b\u001b\\c"]}
+{"fn":"stripTerminalControls","args":["\u009b31m"]}
+{"fn":"stripTerminalControls","args":["\u001b[38:5m"]}
+{"fn":"stripTerminalControls","args":["\u0000a\tb\nc\u000bd\re\u007ff\u0080g\u009fh"]}
+{"fn":"setCollabEnabled","args":[false]}
+{"fn":"isCollabEnabled","args":[]}
+{"fn":"setCollabEnabled","args":[true]}
+{"fn":"isCollabEnabled","args":[]}
+{"fn":"isCollabEnabled","args":[]}

@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "builtinPlugin": "const cppan::Json*",
+    "sharedPluginStatePath": "std::string_view",
+    "emptySharedPlugins": "const cppan::Json*"
+  }
+}

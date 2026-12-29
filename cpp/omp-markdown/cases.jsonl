@@ -1,0 +1,4 @@
+{"id":"getMarkdownTheme:0","fn":"getMarkdownTheme","args":[],"expect":{"ok":{"resolveMermaidAscii":{"$opaque":"function"}}}}
+{"id":"input:0","fn":"getMarkdownTheme","args":[],"expect":{"ok":{"resolveMermaidAscii":{"$opaque":"function"}}}}
+{"id":"input:1","fn":"getMarkdownTheme","args":[],"expect":{"ok":{"resolveMermaidAscii":{"$opaque":"function"}}}}
+{"id":"input:2","fn":"getMarkdownTheme","args":[],"expect":{"ok":{"resolveMermaidAscii":{"$opaque":"function"}}}}

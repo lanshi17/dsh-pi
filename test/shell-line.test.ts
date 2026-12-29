@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_BUFFER_LIMIT, shellOutputRows } from '../src/terminal/chat/shell-line.ts'
+import { appendShellOutput, EMPTY_SHELL_OUTPUT, SHELL_LINE_BUFFER_LIMIT, shellOutputRows } from '../src/terminal/chat/composer/shell-line.ts'
 
 test('a short stream is kept verbatim', () => {
   const output = appendShellOutput(EMPTY_SHELL_OUTPUT, 'hello\nworld\n')

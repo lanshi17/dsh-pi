@@ -1,0 +1,16 @@
+{"fn": "createStatsCommands", "args": [null]}
+{"fn": "createStatsCommands", "args": [{}]}
+{"fn": "createStatsCommands", "args": [5]}
+{"fn": "createStatsCommands", "args": [0]}
+{"fn": "createStatsCommands", "args": ["x"]}
+{"fn": "createStatsCommands", "args": [""]}
+{"fn": "createStatsCommands", "args": [true]}
+{"fn": "createStatsCommands", "args": [false]}
+{"fn": "createStatsCommands", "args": [[]]}
+{"fn": "createStatsCommands", "args": [[1]]}
+{"fn": "createStatsCommands", "args": [{"a": 1}]}
+{"fn": "createStatsCommands", "args": [{"registerCleanup": null}]}
+{"fn": "createStatsCommands", "args": [{"registerCleanup": 5}]}
+{"fn": "createStatsCommands", "args": [{"registerCleanup": {}}]}
+{"fn": "createStatsCommands", "args": [{"registerCleanup": []}]}
+{"fn": "createStatsCommands", "args": [{"agent": {}, "registerCleanup": true}]}

@@ -1,0 +1,108 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-29T03:10:03Z",
+  "unit": {
+    "name": "skills",
+    "module": "src.tools.skills",
+    "file": "../../src/tools/skills.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 109
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": null,
+  "batches": [],
+  "functions": [
+    {
+      "name": "loadBundledSkill",
+      "line": 58,
+      "params": [
+        {
+          "name": "skill",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "root",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Load one packaged skill, stripping its YAML frontmatter from the model-facing body; a missing file is skipped by the caller, never fatal; skill is packaged skill descriptor; returns the loaded skill, or undefined when the file is unreadable."
+      ],
+      "risks": []
+    },
+    {
+      "name": "registerBundledSkills",
+      "line": 78,
+      "params": [
+        {
+          "name": "skills",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "logger",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Register every packaged skill. Duplicate or invalid registrations are logged and skipped: one bad skill must not block the others or the host; skills is `ctx.skills` surface; logger is host logger for soft warnings; returns one disposer per accepted skill."
+      ],
+      "risks": []
+    },
+    {
+      "name": "stripFrontmatter",
+      "line": 103,
+      "params": [
+        {
+          "name": "raw",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Remove a leading `---` frontmatter block. The DSH skill registry accepts the body as instructions; frontmatter is packaging metadata; raw is complete SKILL.md source; returns the body."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [
+    "node:fs",
+    "../shared/contracts/contracts.js",
+    "../shared/config/package-files.js"
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

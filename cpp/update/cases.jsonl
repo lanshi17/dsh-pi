@@ -1,0 +1,22 @@
+{"id":"updateCheckEnv:0","fn":"updateCheckEnv","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_PI_HOST_HOME')"}}}
+{"id":"parseUpdateRequest:0","fn":"parseUpdateRequest","args":[""],"expect":{"ok":{"kind":"update"}}}
+{"id":"input:0","fn":"updateCheckEnv","args":[{}],"expect":{"ok":{}}}
+{"id":"input:1","fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"/host/home","FOO":"bar"}],"expect":{"ok":{"DSH_PI_HOST_HOME":"/host/home","FOO":"bar","HOME":"/host/home","USERPROFILE":"/host/home"}}}
+{"id":"input:2","fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"   ","FOO":"bar"}],"expect":{"ok":{"DSH_PI_HOST_HOME":"   ","FOO":"bar"}}}
+{"id":"input:3","fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"","FOO":"bar"}],"expect":{"ok":{"DSH_PI_HOST_HOME":"","FOO":"bar"}}}
+{"id":"input:4","fn":"updateCheckEnv","args":[{"DSH_PI_HOST_HOME":"  /h  ","FOO":"bar"}],"expect":{"ok":{"DSH_PI_HOST_HOME":"  /h  ","FOO":"bar","HOME":"/h","USERPROFILE":"/h"}}}
+{"id":"input:5","fn":"updateCheckEnv","args":[{"HOME":"/old","DSH_PI_HOST_HOME":"/new","USERPROFILE":"/oldp","X":"1"}],"expect":{"ok":{"HOME":"/new","DSH_PI_HOST_HOME":"/new","USERPROFILE":"/new","X":"1"}}}
+{"id":"input:6","fn":"updateCheckEnv","args":[null],"expect":{"err":{"type":"TypeError","msg":"Cannot read properties of null (reading 'DSH_PI_HOST_HOME')"}}}
+{"id":"input:7","fn":"updateCheckEnv","args":["x"],"expect":{"ok":"x"}}
+{"id":"input:8","fn":"updateCheckEnv","args":[5],"expect":{"ok":5.0}}
+{"id":"input:9","fn":"parseUpdateRequest","args":[""],"expect":{"ok":{"kind":"update"}}}
+{"id":"input:10","fn":"parseUpdateRequest","args":["   "],"expect":{"ok":{"kind":"update"}}}
+{"id":"input:11","fn":"parseUpdateRequest","args":["check"],"expect":{"ok":{"kind":"check"}}}
+{"id":"input:12","fn":"parseUpdateRequest","args":[" --check "],"expect":{"ok":{"kind":"check"}}}
+{"id":"input:13","fn":"parseUpdateRequest","args":["--check extra"],"expect":{"ok":{"kind":"error","text":"Usage: /update [--check]"}}}
+{"id":"input:14","fn":"parseUpdateRequest","args":["update"],"expect":{"ok":{"kind":"error","text":"Usage: /update [--check]"}}}
+{"id":"input:15","fn":"parseUpdateRequest","args":["CHECK"],"expect":{"ok":{"kind":"error","text":"Usage: /update [--check]"}}}
+{"id":"input:16","fn":"parseUpdateRequest","args":["\ncheck\t"],"expect":{"ok":{"kind":"check"}}}
+{"id":"input:17","fn":"parseUpdateRequest","args":[" check "],"expect":{"ok":{"kind":"check"}}}
+{"id":"input:18","fn":"parseUpdateRequest","args":["--check"],"expect":{"ok":{"kind":"check"}}}
+{"id":"input:19","fn":"parseUpdateRequest","args":["--check  "],"expect":{"ok":{"kind":"check"}}}

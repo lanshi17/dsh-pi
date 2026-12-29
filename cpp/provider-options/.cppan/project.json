@@ -1,0 +1,212 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T16:26:47Z",
+  "unit": {
+    "name": "provider-options",
+    "module": "src.shared.contracts.provider-options",
+    "file": "../../src/shared/contracts/provider-options.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 234
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/shared/contracts/provider-options.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "mineruEffectiveEndpoint",
+      "line": 82,
+      "params": [
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Effective MinerU endpoint: explicit override wins over the preset default."
+      ],
+      "risks": []
+    },
+    {
+      "name": "mineruKeyRef",
+      "line": 88,
+      "params": [
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Effective MinerU credential reference; the precise preset defaults to MINERU_API_KEY."
+      ],
+      "risks": []
+    },
+    {
+      "name": "mineruConfigured",
+      "line": 94,
+      "params": [
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "paddleEffectiveEndpoint",
+      "line": 99,
+      "params": [
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Effective PaddleOCR endpoint: explicit override wins over the preset default."
+      ],
+      "risks": []
+    },
+    {
+      "name": "paddleKeyRef",
+      "line": 105,
+      "params": [
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Effective PaddleOCR credential reference; the cloud preset defaults to PADDLEOCR_API_KEY."
+      ],
+      "risks": []
+    },
+    {
+      "name": "paddleConfigured",
+      "line": 110,
+      "params": [
+        {
+          "name": "values",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "isValidOcrEndpoint",
+      "line": 115,
+      "params": [
+        {
+          "name": "endpoint",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Validate an external OCR URL: HTTPS or loopback HTTP without credentials, query, or fragment."
+      ],
+      "risks": []
+    },
+    {
+      "name": "routeOf",
+      "line": 213,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [],
+      "risks": []
+    },
+    {
+      "name": "parseAuxiliarySelection",
+      "line": 222,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Normalize one stored `model` value; raw model field absent when the row follows its default; returns the typed selection, or undefined when absent or malformed."
+      ],
+      "risks": []
+    },
+    {
+      "name": "describeAuxiliarySelection",
+      "line": 230,
+      "params": [
+        {
+          "name": "selection",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Human-readable label for one selection; normalized selection becomes a short status label."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

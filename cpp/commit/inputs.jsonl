@@ -1,0 +1,18 @@
+{"fn":"parseCommitRequest","args":[""]}
+{"fn":"parseCommitRequest","args":["   "]}
+{"fn":"parseCommitRequest","args":["\t\n"]}
+{"fn":"parseCommitRequest","args":["hello world"]}
+{"fn":"parseCommitRequest","args":["  fix bug  "]}
+{"fn":"parseCommitRequest","args":["-m foo"]}
+{"fn":"parseCommitRequest","args":[" -x"]}
+{"fn":"parseCommitRequest","args":["-"]}
+{"fn":"parseCommitRequest","args":["message with - dash"]}
+{"fn":"parseCommitRequest","args":["--amend"]}
+{"fn":"parseCommitRequest","args":["\u00a0msg\u00a0"]}
+{"fn":"parseCommitRequest","args":["a\nb"]}
+{"fn":"registerCommitRecorder","args":[null,null]}
+{"fn":"registerCommitRecorder","args":[{},null]}
+{"fn":"registerCommitRecorder","args":[{"on":{}},{"x":1}]}
+{"fn":"registerCommitRecorder","args":["ctx",null]}
+{"fn":"registerCommitRecorder","args":[42,null]}
+{"fn":"registerCommitRecorder","args":[[],null]}

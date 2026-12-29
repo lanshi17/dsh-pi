@@ -17,7 +17,7 @@ import {
   activityFrame,
   runningPhaseGlyph,
   STATUS_PULSE_PERIOD_MS,
-} from '../src/terminal/chat/timing.ts'
+} from '../src/terminal/core/timing.ts'
 
 test('every activity preset names a glyph for every bucket', () => {
   for (const flavor of ACTIVITY_FLAVORS) {

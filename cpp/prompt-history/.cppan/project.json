@@ -1,0 +1,113 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T17:46:32Z",
+  "unit": {
+    "name": "prompt-history",
+    "module": "src.terminal.chat.composer.prompt-history",
+    "file": "../../src/terminal/chat/composer/prompt-history.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 90
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/terminal/chat/composer/prompt-history.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "rememberPrompt",
+      "line": 15,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Record one submitted prompt, moving a duplicate to the front; history is current newest-first history; text is submitted prompt text; limit is maximum retained entries; returns a new history array; empty/duplicate-consecutive input is unchanged."
+      ],
+      "risks": []
+    },
+    {
+      "name": "promptHistoryPosition",
+      "line": 80,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Position of one prompt in the full newest-first history; history is newest-first history; text is prompt selected in a (possibly filtered) view; returns the 1-based position, or 0 when it is no longer present."
+      ],
+      "risks": []
+    },
+    {
+      "name": "filterPromptHistory",
+      "line": 86,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Filter prompt history by a case-insensitive substring; history is newest-first history; query is typed filter; empty returns every entry; returns matching prompts in history order."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

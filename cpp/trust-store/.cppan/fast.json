@@ -1,0 +1,6 @@
+{
+  "functions": {
+    "sha256Text": "std::string_view",
+    "readTrustFile": "const std::map<std::string, std::string>*"
+  }
+}

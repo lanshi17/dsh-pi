@@ -1,0 +1,29 @@
+{
+  "structs": {
+    "SettingsCommandsFast": [
+      {
+        "type": "bool",
+        "name": "read_tui_settings_snapshot"
+      },
+      {
+        "type": "bool",
+        "name": "apply_tui_setting"
+      },
+      {
+        "type": "bool",
+        "name": "host_settings_entries"
+      },
+      {
+        "type": "bool",
+        "name": "run_settings"
+      },
+      {
+        "type": "bool",
+        "name": "run_activity"
+      }
+    ]
+  },
+  "functions": {
+    "createSettingsCommands": "SettingsCommandsFast"
+  }
+}

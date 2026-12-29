@@ -2,6 +2,107 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.18.0-rc.3] — 2026-12-29
+
+Release candidate on the DSH 0.4 preview line, pairing DSH `0.4.0-rc.2` with OMP `19.8.16` and published to both the preview (`next`) and stable (`latest`) channels.
+
+### Changed
+
+- Pin the OMP terminal packages (`@oh-my-pi/pi-tui`, `@oh-my-pi/pi-natives`) and the bundled `@oh-my-pi/pi-coding-agent` helper to `19.8.16`, refresh `bun.lock`, and rebuild the shipped terminal bundle. OMP's replaced image-viewport helper and expanded clipboard APIs require no dsh-pi bridge changes; the bundled native checks load on both Node and Bun.
+- Adapt the preview kernel to DSH `0.4.0-rc.2`: the 31 pinned DSH packages move together, peer ranges and `engines.dsh` move to `>=0.4.0-rc.2 <0.5.0`, and the launcher compatibility floor, `dsh-pi update-dsh` and doctor messages require `0.4.0-rc.2` on the 0.4 preview line. Upstream rc.2 carries no exported declaration changes; its release notes cover the default `0644` new-file permission and the session fork action fix.
+- Refresh preview version references in README, Chinese docs, architecture, orchestration, configuration and upstream design guides for `0.18.0-rc.3`, DSH `0.4.0-rc.2` and OMP `19.8.16`.
+- Trim the npm package to runtime assets and package metadata: stop shipping `docs/` (including demo assets), `examples/` and the developer-only `scripts/verify-copy.mjs`, add an empty `.npmignore`, and make `scripts/check-package.mjs` reject anything outside the allowlisted runtime files. README links now point at the repository docs.
+- Publish this release to both channels: the Publish workflow accepts promoted prereleases on `master`/`latest`, can point an already-published version at the target dist-tag via `npm dist-tag add` with OIDC trusted publishing, and no longer waits for the removed local OMP native artifact (`lib/dsh-tui.*.node`).
+
+## [0.18.0-rc.2] — 2026-12-27
+
+Release candidate on the DSH 0.4 preview line, publishing the native diff refactor on the `next` channel.
+
+### Changed
+
+- Move transcript card diff rendering (`renderDiff`) and commit attribution hunks onto a shared TypeScript `diffLineRuns` utility; the previous Rust napi accelerator was removed so the checkout builds without a Rust toolchain.
+- Add `test/diff-lines.test.ts` regression coverage comparing the shared line-diff utility with jsdiff semantics, including CRLF, trailing newlines, Unicode and edit budgets.
+
+## [0.18.0-rc.1] — 2026-12-27
+
+Release candidate on the DSH 0.4 preview line, pinned to DSH `0.4.0-rc.1` and published to the `next` channel.
+
+### Added
+
+- Adapt DSH `0.4.0-rc.1`: preview pins, `engines.dsh` and peer ranges move to `>=0.4.0-rc.1 <0.5.0`, Cordis to `4.3.0`, and Schemastery to `3.21.0`.
+- Retarget `MessageSourceMap` augmentations and type-only LLM imports to `@deepseek-ai/dsh-llm/types`, matching the rc.1 type surface split; merged `skill-invocation` and `session-reference` sources need no local casts.
+- Enable DSH's timed `ask_user_question` row by default (`mode: timed`, 120-second wait; a profile patch can restore `mode: legacy`). Timed questions let the turn continue independent work after the foreground wait while staying answerable: `Esc` hides a timed or continued dialog without cancelling, `Shift+←` reopens the newest unanswered question through its open waterfall or `ctx.userQuestions.answer` for a `continued` call, and hiding or timing out shows a localized notice.
+
+### Changed
+
+- Launcher compatibility now requires DSH `0.4.0-rc.1` or newer on the 0.4 preview line and rejects early alpha previews; `dsh-pi update-dsh` and doctor messages report the new floor.
+- Refresh preview version references in README, Chinese docs, architecture, orchestration and configuration guides for rc.1.
+
+### Fixed
+
+- Save packaged provider presets that the installed pi-ai catalog does not describe (for example `commandcode`) as explicit endpoint, protocol and model routes instead of key-only profiles.
+- Allow pressing `Enter` during provider model discovery to skip the connectivity check and keep the preset's default model.
+
+## [0.18.0-alpha.1] — 2026-12-26
+
+### Added
+
+- Export the dsh-pi ADK with reusable agents, session restoration and streamed SDK notifications.
+- Add `dsh-pi agent build` and `Runner.build()` for configurable LangGraph steps. Each OpenAI Agents SDK agent executes through the same dsh-pi session.
+- Adapt DSH `0.4.0-alpha.2`: preview pins, `engines.dsh` and peer ranges move to `>=0.4.0-alpha.2 <0.5.0`, Cordis to `4.2.2-alpha.4`, and Schemastery to `3.20.2-alpha.4`; add `@deepseek-ai/dsh-agent-team` for typed Agent Teams integration.
+- Track the alpha.2 architecture capabilities across existing surfaces: `ctx.agents.create()`/`resume()`/`createFromData()` with `AgentHandle` lifecycle and `agent.ctx` scoping, named `ctx.subagents` providers, `ctx.agentTeams`, `ctx.goals`, Session Event + Inbox state, and `SessionData`/`SessionPersistence`.
+- SQLite session persistence now exposes a stable `persistenceId` (`sqlite` + canonical database path) and emits coalesced `session-persistence/flush` notifications after committed creates and non-empty appends, so derived indexes can reconcile by point `stat` without full listings.
+- Single-session resume preflight and `/resume <id>` use the alpha.2 `SessionQueryEngine.filterSessions` id predicate to read only the requested session metadata.
+
+### Changed
+
+- Launcher compatibility now requires DSH `0.4.0-alpha.2` or newer on the 0.4 preview line (`rc` and final releases remain accepted); `dsh-pi update-dsh` and doctor messages report the new floor.
+- Refresh preview version references in README, Chinese docs, architecture and configuration guides for alpha.2.
+
+### Fixed
+
+- Reuse the shared OMP native loader for Windows path and SQLite helpers so Node can load the terminal bundle.
+
+## [0.18.0] — 2026-12-25
+
+Preview release on the DSH 0.4 line. The stable channel (`master` / `latest`) stays on DSH `0.3.0-rc.4`; no stable files or data migrations are changed here.
+
+### Added
+
+- Adopt DSH `0.4.0-alpha.1`: preview pins and peer ranges move to `>=0.4.0-alpha.1 <0.5.0`, Cordis to `4.2.2-alpha.3`, and Schemastery to `3.20.2-alpha.3`. `dsh-pi update-dsh` resolves the highest compatible DSH release from the registry `dist-tags` (so the preview line tracks `alpha`/preview builds instead of the stable-only `latest` tag), while explicit downgrade floors stay enforced.
+- Add auxiliary model configuration support: `/config models` now lists the shared auxiliary default and the four DSH task rows (Session titles, Timeline reports, Translation, Auto review), and lets you choose automatic/primary/shared or an exact provider/model route. Settings persist through the live DSH profile rows (`auxiliary-model`, `auxiliary-model-<task>`); `/config` and headless/ACP/SDK share the same provider catalog and keys.
+- Repurpose the `workflowz` magic keyword for the DSH 0.4 PTC tool registry: it now activates only when the `run_code` program entry is visible and instructs the model to script deterministic pipelines with TypeScript `tools.<name>(...)` calls. The removed `workflow` and `ralph` tools are dropped from prompts, availability checks and task guidance.
+- Adopt DSH 0.4's unified Session fork APIs: `/fork` and `/rewind` create child data through `Session.readonlyView().fork()` and start it with `ctx.agents.createFromData()`; SQLite persistence now stores fork parents by shared prefix, verifies the inherited cut, and reports `delete: false` / `SESSION_DELETE_UNSUPPORTED` from the new persistence contract.
+- Document DSH 0.4 context compaction (`quoteRatio`, `quoteTokens`, `retainTail`, `minSummaryTokens`, overflow retries) and the PTC tool-registry opt-in in configuration docs; multi-directory workspaces remain available through DSH's Workspace v3 environment rows for profiles that mount the workspace registry (the shipped dsh-pi terminal profile keeps its single-workspace launcher behavior).
+
+### Changed
+
+- Migrate transport recovery and model quota failover to the `agent/request-finish` waterfall and `RequestFinishAction`; successful requests are never retried, and only `error`/`aborted` finishes classify transport, queue or quota failures.
+- Migrate the host to Cordis 4.2 semantics: `agentCarrier`, `parentAgentOptionsForDelegation`, `dsh-agent-tool-presentation`, and the old fork/request-error shapes are no longer referenced; custom tools, presets and plugins register through the native or PTC `dsh-tools` roots.
+- Refresh README, Chinese docs, architecture, commands and configuration references for the preview kernel, auxiliary models, PTC mode, compaction defaults and the stable-branch boundary; the 0.20.0 demo assets and changelog history remain unchanged.
+
+## [0.20.0] — 2026-12-24
+
+### Breaking changes
+
+- Install OMP's platform package with optional dependencies enabled. The full native package increases installation size (about 262 MB on the tested Linux x64 system). Only macOS source builds require Rust.
+- Remove the local OMP Rust fork, source merge scripts, copied declarations and custom Vim, math and Mermaid parsers. Editing and formatting now follow OMP behavior.
+
+### Added
+
+- Built-in provider onboarding is key-only: `/provider add` and `/provider` prompt for masked API keys only, storing the primary key in SQLite and additional keys as sibling credential references (`<BASE>_2`, …, up to ten) that rotate on `AUTH`/401/403 failures before transport retries. Custom endpoints, protocols and model lists are injected through `~/.dsh-pi/agent/models.yml` (or `models.yaml`), layered over the saved catalog and restored when removed.
+
+### Changed
+
+- Restore OMP parity in the composer: field key/paste handling uses the native OMP field layout and scroll path, and the chat editor derives its page rows and maximum height from the live terminal height using OMP's formula.
+
+### Integration
+
+- Pair OMP `19.8.14` with DSH `0.3.0-rc.4`. Keep the shared DSH host, plugin catalog, previews, prompt prediction, orchestration, SQLite sessions and encrypted credentials. No data migration is required.
+- Use OMP 19's field painting/editing, `FrameWriter`, `TerminalImages`, input tokenizer, Markdown/Mermaid, Vim state and combined autocomplete through the `#omp-tui` compatibility entry; existing plugins, sessions and configuration require no migration.
+- Check both upstreams every six hours. Resolve compatible updates in one lockfile, validate them against the real host and dispatch one patch release.
+- Refresh the English and Chinese live demos for `dsh-pi v0.20.0` (`deepseek-v4.1-flash-fast`): `/git diff` and inline `!bun shipping.test.mjs` review, `F4` Git changes with `/preview` Markdown and source jumps, prompt prediction with a real `Edit` plus inline `Bash` verification and automatic Task edits, a `/config` center and `/marketplace` tour, provider onboarding, and the welcome capture.
+
 ## [0.17.4] — 2026-12-24
 
 Adds the unified `/config` center and `/marketplace` plugin manager, SDK integration, model quota failover, double-Enter queue flush and the DevLex terminology plugin on top of 0.17.3, while defaulting sessions to `danger-full-access`, removing inbound/notify transports and refreshing full-viewport pages and live demos.

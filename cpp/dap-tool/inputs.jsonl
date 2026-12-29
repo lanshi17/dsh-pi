@@ -1,0 +1,70 @@
+{"fn": "createDapTool", "args": [null, null]}
+{"fn": "createDapTool", "args": [null, null]}
+{"fn": "createDapTool", "args": [{}, null]}
+{"fn": "createDapTool", "args": [null, {}]}
+{"fn": "createDapTool", "args": [{"a": 1}, null]}
+{"fn": "createDapTool", "args": [null, {"a": 1}]}
+{"fn": "createDapTool", "args": [5, null]}
+{"fn": "createDapTool", "args": [null, 5]}
+{"fn": "createDapTool", "args": ["x", null]}
+{"fn": "createDapTool", "args": [null, "x"]}
+{"fn": "createDapTool", "args": [true, null]}
+{"fn": "createDapTool", "args": [null, true]}
+{"fn": "createDapTool", "args": [null, null]}
+{"fn": "createDapTool", "args": [{}, {}]}
+{"fn": "createDapTool", "args": [{"a": 1}, {"a": 1}]}
+{"fn": "createDapTool", "args": [5, 5]}
+{"fn": "createDapTool", "args": ["x", "x"]}
+{"fn": "createDapTool", "args": [true, true]}
+{"fn": "createDapTool", "args": [false, false]}
+{"fn": "createDapTool", "args": [[], []]}
+{"fn": "createDapTool", "args": [[1], [1]]}
+{"fn": "createDapTool", "args": [{"config": true}, {"config": true}]}
+{"fn": "registerDapTool", "args": [null, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{}, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{"register": null}, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{"register": 5}, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{"register": {}}, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{"getAll": null}, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{"getAll": null, "register": null}, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": ["x", {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [5, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [true, {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [[], {}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, null, null]}
+{"fn": "registerDapTool", "args": [null, null, null, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, null, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, {}, null]}
+{"fn": "registerDapTool", "args": [null, null, {}, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, {}, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, {"warn": null}, null]}
+{"fn": "registerDapTool", "args": [null, null, {"warn": null}, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, {"warn": null}, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, {"warn": 0}, null]}
+{"fn": "registerDapTool", "args": [null, null, {"warn": 0}, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, {"warn": 0}, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, {"warn": false}, null]}
+{"fn": "registerDapTool", "args": [null, null, {"warn": false}, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, {"warn": false}, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, {"warn": "x"}, null]}
+{"fn": "registerDapTool", "args": [null, null, {"warn": "x"}, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, {"warn": "x"}, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, {"warn": {}}, null]}
+{"fn": "registerDapTool", "args": [null, null, {"warn": {}}, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, {"warn": {}}, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, {"warn": []}, null]}
+{"fn": "registerDapTool", "args": [null, null, {"warn": []}, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, {"warn": []}, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, 5, null]}
+{"fn": "registerDapTool", "args": [null, null, 5, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, 5, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, "x", null]}
+{"fn": "registerDapTool", "args": [null, null, "x", "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, "x", [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, true, null]}
+{"fn": "registerDapTool", "args": [null, null, true, "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, true, [1]]}
+{"fn": "registerDapTool", "args": [{}, {"a": 1}, [], null]}
+{"fn": "registerDapTool", "args": [null, null, [], "cwd"]}
+{"fn": "registerDapTool", "args": [{"getAll": 5}, 5, [], [1]]}

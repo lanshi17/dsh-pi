@@ -1,0 +1,100 @@
+{
+  "unit": "prompt-history",
+  "module": "src.terminal.chat.composer.prompt-history",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/chat/composer/prompt-history.ts",
+  "lines": 90,
+  "functions": [
+    {
+      "name": "rememberPrompt",
+      "line": 15,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Record one submitted prompt, moving a duplicate to the front; history is current newest-first history; text is submitted prompt text; limit is maximum retained entries; returns a new history array; empty/duplicate-consecutive input is unchanged."
+      ],
+      "risks": []
+    },
+    {
+      "name": "promptHistoryPosition",
+      "line": 80,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "float",
+      "raises": false,
+      "doc": [
+        "Position of one prompt in the full newest-first history; history is newest-first history; text is prompt selected in a (possibly filtered) view; returns the 1-based position, or 0 when it is no longer present."
+      ],
+      "risks": []
+    },
+    {
+      "name": "filterPromptHistory",
+      "line": 86,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "query",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Filter prompt history by a case-insensitive substring; history is newest-first history; query is typed filter; empty returns every entry; returns matching prompts in history order."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}

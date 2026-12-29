@@ -1,0 +1,186 @@
+{
+  "schema": "cpp-anything/project@1",
+  "created_at": "2026-12-27T21:27:40Z",
+  "unit": {
+    "name": "input",
+    "module": "src.providers.anthropic.input",
+    "file": "../../src/providers/anthropic/input.ts",
+    "package_root": "../..",
+    "lang": "ts",
+    "lines": 361
+  },
+  "target": {
+    "toolchain": "gcc",
+    "version": "15",
+    "std": "c++23"
+  },
+  "float_tolerance": 0.0,
+  "modules": true,
+  "node_args": [],
+  "resolve_from": null,
+  "source_module": "lib/types/providers/anthropic/input.js",
+  "batches": [],
+  "functions": [
+    {
+      "name": "mapAnthropicModel",
+      "line": 21,
+      "params": [
+        {
+          "name": "model",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "DeepSeek maps accepted Claude model aliases to its own chargeable models."
+      ],
+      "risks": []
+    },
+    {
+      "name": "anthropicCapability",
+      "line": 31,
+      "params": [
+        {
+          "name": "model",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "capabilities",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Resolve the one DeepSeek model whose advertised capabilities govern a profile model."
+      ],
+      "risks": []
+    },
+    {
+      "name": "anthropicWebMode",
+      "line": 37,
+      "params": [
+        {
+          "name": "schemas",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "capability",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Select which server-side web capability, if any, the admitted tools request."
+      ],
+      "risks": []
+    },
+    {
+      "name": "anthropicToolUpdate",
+      "line": 62,
+      "params": [
+        {
+          "name": "capability",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "web",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Deferred loading is available only on Flash and cannot coexist with the DeepSeek server web tools; disabling it sends immediate declarations."
+      ],
+      "risks": []
+    },
+    {
+      "name": "anthropicToolDeclarations",
+      "line": 72,
+      "params": [
+        {
+          "name": "schemas",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "capability",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "config",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "web",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Client tools omit `type`; server tools carry their type and matching name."
+      ],
+      "risks": []
+    }
+  ],
+  "skipped": [],
+  "imports": [],
+  "risks": []
+}

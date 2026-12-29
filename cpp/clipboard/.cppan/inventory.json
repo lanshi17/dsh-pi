@@ -1,0 +1,335 @@
+{
+  "unit": "clipboard",
+  "module": "src.terminal.core.clipboard",
+  "lang": "ts",
+  "file": "/mnt/data/Projects/OpenSource/Admin/dsh-pi/src/terminal/core/clipboard.ts",
+  "lines": 353,
+  "functions": [
+    {
+      "name": "osc52Sequence",
+      "line": 30,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Build one OSC 52 clipboard sequence; text is clipboard payload; returns the escape sequence, truncated to the size cap."
+      ],
+      "risks": []
+    },
+    {
+      "name": "classifyMultiplexer",
+      "line": 36,
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Clipboard-relevant multiplexer layer, mapped from the upstream detector; non-passthrough hosts (herdr/cmux/wmux/orca) behave as a direct terminal; env is environment to classify; returns the multiplexer layer that needs a passthrough envelope."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clipboardSequences",
+      "line": 45,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "multiplexer",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Everything one clipboard write sends to the terminal; tmux gets the plain sequence *and* the envelope: with `allow-passthrough off` (the 3.3 default) it drops the envelope but may still keep the plain write in its own paste buffer; screen drops an unforwarded OSC, so it gets the envelope alone; a direct terminal and zellij take the plain sequence; text is clipboard payload; multiplexer is layer hosting the process; returns the bytes to write in one terminal write."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clipboardFacts",
+      "line": 172,
+      "params": [
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Measure one clipboard payload for the command's report; text is payload before the OSC 52 size cap; returns line count, byte size and whether the write truncates."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assistantAnswerText",
+      "line": 181,
+      "params": [
+        {
+          "name": "content",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Extract the assistant's visible answer, excluding reasoning and tool blocks; content is assistant message content blocks; returns concatenated text blocks, trimmed at the caller."
+      ],
+      "risks": []
+    },
+    {
+      "name": "recordAssistantAnswer",
+      "line": 190,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "text",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "limit",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Record one settled assistant answer, newest first; history is current newest-first answers; text is assistant answer text; limit is maximum retained answers; returns a new history array, blank input is unchanged."
+      ],
+      "risks": []
+    },
+    {
+      "name": "assistantAnswerAt",
+      "line": 200,
+      "params": [
+        {
+          "name": "history",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "position",
+          "annotation": "float",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Select an answer by its 1-based newest-first position; history is newest-first answers; position is 1 for the latest reply; returns the answer, or `undefined` for an invalid/out-of-range position."
+      ],
+      "risks": []
+    },
+    {
+      "name": "parseCodeBlocks",
+      "line": 214,
+      "params": [
+        {
+          "name": "answer",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract every complete fenced code block, in document order; backtick and tilde fences are supported, an unclosed trailing fence is ignored; answer is assistant answer text; returns the completed blocks with their info-string languages."
+      ],
+      "risks": []
+    },
+    {
+      "name": "codeBlocks",
+      "line": 243,
+      "params": [
+        {
+          "name": "answer",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Extract every complete block body, in document order; answer is assistant answer text; returns block bodies only."
+      ],
+      "risks": []
+    },
+    {
+      "name": "lastCodeBlock",
+      "line": 248,
+      "params": [
+        {
+          "name": "answer",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Extract the last complete fenced code block; answer is assistant answer text; returns the last complete block's body, or `undefined` when none closes."
+      ],
+      "risks": []
+    },
+    {
+      "name": "selectCodeBlock",
+      "line": 273,
+      "params": [
+        {
+          "name": "answers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        },
+        {
+          "name": "selector",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "Any",
+      "raises": false,
+      "doc": [
+        "Select the newest matching code block from newest-first answers; answers are retained assistant answers, newest first; selector is empty for the newest block, a 1-based index, or a language; returns the block and label, or `undefined` when nothing matches."
+      ],
+      "risks": []
+    },
+    {
+      "name": "codeLanguages",
+      "line": 293,
+      "params": [
+        {
+          "name": "answers",
+          "annotation": "Any",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "list[str]",
+      "raises": false,
+      "doc": [
+        "Distinct normalized languages across retained answers, in newest-first order; answers are retained assistant answers; returns non-empty language names."
+      ],
+      "risks": []
+    },
+    {
+      "name": "codeExtension",
+      "line": 337,
+      "params": [
+        {
+          "name": "language",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Default extension for a code block's language; language is info-string language; returns a bare extension without the dot (fallback `txt`)."
+      ],
+      "risks": []
+    },
+    {
+      "name": "normalizeLanguage",
+      "line": 342,
+      "params": [
+        {
+          "name": "value",
+          "annotation": "str",
+          "default": null,
+          "has_default": false,
+          "keyword_only": false
+        }
+      ],
+      "returns": "str",
+      "raises": false,
+      "doc": [
+        "Normalize a fence language for `/copy code <lang>` matching; value is info-string language; returns the canonical lowercase language."
+      ],
+      "risks": []
+    },
+    {
+      "name": "clipboardIsLocal",
+      "line": 351,
+      "params": [
+        {
+          "name": "env",
+          "annotation": "Any",
+          "default": null,
+          "has_default": true,
+          "keyword_only": false
+        }
+      ],
+      "returns": "bool",
+      "raises": false,
+      "doc": [
+        "Whether the readable clipboard belongs to this terminal rather than a remote host."
+      ],
+      "risks": []
+    }
+  ],
+  "risks": [
+    "JavaScript numbers are doubles: integers beyond 2^53 are not int64, and the wire marks them",
+    "Strings are UTF-16: an offset is not a byte offset, and emoji are two units",
+    "undefined, null and a missing key are three different things in JavaScript, two in the wire",
+    "Modules with side effects on import make recording observe more than the functions"
+  ]
+}
