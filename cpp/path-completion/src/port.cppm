@@ -18,8 +18,13 @@ export namespace path_completion {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // pathArgumentCompletions — Complete a relative or absolute path argument; prefix is path text after any command flags; cwd is directory relative paths resolve against; home is expansion target for a `~/` prefix (tests override it); returns matching entries, directories first; an empty array when the directory cannot be read.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> pathArgumentCompletions(std::string_view prefix, std::string_view cwd, const cppan::Json& home);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* pathArgumentCompletionsFast(std::string_view prefix, std::string_view cwd, const cppan::Json& home);
 
 }  // namespace path_completion

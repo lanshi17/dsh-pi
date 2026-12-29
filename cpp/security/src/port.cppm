@@ -18,6 +18,8 @@ export namespace security {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // securityConfigPath — User configuration path.
 [[nodiscard]] cppan::Result<std::string> securityConfigPath(std::string_view home);
 
@@ -68,5 +70,21 @@ using cppan::PortError;
 
 // isSecurityEnabled — Whether security scanning is enabled in this process.
 [[nodiscard]] cppan::Result<bool> isSecurityEnabled();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view securityConfigPathFast(std::string_view home);
+[[nodiscard]] const cppan::Json* parseSecurityConfigFast(std::string_view text);
+[[nodiscard]] const cppan::Json* parseSemgrepFast(std::string_view text);
+[[nodiscard]] const cppan::Json* parseTrivyFast(std::string_view text);
+[[nodiscard]] const cppan::Json* parseScannerOutputFast(std::string_view name, std::string_view text);
+[[nodiscard]] const cppan::Json* readSecurityConfigFast(std::string_view home);
+[[nodiscard]] std::string_view securityDirFast(std::string_view cwd, const cppan::Json& dshHome);
+[[nodiscard]] const std::vector<std::string>* listScansFast(std::string_view cwd, const cppan::Json& dshHome);
+[[nodiscard]] const cppan::Json* readScanFast(std::string_view cwd, std::string_view id, const cppan::Json& dshHome);
+[[nodiscard]] const cppan::Json* severityCountsFast(const cppan::Json& findings);
+[[nodiscard]] const std::vector<std::string>* planLinesFast(const cppan::Json& entries);
+[[nodiscard]] const cppan::Json* scanRowsFast(const cppan::Json& scan);
+void setSecurityEnabledFast(bool enabled);
+[[nodiscard]] bool isSecurityEnabledFast();
 
 }  // namespace security

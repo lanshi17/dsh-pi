@@ -18,6 +18,8 @@ export namespace policy {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> capability(const cppan::Json& tool);
 
@@ -29,5 +31,11 @@ using cppan::PortError;
 
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> workerDenial(const cppan::Json& task, std::string_view cwd, std::string_view tool, const cppan::Json& args);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* capabilityFast(const cppan::Json& tool);
+[[nodiscard]] const cppan::Json* economicalRouteFast(const cppan::Json& task, const cppan::Json& prices);
+[[nodiscard]] std::string_view ownedPathFast(std::string_view cwd, std::string_view path);
+[[nodiscard]] const cppan::Json* workerDenialFast(const cppan::Json& task, std::string_view cwd, std::string_view tool, const cppan::Json& args);
 
 }  // namespace policy

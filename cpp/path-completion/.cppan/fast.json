@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "pathArgumentCompletions": "const cppan::Json*"
+  }
+}

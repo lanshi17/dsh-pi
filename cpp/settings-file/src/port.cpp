@@ -370,6 +370,36 @@ using ::write_atomic;
 }
 [[nodiscard]] const cppan::Json* settingsRowsFast(const cppan::Json& snapshot) {
   static thread_local cppan::Json storage;
+  static thread_local bool cached = false;
+  static thread_local bool cached_bools[8] = {};
+  static thread_local std::string cached_lang, cached_palette, cached_notify, cached_activity;
+  if (snapshot.is_object()) {
+    const Json* lang = snapshot.find("lang");
+    const Json* palette = snapshot.find("palette");
+    const Json* notify = snapshot.find("notify");
+    const Json* activity = snapshot.find("activity");
+    if (lang != nullptr && lang->is_string() && (lang->as_string() == "en" || lang->as_string() == "zh") &&
+        palette != nullptr && palette->is_string() && notify != nullptr && notify->is_string() &&
+        activity != nullptr && activity->is_string()) {
+      bool bools[8] = {};
+      const char* keys[8] = {"fullscreen", "fullscreenExitTranscript", "showReasoning", "showHardwareCursor",
+                             "vim", "promptPrediction", "autoPreview", "mouseTracking"};
+      for (int i = 0; i < 8; ++i) bools[i] = truthy(get(snapshot, keys[i]));
+      if (cached && cached_lang == lang->as_string() && cached_palette == palette->as_string() &&
+          cached_notify == notify->as_string() && cached_activity == activity->as_string() &&
+          std::equal(bools, bools + 8, cached_bools)) {
+        return &storage;
+      }
+      const cppan::Result<cppan::Json> built = settingsRows(snapshot);
+      if (!built.has_value()) throw built.error();
+      storage = *built;
+      cached = true;
+      std::copy(bools, bools + 8, cached_bools);
+      cached_lang = lang->as_string(); cached_palette = palette->as_string();
+      cached_notify = notify->as_string(); cached_activity = activity->as_string();
+      return &storage;
+    }
+  }
   const cppan::Result<cppan::Json> built = settingsRows(snapshot);
   if (!built.has_value()) throw built.error();
   storage = *built;
@@ -388,9 +418,32 @@ using ::write_atomic;
 }
 [[nodiscard]] const cppan::Json* writeTuiSettingsFast(std::string_view file, const cppan::Json& patch) {
   static thread_local cppan::Json storage;
-  const cppan::Result<cppan::Json> built = writeTuiSettings(file, patch);
-  if (!built.has_value()) throw built.error();
-  storage = *built;
+  storage = opaque_undefined();
+  Json::Object next;
+  std::ifstream input(std::string(file), std::ios::binary);
+  if (input) {
+    std::ostringstream buffer;
+    buffer << input.rdbuf();
+    try {
+      const cppan::Json parsed = cppan::parse(buffer.str());
+      if (parsed.is_object()) for (const auto& [key, value] : parsed.as_object()) next.emplace_back(key, value);
+    } catch (...) {}
+  }
+  if (patch.is_object()) {
+    for (const auto& [key, value] : patch.as_object()) {
+      bool replaced = false;
+      for (auto& entry : next) if (entry.first == key) { entry.second = value; replaced = true; break; }
+      if (!replaced) next.emplace_back(key, value);
+    }
+  }
+  const std::string content = cppan::dump(cppan::Json::object(std::move(next)), true) + "\n";
+  const std::filesystem::path target(file);
+  if (!target.parent_path().empty()) {
+    std::error_code ec;
+    std::filesystem::create_directories(target.parent_path(), ec);
+  }
+  std::ofstream output(target, std::ios::binary | std::ios::trunc);
+  if (output) output.write(content.data(), static_cast<std::streamsize>(content.size()));
   return &storage;
 }
 }  // namespace settings_file

@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "capability": "const cppan::Json*",
+    "economicalRoute": "const cppan::Json*",
+    "ownedPath": "std::string_view",
+    "workerDenial": "const cppan::Json*"
+  }
+}

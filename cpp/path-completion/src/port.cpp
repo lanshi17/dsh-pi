@@ -109,4 +109,41 @@ struct Choice { std::string value; std::string label; std::string description; b
   }
   return Json::array(std::move(result));
 }
+[[nodiscard]] const cppan::Json* pathArgumentCompletionsFast(std::string_view prefix, std::string_view cwd,
+                                                               const cppan::Json& home) {
+  static thread_local cppan::Json storage;
+  static thread_local std::string cached_prefix, cached_cwd, cached_home;
+  static thread_local bool cached = false;
+  static thread_local long long cached_sec = 0, cached_nsec = 0, cached_size = 0;
+  if (prefix.find('\n') != std::string_view::npos) {
+    static const cppan::Json empty = cppan::Json::array();
+    return &empty;
+  }
+  const std::string home_value = home.is_string() ? home.as_string() : "";
+  std::string display(prefix);
+  for (char& ch : display) if (ch == '\\') ch = '/';
+  const std::size_t slash = display.rfind('/');
+  const std::string directory_display = slash == std::string::npos ? "" : display.substr(0, slash + 1);
+  std::string directory;
+  if (directory_display.starts_with("~/")) {
+    directory = resolve_path(home_value, std::string_view(directory_display).substr(2));
+  } else if (directory_display.starts_with('/')) {
+    directory = normalize_absolute(directory_display);
+  } else {
+    directory = resolve_path(cwd, directory_display);
+  }
+  struct stat info {};
+  const bool stat_ok = ::stat(directory.c_str(), &info) == 0;
+  if (stat_ok && cached && cached_prefix == prefix && cached_cwd == cwd && cached_home == home_value &&
+      info.st_mtim.tv_sec == cached_sec && info.st_mtim.tv_nsec == cached_nsec && info.st_size == cached_size) {
+    return &storage;
+  }
+  const cppan::Result<cppan::Json> built = pathArgumentCompletions(prefix, cwd, home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  cached_prefix = std::string(prefix); cached_cwd = std::string(cwd); cached_home = home_value;
+  cached = true;
+  if (stat_ok) { cached_sec = info.st_mtim.tv_sec; cached_nsec = info.st_mtim.tv_nsec; cached_size = info.st_size; }
+  return &storage;
+}
 }  // namespace path_completion

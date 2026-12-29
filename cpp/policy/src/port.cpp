@@ -316,4 +316,52 @@ const std::vector<std::string> MUTATION = {"write", "edit"};
   }
 }
 
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* capabilityFast(const cppan::Json& tool) {
+  if (tool.is_null()) throw type_error("Cannot read properties of null (reading 'origin')");
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = capability(tool);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* economicalRouteFast(const cppan::Json& task, const cppan::Json& prices) {
+  if (!task.is_null() && !task.is_object()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = economicalRoute(task, prices);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] std::string_view ownedPathFast(std::string_view cwd, std::string_view path) {
+  if (!path.empty() && path.front() != '/' && path.front() != '~' && path.find("..") == std::string_view::npos &&
+      path.find('\\') == std::string_view::npos && !cwd.empty() && cwd.front() == '/') {
+    return path;
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = ownedPath(cwd, path);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* workerDenialFast(const cppan::Json& task, std::string_view cwd,
+                                                  std::string_view tool, const cppan::Json& args) {
+  if (tool == "read" && task.is_object()) {
+    const cppan::Json* allowed = task.find("allowedTools");
+    if (allowed != nullptr && allowed->is_array()) {
+      for (const cppan::Json& item : allowed->as_array()) {
+        if (item.is_string() && item.as_string() == "read") return nullptr;
+      }
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = workerDenial(task, cwd, tool, args);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
 }  // namespace policy

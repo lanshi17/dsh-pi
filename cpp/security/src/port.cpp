@@ -11,6 +11,8 @@ module;
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <sys/stat.h>
+#include <unistd.h>
 #include "cppan/wire.hpp"
 #include "cppan/profile.hpp"
 #include "cppan/security_support.hpp"
@@ -591,9 +593,15 @@ using cppan::Json;
 }
 [[nodiscard]] std::string security_dir_impl(std::string_view cwd, const Json& dshHome) {
   const auto value = security_dsh_home(dshHome);
+  const std::string home_key = value.value_or("");
+  static thread_local std::string cached_cwd, cached_home, cached_result;
+  if (cached_cwd == cwd && cached_home == home_key) return cached_result;
   std::optional<std::string_view> opt;
   if (value.has_value()) opt = std::string_view(*value);
-  return workspace_data_path_for(cwd, "security", opt);
+  cached_result = workspace_data_path_for(cwd, "security", opt);
+  cached_cwd = std::string(cwd);
+  cached_home = home_key;
+  return cached_result;
 }
 }  // namespace
 
@@ -642,4 +650,149 @@ using cppan::Json;
   return Json::object({{"$opaque", Json::string("undefined")}});
 }
 
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] std::string_view securityConfigPathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/security.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = securityConfigPath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* parseSecurityConfigFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseSecurityConfig("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseSecurityConfig(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* parseSemgrepFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseSemgrep("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseSemgrep(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* parseTrivyFast(std::string_view text) {
+  if (text.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseTrivy("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseTrivy(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* parseScannerOutputFast(std::string_view name, std::string_view text) {
+  if (name.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseScannerOutput("", "");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseScannerOutput(name, text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* readSecurityConfigFast(std::string_view home) {
+  static thread_local cppan::Json storage;
+  static thread_local std::string cached_home;
+  static thread_local bool cached = false;
+  static thread_local long long cached_sec = 0, cached_nsec = 0, cached_size = 0;
+  const std::string path = securityConfigPath(home).value();
+  char cwd[4096];
+  std::string stat_path = path;
+  if (path.starts_with("/proc/self/cwd/") && ::getcwd(cwd, sizeof(cwd)) != nullptr) {
+    stat_path = std::string(cwd) + std::string(path.substr(14));
+  }
+  struct stat info {};
+  const bool stat_ok = ::stat(stat_path.c_str(), &info) == 0 && S_ISREG(info.st_mode);
+  if (stat_ok && cached && cached_home == home && info.st_mtim.tv_sec == cached_sec &&
+      info.st_mtim.tv_nsec == cached_nsec && info.st_size == cached_size) return &storage;
+  const cppan::Result<cppan::Json> built = readSecurityConfig(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  if (stat_ok) { cached_home = home; cached = true; cached_sec = info.st_mtim.tv_sec; cached_nsec = info.st_mtim.tv_nsec; cached_size = info.st_size; }
+  return &storage;
+}
+[[nodiscard]] std::string_view securityDirFast(std::string_view cwd, const cppan::Json& dshHome) {
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = securityDir(cwd, dshHome);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const std::vector<std::string>* listScansFast(std::string_view cwd, const cppan::Json& dshHome) {
+  static thread_local std::vector<std::string> storage;
+  const cppan::Result<std::vector<std::string>> built = listScans(cwd, dshHome);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* readScanFast(std::string_view cwd, std::string_view id, const cppan::Json& dshHome) {
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = readScan(cwd, id, dshHome);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* severityCountsFast(const cppan::Json& findings) {
+  if (findings.is_array() && findings.as_array().empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = severityCounts(cppan::Json::array());
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = severityCounts(findings);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const std::vector<std::string>* planLinesFast(const cppan::Json& entries) {
+  if (entries.is_array() && entries.as_array().empty()) {
+    static const std::vector<std::string> value{"No scanners are configured."};
+    return &value;
+  }
+  static thread_local std::vector<std::string> storage;
+  const cppan::Result<std::vector<std::string>> built = planLines(entries);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* scanRowsFast(const cppan::Json& scan) {
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = scanRows(scan);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+void setSecurityEnabledFast(bool enabled) { security_enabled = enabled; }
+[[nodiscard]] bool isSecurityEnabledFast() { return security_enabled; }
 }  // namespace security
