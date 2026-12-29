@@ -52,6 +52,7 @@ import { registerAnthropic } from '../providers/anthropic/client.js'
 import { registerResponses } from '../providers/responses/client.js'
 import { registerTransportRecovery } from '../providers/transport-recovery.js'
 import { registerModelFailover } from '../providers/models/model-failover.js'
+import { registerGoalRoundCompaction } from './goal-compaction.js'
 import { registerProviderKeyRotation } from '../providers/keys/provider-key-rotation.js'
 import { registerPromptSections } from '../security/persona.js'
 import { probeProfile } from './profile.js'
@@ -120,6 +121,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
   }
   registerProviderKeyRotation(ctx, logger)
   if (pluginOn('model-failover')) registerModelFailover(ctx, logger)
+  if (pluginOn('goal-round-compaction')) registerGoalRoundCompaction(ctx, logger)
   registerShellSessionSecrets(ctx, logger)
   let registeredSkills: number | undefined
   let reloadBundledSkills: (() => void) | undefined

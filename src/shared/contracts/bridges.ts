@@ -26,6 +26,7 @@ export type BuiltinPluginId =
   | 'orchestration'
   | 'provider-extensions'
   | 'model-failover'
+  | 'goal-round-compaction'
   | 'lsp'
   | 'dap'
   | 'browser'

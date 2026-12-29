@@ -2,6 +2,12 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [Unreleased]
+
+### Added
+
+- Add the **Goal round compaction** built-in plugin (`goalRoundCompaction`, enabled by default): after each admitted `/goal` continuation round reaches idle, trigger idle context compaction through `ctx.compaction.compactNow` before the next automatic round starts, so long autonomous goals do not overflow the context window. Completed, paused or blocked goals and goals with no remaining rounds are skipped, and a missing compaction service degrades to a no-op.
+
 ## [0.18.0-rc.3] — 2026-12-29
 
 Release candidate on the DSH 0.4 preview line, pairing DSH `0.4.0-rc.2` with OMP `19.8.16` and published to both the preview (`next`) and stable (`latest`) channels.

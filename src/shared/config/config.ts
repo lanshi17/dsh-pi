@@ -334,6 +334,8 @@ export interface Config {
   queueWaitMaxDelayMs?: number
   /** Built-in model failover plugin: switch to the next provider offering the same model when provider keys or quota fail. */
   modelFailover?: boolean
+  /** Built-in goal-round compaction plugin: compact idle context after each `/goal` continuation round. */
+  goalRoundCompaction?: boolean
 }
 
 /** Fully resolved config; all defaults applied. */
@@ -488,6 +490,7 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   queueWaitDelayMs: pos(20_000, true, { min: 1_000, max: 60_000 }),
   queueWaitMaxDelayMs: pos(300_000, true, { min: 1_000, max: 3_600_000 }),
   modelFailover: bool(true),
+  goalRoundCompaction: bool(true),
 }
 
 function buildFieldSchema(spec: FieldSpec) {
