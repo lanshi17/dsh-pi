@@ -18,6 +18,8 @@ export namespace pins {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // pinsFilePath — Default pin store, beside the user's settings and history; home is home directory override (tests); returns the absolute pin file path.
 [[nodiscard]] cppan::Result<std::string> pinsFilePath(std::string_view home);
 
@@ -44,5 +46,13 @@ using cppan::PortError;
 // orderPinnedFirst — Stable partition: items the predicate accepts first, original order kept in both groups; used after the activity sort, so pinned rows stay newest-first among themselves; items is ordered items; pinned is whether one item is pinned; returns a new array with pinned items first.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> orderPinnedFirst(const cppan::Json& items, const cppan::Json& pinned);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view pinsFilePathFast(std::string_view home);
+[[nodiscard]] bool isPinnableIdFast(std::string_view value);
+[[nodiscard]] const std::vector<std::string>* normalizePinnedIdsFast(const cppan::Json& value);
+[[nodiscard]] const cppan::Json* readPinsFast(std::string_view file);
+[[nodiscard]] bool unpinSessionFast(std::string_view file, std::string_view id);
+[[nodiscard]] const cppan::Json* orderPinnedFirstFast(const cppan::Json& items, const cppan::Json& pinned);
 
 }  // namespace pins

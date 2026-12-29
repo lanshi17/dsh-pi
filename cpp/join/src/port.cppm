@@ -18,11 +18,17 @@ export namespace join {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseJoinUrl — Validate one `/join` argument; raw is typed URL; returns the URL, or a usage error.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseJoinUrl(std::string_view raw);
 
 // looksLikeCollabViewer — Whether a page is a dsh-pi collaboration viewer; html is fetched page text; returns true when the page carries the viewer's EventSource markup.
 [[nodiscard]] cppan::Result<bool> looksLikeCollabViewer(std::string_view html);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseJoinUrlFast(std::string_view raw);
+[[nodiscard]] bool looksLikeCollabViewerFast(std::string_view html);
 
 }  // namespace join

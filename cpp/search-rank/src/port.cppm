@@ -18,6 +18,16 @@ export namespace search_rank {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct ModelSearchFieldsFast {
+  const cppan::Json* provider;
+  const cppan::Json* model;
+  const cppan::Json* model_name;
+  const cppan::Json* description;
+  std::string_view combined;
+};
+
+
 // rankSearch — Rank items by fuzzy relevance while preserving catalog order for ties; exact and prefix matches against a field outrank a fuzzy hit inside another field; multi-token queries may also span fields (provider + model, id + keyword), which is why the combined projection is scored when a candidate exposes more than one field; items is candidates in stable catalog order; query is user-typed search text; fields is prioritized searchable projections for one candidate; returns matching items, best first.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> rankSearch(const cppan::Json& items, std::string_view query, const cppan::Json& fields);
@@ -32,5 +42,11 @@ using cppan::PortError;
 
 // rankModelIds — Rank bare model ids advertised by one gateway; models is model ids in gateway order; query is user-typed model filter; returns matching model ids, best first.
 [[nodiscard]] cppan::Result<std::vector<std::string>> rankModelIds(const cppan::Json& models, std::string_view query);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* rankSearchFast(const cppan::Json& items, std::string_view query, const cppan::Json& fields);
+[[nodiscard]] ModelSearchFieldsFast modelSearchFieldsFast(const cppan::Json& choice);
+[[nodiscard]] const cppan::Json* rankModelChoicesFast(const cppan::Json& choices, std::string_view query);
+[[nodiscard]] const std::vector<std::string>* rankModelIdsFast(const cppan::Json& models, std::string_view query);
 
 }  // namespace search_rank

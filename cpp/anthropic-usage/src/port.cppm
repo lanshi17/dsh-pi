@@ -18,8 +18,13 @@ export namespace usage {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseAnthropicUsage — Messages reports uncached input separately from cache reads/writes; DSH keeps the same disjoint buckets; `message_start` may carry initial step counters, while the final `message_delta` carries the complete authoritative usage.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseAnthropicUsage(const cppan::Json& raw);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseAnthropicUsageFast(const cppan::Json& raw);
 
 }  // namespace usage

@@ -45,4 +45,41 @@ using cppan::Json;
   }
   return Json::boolean(pass && fail);
 }
+[[nodiscard]] bool completeSmokeFast(const cppan::Json& stdout, const cppan::Json& stderr,
+                                      const cppan::Json& count) {
+  if (!stdout.is_string() || !stderr.is_string()) {
+    const cppan::Result<cppan::Json> built = completeSmoke(stdout, stderr, count);
+    if (!built.has_value()) throw built.error();
+    return built->is_bool() && built->as_bool();
+  }
+  std::string count_text;
+  if (count.is_string()) count_text = count.as_string();
+  else if (count.is_number() && std::isfinite(count.as_number()) && std::trunc(count.as_number()) == count.as_number() &&
+           std::fabs(count.as_number()) < 1e21) {
+    count_text = std::to_string(static_cast<long long>(count.as_number()));
+  } else {
+    const cppan::Result<cppan::Json> built = completeSmoke(stdout, stderr, count);
+    if (!built.has_value()) throw built.error();
+    return built->is_bool() && built->as_bool();
+  }
+  const std::string pass_suffix = count_text + " pass";
+  bool pass = false, fail = false;
+  const auto scan = [&](std::string_view text) {
+    std::size_t start = 0;
+    for (;;) {
+      const std::size_t newline = text.find('\n', start);
+      std::string_view line = newline == std::string_view::npos ? text.substr(start) : text.substr(start, newline - start);
+      std::size_t begin = 0;
+      while (begin < line.size() && (line[begin] == ' ' || line[begin] == '\t' || line[begin] == '\r')) ++begin;
+      line = line.substr(begin);
+      if (line == pass_suffix) pass = true;
+      if (line == "0 fail") fail = true;
+      if (newline == std::string_view::npos) break;
+      start = newline + 1;
+    }
+  };
+  scan(stdout.as_string());
+  scan(stderr.as_string());
+  return pass && fail;
+}
 }  // namespace verify

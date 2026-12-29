@@ -18,8 +18,13 @@ export namespace verify {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // completeSmoke — Bun prints the test summary on stderr; require the exact expected count.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> completeSmoke(const cppan::Json& stdout, const cppan::Json& stderr, const cppan::Json& count);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] bool completeSmokeFast(const cppan::Json& stdout, const cppan::Json& stderr, const cppan::Json& count);
 
 }  // namespace verify

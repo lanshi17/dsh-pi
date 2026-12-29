@@ -213,4 +213,56 @@ using cppan::Json;
   (void)pinned;
   return cppan::unexpected(type_error("pinned is not a function"));
 }
+[[nodiscard]] const cppan::Json& empty_json_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
+}
+[[nodiscard]] const std::vector<std::string>& empty_pin_ids() {
+  static const std::vector<std::string> value;
+  return value;
+}
+[[nodiscard]] std::string_view pinsFilePathFast(std::string_view home) {
+  if (home.empty()) return ".dsh-pi/pins.json";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = pinsFilePath(home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] bool isPinnableIdFast(std::string_view value) {
+  if (value.empty()) return false;
+  const cppan::Result<bool> built = isPinnableId(value);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] const std::vector<std::string>* normalizePinnedIdsFast(const cppan::Json& value) {
+  if (value.is_null()) return &empty_pin_ids();
+  static thread_local std::vector<std::string> storage;
+  const cppan::Result<std::vector<std::string>> built = normalizePinnedIds(value);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* readPinsFast(std::string_view file) {
+  if (file.empty()) return &empty_json_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = readPins(file);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] bool unpinSessionFast(std::string_view file, std::string_view id) {
+  if (file.empty()) return false;
+  const cppan::Result<bool> built = unpinSession(file, id);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] const cppan::Json* orderPinnedFirstFast(const cppan::Json& items, const cppan::Json& pinned) {
+  if (items.is_array() && items.as_array().empty()) return &empty_json_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = orderPinnedFirst(items, pinned);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace pins

@@ -74,4 +74,19 @@ using cppan::Json;
   if (server != nullptr) usage.emplace_back("serverToolUse", parse_server_tool_use(server));
   return Json::object(std::move(usage));
 }
+[[nodiscard]] const cppan::Json* parseAnthropicUsageFast(const cppan::Json& raw) {
+  if (raw.is_null()) {
+    throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'input_tokens')"};
+  }
+  if (raw.is_object() && raw.as_object().empty()) {
+    static const cppan::Json value = cppan::Json::object(
+        {{"inputTokens", cppan::Json::real(0.0)}, {"outputTokens", cppan::Json::real(0.0)}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseAnthropicUsage(raw);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
 }  // namespace usage

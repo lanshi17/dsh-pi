@@ -161,4 +161,21 @@ using cppan::Json;
   return html.find("EventSource") != std::string_view::npos &&
          html.find("/events") != std::string_view::npos;
 }
+[[nodiscard]] const cppan::Json* parseJoinUrlFast(std::string_view raw) {
+  if (raw.empty()) {
+    static const cppan::Json value = cppan::Json::object({{"error", cppan::Json::string("Usage: /join <http(s) viewer URL>")}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseJoinUrl(raw);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] bool looksLikeCollabViewerFast(std::string_view html) {
+  if (html.empty()) return false;
+  const cppan::Result<bool> built = looksLikeCollabViewer(html);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
 }  // namespace join

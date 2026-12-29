@@ -18,7 +18,12 @@ export namespace session_secrets {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // sessionSecretChoiceLabel — Compact label for selecting a saved session secret in another prompt.
 [[nodiscard]] cppan::Result<std::string> sessionSecretChoiceLabel(const cppan::Json& entry, bool zh);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view sessionSecretChoiceLabelFast(const cppan::Json& entry, bool zh);
 
 }  // namespace session_secrets

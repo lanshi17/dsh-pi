@@ -83,4 +83,30 @@ using cppan::Json;
     return cppan::unexpected(error);
   }
 }
+[[nodiscard]] std::string_view sessionSecretChoiceLabelFast(const cppan::Json& entry, bool zh) {
+  if (entry.is_null()) throw type_error("Cannot read properties of null (reading 'name')");
+  static thread_local std::string storage;
+  const cppan::Json* name = entry.is_object() ? entry.find("name") : nullptr;
+  const cppan::Json* ref = entry.is_object() ? entry.find("ref") : nullptr;
+  const cppan::Json* kind = entry.is_object() ? entry.find("kind") : nullptr;
+  if ((name == nullptr || name->is_null()) && ref != nullptr && ref->is_string() &&
+      kind != nullptr && kind->is_string()) {
+    const std::string& kind_value = kind->as_string();
+    const char* label = nullptr;
+    if (kind_value == "key") label = zh ? "密钥" : "key";
+    else if (kind_value == "token") label = zh ? "令牌" : "token";
+    else if (kind_value == "private key") label = zh ? "私钥" : "private key";
+    else if (kind_value == "credential") label = zh ? "密码或凭据" : "password / credential";
+    if (label != nullptr) {
+      storage.clear();
+      storage.reserve(ref->as_string().size() + 16);
+      storage.append("[secret ").append(ref->as_string()).append("] · ").append(label);
+      return storage;
+    }
+  }
+  const cppan::Result<std::string> built = sessionSecretChoiceLabel(entry, zh);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
 }  // namespace session_secrets

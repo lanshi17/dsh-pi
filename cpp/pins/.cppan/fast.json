@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "pinsFilePath": "std::string_view",
+    "isPinnableId": "bool",
+    "normalizePinnedIds": "const std::vector<std::string>*",
+    "readPins": "const cppan::Json*",
+    "unpinSession": "bool",
+    "orderPinnedFirst": "const cppan::Json*"
+  }
+}

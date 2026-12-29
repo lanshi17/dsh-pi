@@ -215,4 +215,113 @@ bool split_terms(const Json& query, std::vector<std::string>& terms) {
   }
   return out;
 }
+[[nodiscard]] const std::vector<std::string>& empty_skill_terms() { static const std::vector<std::string> value; return value; }
+[[nodiscard]] const cppan::Json* parseSkillRequestFast(std::string_view raw) { if (raw.empty()) { static const cppan::Json value = cppan::Json::object({{"kind", cppan::Json::string("list")}}); return &value; } static thread_local cppan::Json storage; const cppan::Result<cppan::Json> built = parseSkillRequest(raw); if (!built.has_value()) throw built.error(); storage = *built; return &storage; }
+[[nodiscard]] const std::vector<std::string>* skillSearchTermsFast(const cppan::Json& query) { if (query.is_string() && query.as_string().empty()) return &empty_skill_terms(); static thread_local std::vector<std::string> storage; const cppan::Result<std::vector<std::string>> built = skillSearchTerms(query); if (!built.has_value()) throw built.error(); storage = *built; return &storage; }
+[[nodiscard]] char lower_ascii_char(char ch) {
+  return ch >= 'A' && ch <= 'Z' ? static_cast<char>(ch - 'A' + 'a') : ch;
+}
+[[nodiscard]] bool contains_ci(std::string_view haystack, std::string_view needle) {
+  if (needle.empty()) return true;
+  if (needle.size() > haystack.size()) return false;
+  const std::size_t last = haystack.size() - needle.size();
+  for (std::size_t at = 0; at <= last; ++at) {
+    bool same = true;
+    for (std::size_t j = 0; j < needle.size(); ++j) {
+      if (lower_ascii_char(haystack[at + j]) != lower_ascii_char(needle[j])) { same = false; break; }
+    }
+    if (same) return true;
+  }
+  return false;
+}
+[[nodiscard]] bool has_integer_value(const cppan::Json& value) {
+  if (value.is_integer()) return true;
+  if (value.is_array()) { for (const cppan::Json& item : value.as_array()) if (has_integer_value(item)) return true; }
+  if (value.is_object()) { for (const auto& [key, item] : value.as_object()) { (void)key; if (has_integer_value(item)) return true; } }
+  return false;
+}
+[[nodiscard]] const cppan::Json* searchSkillsFast(const cppan::Json& rows, const cppan::Json& query) {
+  if (query.is_null()) throw type_error("Cannot read properties of null (reading 'toLowerCase')");
+  if (!query.is_string()) throw type_error("query.toLowerCase is not a function");
+  if (!rows.is_array()) throw type_error("rows.filter is not a function");
+  static thread_local cppan::Json storage;
+  const std::string& raw_query = query.as_string();
+  bool ascii = true;
+  for (const char ch : raw_query) if (static_cast<unsigned char>(ch) >= 0x80) { ascii = false; break; }
+  std::string_view terms[16];
+  std::size_t term_count = 0;
+  if (ascii) {
+    std::size_t index = 0;
+    while (index < raw_query.size()) {
+      while (index < raw_query.size() && (raw_query[index] == ' ' || raw_query[index] == '\t' ||
+                                             raw_query[index] == '\n' || raw_query[index] == '\r' ||
+                                             raw_query[index] == '\f' || raw_query[index] == '\v')) ++index;
+      const std::size_t start = index;
+      while (index < raw_query.size() && raw_query[index] != ' ' && raw_query[index] != '\t' &&
+             raw_query[index] != '\n' && raw_query[index] != '\r' && raw_query[index] != '\f' &&
+             raw_query[index] != '\v') ++index;
+      if (index > start) {
+        if (term_count >= 16) { ascii = false; break; }
+        terms[term_count++] = std::string_view(raw_query).substr(start, index - start);
+      }
+    }
+  }
+  if (!ascii) {
+    const cppan::Result<cppan::Json> built = searchSkills(rows, query);
+    if (!built.has_value()) throw built.error();
+    storage = *built;
+    return &storage;
+  }
+  cppan::Json::Array kept;
+  kept.reserve(rows.as_array().size());
+  if (term_count == 0) {
+    for (const cppan::Json& row : rows.as_array()) kept.push_back(has_integer_value(row) ? js_numbers(row) : row);
+    storage = cppan::Json::array(std::move(kept));
+    return &storage;
+  }
+  for (const cppan::Json& row : rows.as_array()) {
+    if (!row.is_object()) {
+      const cppan::Result<cppan::Json> built = searchSkills(rows, query);
+      if (!built.has_value()) throw built.error();
+      storage = *built;
+      return &storage;
+    }
+    const cppan::Json* name = field(&row, "name");
+    const cppan::Json* description = field(&row, "description");
+    const cppan::Json* source = field(&row, "source");
+    if (name == nullptr || !name->is_string() || description == nullptr || !description->is_string() ||
+        source == nullptr || !source->is_string()) {
+      const cppan::Result<cppan::Json> built = searchSkills(rows, query);
+      if (!built.has_value()) throw built.error();
+      storage = *built;
+      return &storage;
+    }
+    bool matches = true;
+    for (std::size_t term_index = 0; term_index < term_count; ++term_index) {
+      if (!contains_ci(name->as_string(), terms[term_index]) &&
+          !contains_ci(description->as_string(), terms[term_index]) &&
+          !contains_ci(source->as_string(), terms[term_index])) {
+        matches = false;
+        break;
+      }
+    }
+    if (matches) kept.push_back(has_integer_value(row) ? js_numbers(row) : row);
+  }
+  storage = cppan::Json::array(std::move(kept));
+  return &storage;
+}
+[[nodiscard]] std::string_view formatSkillRowsFast(const cppan::Json& rows, const cppan::Json& options) {
+  if (options.is_object() && rows.is_array() && rows.as_array().empty()) {
+    const cppan::Json* query = field(&options, "query");
+    const cppan::Json* complete = field(&options, "complete");
+    if (query == nullptr && complete != nullptr && complete->is_bool() && complete->as_bool()) {
+      return "Skills (0) · /skills <name> loads one, /skills search <query> narrows";
+    }
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatSkillRows(rows, options);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
 }  // namespace skill_search

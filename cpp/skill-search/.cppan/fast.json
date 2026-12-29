@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "parseSkillRequest": "const cppan::Json*",
+    "skillSearchTerms": "const std::vector<std::string>*",
+    "searchSkills": "const cppan::Json*",
+    "formatSkillRows": "std::string_view"
+  }
+}

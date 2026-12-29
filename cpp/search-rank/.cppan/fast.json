@@ -1,0 +1,32 @@
+{
+  "functions": {
+    "rankSearch": "const cppan::Json*",
+    "modelSearchFields": "ModelSearchFieldsFast",
+    "rankModelChoices": "const cppan::Json*",
+    "rankModelIds": "const std::vector<std::string>*"
+  },
+  "structs": {
+    "ModelSearchFieldsFast": [
+      {
+        "type": "const cppan::Json*",
+        "name": "provider"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "model"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "model_name"
+      },
+      {
+        "type": "const cppan::Json*",
+        "name": "description"
+      },
+      {
+        "type": "std::string_view",
+        "name": "combined"
+      }
+    ]
+  }
+}

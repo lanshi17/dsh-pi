@@ -18,6 +18,8 @@ export namespace skill_search {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseSkillRequest — Split `/skills` arguments into a verb or a skill name; `search` and `installed` are verbs, so a skill that happens to be named either one is unreachable by name; omp's registry-only verbs are reported as unsupported instead of being looked up as skills; every other first token stays a name, which keeps `/skills <name> [instructions]` working unchanged.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseSkillRequest(std::string_view raw);
@@ -31,5 +33,11 @@ using cppan::PortError;
 
 // formatSkillRows — Render the matched rows as one notice; the caller has already decided the list is non-empty and owns the notice tone.
 [[nodiscard]] cppan::Result<std::string> formatSkillRows(const cppan::Json& rows, const cppan::Json& options);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseSkillRequestFast(std::string_view raw);
+[[nodiscard]] const std::vector<std::string>* skillSearchTermsFast(const cppan::Json& query);
+[[nodiscard]] const cppan::Json* searchSkillsFast(const cppan::Json& rows, const cppan::Json& query);
+[[nodiscard]] std::string_view formatSkillRowsFast(const cppan::Json& rows, const cppan::Json& options);
 
 }  // namespace skill_search
