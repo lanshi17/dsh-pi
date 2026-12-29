@@ -18,6 +18,8 @@ export namespace marketplace {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // dshHome — `$DSH_HOME`, matching the launcher and dsh's own default.
 [[nodiscard]] cppan::Result<std::string> dshHome(std::string_view home, const cppan::Json& env);
 
@@ -48,5 +50,16 @@ using cppan::PortError;
 
 // profileCommandReport — One-line outcome for an install/remove command.
 [[nodiscard]] cppan::Result<std::string> profileCommandReport(const cppan::Json& verb, std::string_view spec, const cppan::Json& result);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view dshHomeFast(std::string_view home, const cppan::Json& env);
+[[nodiscard]] std::string_view profileDirFast(std::string_view home, const cppan::Json& env, const cppan::Json& profile);
+[[nodiscard]] std::string_view profilePackagePathFast(std::string_view home, const cppan::Json& env, const cppan::Json& profile);
+[[nodiscard]] const cppan::Json* readProfilePackagesFast(std::string_view path);
+[[nodiscard]] bool isValidPackageSpecFast(std::string_view value);
+[[nodiscard]] const cppan::Json* parseMarketplaceRequestFast(std::string_view rawInput);
+[[nodiscard]] const cppan::Json* profileCommandFast(std::string_view profile, const cppan::Json& verb, std::string_view spec);
+[[nodiscard]] const cppan::Json* marketplaceRowsFast(const cppan::Json& packages);
+[[nodiscard]] std::string_view profileCommandReportFast(const cppan::Json& verb, std::string_view spec, const cppan::Json& result);
 
 }  // namespace marketplace

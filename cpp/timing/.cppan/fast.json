@@ -1,0 +1,14 @@
+{
+  "functions": {
+    "openTurn": "const cppan::Json*",
+    "activityFrame": "const cppan::Json*",
+    "openStepPhase": "const cppan::Json*",
+    "runningPhaseGlyph": "const cppan::Json*",
+    "pulseLevel": "double",
+    "fadeGlyph": "std::string_view",
+    "formatStatusDuration": "std::string_view",
+    "formatTimingTotals": "std::string_view",
+    "formatQueuedStatus": "const cppan::Json*",
+    "formatCompletionTime": "std::string_view"
+  }
+}

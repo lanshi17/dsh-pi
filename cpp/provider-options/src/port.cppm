@@ -18,6 +18,8 @@ export namespace provider_options {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // mineruEffectiveEndpoint — Effective MinerU endpoint: explicit override wins over the preset default.
 [[nodiscard]] cppan::Result<std::string> mineruEffectiveEndpoint(const cppan::Json& values);
 
@@ -46,5 +48,17 @@ using cppan::PortError;
 
 // describeAuxiliarySelection — Human-readable label for one selection; normalized selection becomes a short status label.
 [[nodiscard]] cppan::Result<std::string> describeAuxiliarySelection(const cppan::Json& selection);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view mineruEffectiveEndpointFast(const cppan::Json& values);
+[[nodiscard]] std::string_view mineruKeyRefFast(const cppan::Json& values);
+[[nodiscard]] bool mineruConfiguredFast(const cppan::Json& values);
+[[nodiscard]] std::string_view paddleEffectiveEndpointFast(const cppan::Json& values);
+[[nodiscard]] std::string_view paddleKeyRefFast(const cppan::Json& values);
+[[nodiscard]] bool paddleConfiguredFast(const cppan::Json& values);
+[[nodiscard]] bool isValidOcrEndpointFast(std::string_view endpoint);
+[[nodiscard]] const cppan::Json* routeOfFast(const cppan::Json& value);
+[[nodiscard]] const cppan::Json* parseAuxiliarySelectionFast(const cppan::Json& value);
+[[nodiscard]] std::string_view describeAuxiliarySelectionFast(const cppan::Json& selection);
 
 }  // namespace provider_options

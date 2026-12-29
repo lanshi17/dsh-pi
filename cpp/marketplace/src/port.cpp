@@ -561,4 +561,156 @@ using cppan::Json;
     ? "Installed " + std::string(spec) + " into the dsh-pi profile. Restart dsh-pi to load it."
     : "Removed " + std::string(spec) + " from the dsh-pi profile. Restart dsh-pi to unload it.";
 }
+[[nodiscard]] bool simple_home(std::string_view home) {
+  return !home.empty() && home.front() == '/' && home.back() != '/' &&
+         home.find("//") == std::string_view::npos && home.find("/.") == std::string_view::npos;
+}
+[[nodiscard]] bool simple_profile(const cppan::Json& profile) {
+  if (!profile.is_string()) return false;
+  const std::string& text = profile.as_string();
+  return !text.empty() && text.find('/') == std::string::npos && text != "." && text != "..";
+}
+[[nodiscard]] std::string_view dshHomeFast(std::string_view home, const cppan::Json& env) {
+  if (simple_home(home) && env.is_object() && env.find("DSH_HOME") == nullptr) {
+    static thread_local std::string storage;
+    storage.clear();
+    storage.reserve(home.size() + 5);
+    storage.append(home).append("/.dsh");
+    return storage;
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = dshHome(home, env);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view profileDirFast(std::string_view home, const cppan::Json& env,
+                                              const cppan::Json& profile) {
+  if (simple_home(home) && simple_profile(profile) && env.is_object() && env.find("DSH_HOME") == nullptr) {
+    static thread_local std::string storage;
+    const std::string& name = profile.as_string();
+    storage.clear();
+    storage.reserve(home.size() + 21 + name.size());
+    storage.append(home).append("/.dsh/profiles/").append(name);
+    return storage;
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = profileDir(home, env, profile);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view profilePackagePathFast(std::string_view home, const cppan::Json& env,
+                                                      const cppan::Json& profile) {
+  if (simple_home(home) && simple_profile(profile) && env.is_object() && env.find("DSH_HOME") == nullptr) {
+    static thread_local std::string storage;
+    const std::string& name = profile.as_string();
+    storage.clear();
+    storage.reserve(home.size() + 34 + name.size());
+    storage.append(home).append("/.dsh/profiles/").append(name).append("/package.json");
+    return storage;
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = profilePackagePath(home, env, profile);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* readProfilePackagesFast(std::string_view path) {
+  if (path.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = readProfilePackages("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = readProfilePackages(path);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] bool isValidPackageSpecFast(std::string_view value) {
+  if (value.empty()) return false;
+  const cppan::Result<bool> built = isValidPackageSpec(value);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] const cppan::Json* parseMarketplaceRequestFast(std::string_view rawInput) {
+  if (rawInput.empty()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = parseMarketplaceRequest("");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = parseMarketplaceRequest(rawInput);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* profileCommandFast(std::string_view profile, const cppan::Json& verb,
+                                                   std::string_view spec) {
+  if (profile.empty() && spec.empty() && verb.is_null()) {
+    static const cppan::Json value = []() {
+      const cppan::Result<cppan::Json> built = profileCommand("", cppan::Json::null(), "");
+      return built.has_value() ? *built : cppan::Json::object();
+    }();
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = profileCommand(profile, verb, spec);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* marketplaceRowsFast(const cppan::Json& packages) {
+  if (packages.is_object()) {
+    const cppan::Json* path = get(packages, "path");
+    const cppan::Json* deps = get(packages, "dependencies");
+    const cppan::Json* bundles = get(packages, "bundles");
+    if (path != nullptr && path->is_string() && deps != nullptr && deps->is_array() &&
+        deps->as_array().empty() && bundles != nullptr && bundles->is_array() && bundles->as_array().empty()) {
+      static thread_local cppan::Json storage;
+      cppan::Json::Array rows;
+      rows.reserve(9);
+      rows.push_back(make_row("Profile  " + path->as_string(), "dim", false, false));
+      rows.push_back(make_row("", nullptr, false, false));
+      rows.push_back(section_row("Packages"));
+      rows.push_back(make_row("  none declared", "dim", false, false));
+      rows.push_back(make_row("", nullptr, false, false));
+      rows.push_back(section_row("Bundles"));
+      rows.push_back(make_row("  none declared", "dim", false, false));
+      rows.push_back(make_row("", nullptr, false, false));
+      rows.push_back(make_row("Install or remove a package with /marketplace install|remove <pkg>; restart dsh-pi to load it.", "dim", false, false));
+      storage = cppan::Json::array(std::move(rows));
+      return &storage;
+    }
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = marketplaceRows(packages);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] std::string_view profileCommandReportFast(const cppan::Json& verb, std::string_view spec,
+                                                        const cppan::Json& result) {
+  if (verb.is_string() && verb.as_string() == "install" && result.is_object() &&
+      result.find("error") == nullptr) {
+    const cppan::Json* code = result.find("code");
+    if (code != nullptr && code->is_number() && code->as_number() == 0.0) {
+      static thread_local std::string storage;
+      storage.clear();
+      storage.reserve(spec.size() + 64);
+      storage.append("Installed ").append(spec).append(" into the dsh-pi profile. Restart dsh-pi to load it.");
+      return storage;
+    }
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = profileCommandReport(verb, spec, result);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
 }  // namespace marketplace

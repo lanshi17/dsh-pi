@@ -395,4 +395,83 @@ using cppan::Json;
 [[nodiscard]] cppan::Result<cppan::Json> pastedImagePath(std::string_view text) {
   return pasted_image_path(text);
 }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] double pasteLineCountFast(std::string_view text, const cppan::Json& stopAfter) {
+  if (text.empty() && stopAfter.is_null()) return 1.0;
+  const cppan::Result<double> built = pasteLineCount(text, stopAfter);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] bool shouldCollapsePasteFast(std::string_view text, const cppan::Json& thresholds) {
+  if (text.empty() && thresholds.is_object()) {
+    const cppan::Json* chars = get(thresholds, "chars");
+    const cppan::Json* lines = get(thresholds, "lines");
+    if (chars != nullptr && chars->is_number() && chars->as_number() >= 0.0 && lines != nullptr &&
+        lines->is_number() && lines->as_number() >= 1.0) {
+      return false;
+    }
+  }
+  const cppan::Result<bool> built = shouldCollapsePaste(text, thresholds);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] std::string_view pasteLinesMetaFast(std::string_view text) {
+  if (text.empty()) return "1 line";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = pasteLinesMeta(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view imagePasteMetaFast(const cppan::Json& width, const cppan::Json& height,
+                                                  double bytes) {
+  if (width.is_null() && height.is_null()) return "null×null";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = imagePasteMeta(width, height, bytes);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] bool referencesAttachmentsFast(std::string_view text) {
+  if (text.empty()) return false;
+  const cppan::Result<bool> built = referencesAttachments(text);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] std::string_view pasteAttachmentContextFast(const cppan::Json& parts) {
+  if (parts.is_array() && parts.as_array().empty()) return "";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = pasteAttachmentContext(parts);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* decodeMacClipboardHexFast(std::string_view text) {
+  if (text.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = decodeMacClipboardHex(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* decodePowerShellImageFast(std::string_view text) {
+  if (text.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = decodePowerShellImage(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* pastedImagePathFast(std::string_view text) {
+  if (text.empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = pastedImagePath(text);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
 }  // namespace paste_attachments

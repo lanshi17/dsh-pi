@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "dshHome": "std::string_view",
+    "profileDir": "std::string_view",
+    "profilePackagePath": "std::string_view",
+    "readProfilePackages": "const cppan::Json*",
+    "isValidPackageSpec": "bool",
+    "parseMarketplaceRequest": "const cppan::Json*",
+    "profileCommand": "const cppan::Json*",
+    "marketplaceRows": "const cppan::Json*",
+    "profileCommandReport": "std::string_view"
+  }
+}

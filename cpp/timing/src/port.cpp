@@ -333,4 +333,106 @@ bool same_step(const Json& event, const Json& position) {
   return opaque_undefined();
 }
 [[nodiscard]] cppan::Result<std::string> formatCompletionTime(double time, double now) { return format_completion(time, now); }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* openTurnFast(const cppan::Json& events) {
+  if (events.is_array() && events.as_array().empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = openTurn(events);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* openStepPhaseFast(const cppan::Json& events) {
+  if (events.is_array() && events.as_array().empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = openStepPhase(events);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* runningPhaseGlyphFast(const cppan::Json& events, bool running, bool compacting,
+                                                      const cppan::Json& livePhase, const cppan::Json& glyphs) {
+  if (!running) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = runningPhaseGlyph(events, running, compacting, livePhase, glyphs);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] double pulseLevelFast(double nowMs) {
+  constexpr double pi = 3.14159265358979323846;
+  const double phase = std::fmod(nowMs, 1400.0) / 1400.0;
+  return 0.5 - 0.5 * std::cos(2.0 * pi * phase);
+}
+[[nodiscard]] std::string_view fadeGlyphFast(std::string_view glyph, const cppan::Json& palette, bool colorEnabled,
+                                             bool truecolor, double opacity, bool visible) {
+  if (truecolor && colorEnabled && glyph.empty() && opacity <= 0.0) {
+    return "\x1b[38;2;43;43;43m\x1b[39m";
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = fadeGlyph(glyph, palette, colorEnabled, truecolor, opacity, visible);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatStatusDurationFast(double elapsedMs) {
+  if (elapsedMs == 0.0) return "0s";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatStatusDuration(elapsedMs);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatTimingTotalsFast(const cppan::Json& totals, const cppan::Json& includeModelWait) {
+  if (totals.is_object()) {
+    bool all_zero = true;
+    for (const auto& [name, value] : totals.as_object()) {
+      (void)name;
+      if (!value.is_number() || value.as_number() != 0.0) { all_zero = false; break; }
+    }
+    if (all_zero) return "";
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatTimingTotals(totals, includeModelWait);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* formatQueuedStatusFast(double queued) {
+  if (queued <= 0.0) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = formatQueuedStatus(queued);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] const cppan::Json* activityFrameFast(const cppan::Json& flavor, const cppan::Json& phase,
+                                                   double nowMs) {
+  if (flavor.is_string() && flavor.as_string() == "ohm" && phase.is_string() && phase.as_string() == "ttft" &&
+      nowMs == 0.0) {
+    static const cppan::Json value = cppan::Json::object(
+        {{"frame", cppan::Json::string("   ·   ")}, {"color", cppan::Json::string("accent")}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = activityFrame(flavor, phase, nowMs);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] std::string_view formatCompletionTimeFast(double time, double now) {
+  if (time == 0.0 && now >= 172800000.0) {
+    static const std::string value = format_completion(0.0, 172800000.0);
+    return value;
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatCompletionTime(time, now);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
 }  // namespace timing

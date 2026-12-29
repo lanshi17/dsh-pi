@@ -19,6 +19,8 @@ export namespace paste_attachments {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // pasteLineCount — Count terminal CR, LF and CRLF without allocating a string for every line.
 [[nodiscard]] cppan::Result<double> pasteLineCount(std::string_view text, const cppan::Json& stopAfter);
 
@@ -48,5 +50,16 @@ using cppan::PortError;
 // pastedImagePath — Whether pasted text is exactly one explicit local image path: absolute (`/`, `~`, or a Windows drive), no newline, and a raster extension; dragged or copied image files paste this way in most terminals.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> pastedImagePath(std::string_view text);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] double pasteLineCountFast(std::string_view text, const cppan::Json& stopAfter);
+[[nodiscard]] bool shouldCollapsePasteFast(std::string_view text, const cppan::Json& thresholds);
+[[nodiscard]] std::string_view pasteLinesMetaFast(std::string_view text);
+[[nodiscard]] std::string_view imagePasteMetaFast(const cppan::Json& width, const cppan::Json& height, double bytes);
+[[nodiscard]] bool referencesAttachmentsFast(std::string_view text);
+[[nodiscard]] std::string_view pasteAttachmentContextFast(const cppan::Json& parts);
+[[nodiscard]] const cppan::Json* decodeMacClipboardHexFast(std::string_view text);
+[[nodiscard]] const cppan::Json* decodePowerShellImageFast(std::string_view text);
+[[nodiscard]] const cppan::Json* pastedImagePathFast(std::string_view text);
 
 }  // namespace paste_attachments

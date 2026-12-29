@@ -19,6 +19,8 @@ export namespace helpers {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // nextInCycle — Return the next entry in a cyclic option list.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> nextInCycle(const cppan::Json& list, const cppan::Json& current);
@@ -49,5 +51,15 @@ using cppan::PortError;
 // sessionReferenceCard — Read a session-reference context card's display labels from an event source; source is event source to inspect; returns per-reference labels, or `undefined` when the source is not a reference card.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> sessionReferenceCard(const cppan::Json& source);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* nextInCycleFast(const cppan::Json& list, const cppan::Json& current);
+[[nodiscard]] double computeEditorMaxHeightFast(double terminalRows);
+[[nodiscard]] std::string_view actionHintsFast(double width, const cppan::Json& palette, const cppan::Json& actions);
+[[nodiscard]] std::string_view formatCwdFast(const cppan::Json& cwd, std::string_view home);
+[[nodiscard]] std::string_view shortenCwdFast(std::string_view formatted, double budget);
+[[nodiscard]] const cppan::Json* transcriptToolCallIdsFromFast(const cppan::Json& events);
+[[nodiscard]] bool isCompactCheckpointFast(const cppan::Json& event);
+[[nodiscard]] const cppan::Json* sessionReferenceCardFast(const cppan::Json& source);
 
 }  // namespace helpers

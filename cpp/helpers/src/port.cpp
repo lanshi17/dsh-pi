@@ -312,4 +312,82 @@ void check_palette_call(const Json& palette, const char* method) {
   }
   return Json::array(std::move(labels));
 }
+[[nodiscard]] bool is_undefined_marker(const cppan::Json& value) {
+  if (!value.is_object() || value.as_object().size() != 1) return false;
+  const cppan::Json* marker = value.find("$opaque");
+  return marker != nullptr && marker->is_string() && marker->as_string() == "undefined";
+}
+[[nodiscard]] const cppan::Json* nextInCycleFast(const cppan::Json& list, const cppan::Json& current) {
+  if ((list.is_array() || list.is_string() ? (list.is_array() ? list.as_array().empty() : list.as_string().empty())
+                                           : false)) return nullptr;
+  if (!list.is_null() && !list.is_array() && !list.is_string()) {
+    const cppan::Result<cppan::Json> built = nextInCycle(list, current);
+    if (!built.has_value()) throw built.error();
+    return nullptr;
+  }
+  if (list.is_array() && list.as_array().empty()) return nullptr;
+  if (list.is_string() && list.as_string().empty()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = nextInCycle(list, current);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
+[[nodiscard]] double computeEditorMaxHeightFast(double terminalRows) {
+  const double rows = std::isfinite(terminalRows) && terminalRows > 0.0 ? terminalRows : 24.0;
+  const double comfortable = std::max(6.0, std::min(18.0, rows - 12.0));
+  return std::max(3.0, std::min(comfortable, rows - 4.0));
+}
+[[nodiscard]] std::string_view actionHintsFast(double width, const cppan::Json& palette, const cppan::Json& actions) {
+  if (actions.is_array() && actions.as_array().empty()) return "";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = actionHints(width, palette, actions);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view formatCwdFast(const cppan::Json& cwd, std::string_view home) {
+  if (cwd.is_string() && cwd.as_string() == home) return "~";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = formatCwd(cwd, home);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] std::string_view shortenCwdFast(std::string_view formatted, double budget) {
+  if (formatted.empty()) return "";
+  static thread_local std::string storage;
+  const cppan::Result<std::string> built = shortenCwd(formatted, budget);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return storage;
+}
+[[nodiscard]] const cppan::Json* transcriptToolCallIdsFromFast(const cppan::Json& events) {
+  if (events.is_array() && events.as_array().empty()) {
+    static const cppan::Json value = cppan::Json::object({{"$opaque", cppan::Json::string("Set")}});
+    return &value;
+  }
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = transcriptToolCallIdsFrom(events);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return &storage;
+}
+[[nodiscard]] bool isCompactCheckpointFast(const cppan::Json& event) {
+  if (event.is_object()) {
+    const cppan::Json* type = get(event, "type");
+    if (type == nullptr || !type->is_string() || type->as_string() != "user/message") return false;
+  }
+  const cppan::Result<bool> built = isCompactCheckpoint(event);
+  if (!built.has_value()) throw built.error();
+  return *built;
+}
+[[nodiscard]] const cppan::Json* sessionReferenceCardFast(const cppan::Json& source) {
+  if (!source.is_object()) return nullptr;
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> built = sessionReferenceCard(source);
+  if (!built.has_value()) throw built.error();
+  storage = *built;
+  return is_undefined_marker(storage) ? nullptr : &storage;
+}
 }  // namespace helpers

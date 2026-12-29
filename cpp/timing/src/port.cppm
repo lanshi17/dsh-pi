@@ -19,6 +19,8 @@ export namespace timing {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // openTurn — The turn index of the currently open turn, or `undefined` when none is open; events is session events to scan from the tail; returns the open turn index, or `undefined`.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> openTurn(const cppan::Json& events);
@@ -53,5 +55,17 @@ using cppan::PortError;
 
 // formatCompletionTime — Format a completion timestamp for the step footer; same-day completions read as a bare clock, older steps keep full `YYYY-MM-DD HH:MM:SS`; time is epoch milliseconds; returns the formatted local timestamp.
 [[nodiscard]] cppan::Result<std::string> formatCompletionTime(double time, double now);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* openTurnFast(const cppan::Json& events);
+[[nodiscard]] const cppan::Json* activityFrameFast(const cppan::Json& flavor, const cppan::Json& phase, double nowMs);
+[[nodiscard]] const cppan::Json* openStepPhaseFast(const cppan::Json& events);
+[[nodiscard]] const cppan::Json* runningPhaseGlyphFast(const cppan::Json& events, bool running, bool compacting, const cppan::Json& livePhase, const cppan::Json& glyphs);
+[[nodiscard]] double pulseLevelFast(double nowMs);
+[[nodiscard]] std::string_view fadeGlyphFast(std::string_view glyph, const cppan::Json& palette, bool colorEnabled, bool truecolor, double opacity, bool visible);
+[[nodiscard]] std::string_view formatStatusDurationFast(double elapsedMs);
+[[nodiscard]] std::string_view formatTimingTotalsFast(const cppan::Json& totals, const cppan::Json& includeModelWait);
+[[nodiscard]] const cppan::Json* formatQueuedStatusFast(double queued);
+[[nodiscard]] std::string_view formatCompletionTimeFast(double time, double now);
 
 }  // namespace timing

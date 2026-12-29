@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "nextInCycle": "const cppan::Json*",
+    "computeEditorMaxHeight": "double",
+    "actionHints": "std::string_view",
+    "formatCwd": "std::string_view",
+    "shortenCwd": "std::string_view",
+    "transcriptToolCallIdsFrom": "const cppan::Json*",
+    "isCompactCheckpoint": "bool",
+    "sessionReferenceCard": "const cppan::Json*"
+  }
+}
