@@ -104,38 +104,78 @@ constexpr auto ICASE = std::regex_constants::icase;
   return true;
 }
 }  // namespace
+[[nodiscard]] RetryAfterResult parseRetryAfterMsFast(const cppan::Json& headers) {
+  if (headers.is_null()) return {true, false, 0.0, nullptr, nullptr};
+  return {false, false, 0.0, "TypeError", "headers?.get is not a function"};
+}
+
 [[nodiscard]] cppan::Result<cppan::Json> parseRetryAfterMs(const cppan::Json& headers) {
-  if (headers.is_null()) return opaque_undefined();
-  const Json* getter = headers.is_object() ? headers.find("get") : nullptr;
-  if (getter == nullptr || !getter->is_string() || !getter->as_string().empty()) {}
-  return cppan::unexpected(type_error("headers?.get is not a function"));
+  const RetryAfterResult fast = parseRetryAfterMsFast(headers);
+  if (!fast.ok) return cppan::unexpected(cppan::PortError{fast.error_type, fast.error_message});
+  if (!fast.present) return opaque_undefined();
+  return Json::real(fast.ms);
 }
-[[nodiscard]] cppan::Result<cppan::Json> classifyHttpFailure(double status, std::string_view message,
-                                                             const cppan::Json& detail, const cppan::Json& headers) {
-  const std::string detail_text = detail.is_null() ? "null" : js_string(&detail);
+
+[[nodiscard]] HttpFailureResult classifyHttpFailureFast(double status, std::string_view message,
+                                                        const cppan::Json& detail,
+                                                        const cppan::Json& headers) {
   std::string code;
+  const char* error_type = nullptr;
+  const char* error_message = nullptr;
   if (status == 401.0 || status == 403.0) code = "AUTH";
-  else if (quota_exceeded(detail_text) || status == 402.0) code = "QUOTA";
-  else if (status == 429.0) code = "RATE_LIMIT";
-  else if (context_exceeded(detail_text)) code = "CONTEXT_WINDOW_EXCEEDED";
-  else if (status == 400.0 || status == 413.0 || status == 422.0) code = "INVALID_REQUEST";
-  else if (status == 408.0 || status == 504.0) code = "TIMEOUT";
-  else if (status >= 500.0) code = "SERVER";
-  else code = "HTTP_" + number_text(status);
-  const auto retry = parseRetryAfterMs(headers);
-  if (!retry.has_value()) return cppan::unexpected(retry.error());
-  return Json::object({{"code", Json::string(code)}, {"message", Json::string(std::string(message))}, {"status", Json::real(status)}});
+  else {
+    const std::string detail_text = detail.is_null() ? "null" : js_string(&detail);
+    if (quota_exceeded(detail_text) || status == 402.0) code = "QUOTA";
+    else if (status == 429.0) code = "RATE_LIMIT";
+    else if (context_exceeded(detail_text)) code = "CONTEXT_WINDOW_EXCEEDED";
+    else if (status == 400.0 || status == 413.0 || status == 422.0) code = "INVALID_REQUEST";
+    else if (status == 408.0 || status == 504.0) code = "TIMEOUT";
+    else if (status >= 500.0) code = "SERVER";
+    else code = "HTTP_" + number_text(status);
+  }
+  const RetryAfterResult retry = parseRetryAfterMsFast(headers);
+  if (!retry.ok) {
+    error_type = retry.error_type;
+    error_message = retry.error_message;
+  }
+  return {std::move(code), message, status, error_type, error_message};
 }
+
+[[nodiscard]] cppan::Result<cppan::Json> classifyHttpFailure(double status, std::string_view message,
+                                                             const cppan::Json& detail,
+                                                             const cppan::Json& headers) {
+  HttpFailureResult fast = classifyHttpFailureFast(status, message, detail, headers);
+  if (fast.error_type != nullptr) {
+    return cppan::unexpected(cppan::PortError{fast.error_type, fast.error_message});
+  }
+  return Json::object({{"code", Json::string(std::move(fast.code))},
+                       {"message", Json::string(std::string(fast.message))},
+                       {"status", Json::real(fast.status)}});
+}
+
+[[nodiscard]] FailureDetail classifyFailureDetailFast(std::string_view detail) {
+  if (quota_exceeded(detail)) return FailureDetail::Quota;
+  if (rate_limit_text(detail)) return FailureDetail::RateLimit;
+  if (context_exceeded(detail)) return FailureDetail::ContextWindowExceeded;
+  if (server_text(detail)) return FailureDetail::Server;
+  return FailureDetail::None;
+}
+
 [[nodiscard]] cppan::Result<cppan::Json> classifyFailureDetail(std::string_view detail) {
-  if (quota_exceeded(detail)) return Json::string("QUOTA");
-  if (rate_limit_text(detail)) return Json::string("RATE_LIMIT");
-  if (context_exceeded(detail)) return Json::string("CONTEXT_WINDOW_EXCEEDED");
-  if (server_text(detail)) return Json::string("SERVER");
+  switch (classifyFailureDetailFast(detail)) {
+    case FailureDetail::Quota: return Json::string("QUOTA");
+    case FailureDetail::RateLimit: return Json::string("RATE_LIMIT");
+    case FailureDetail::ContextWindowExceeded: return Json::string("CONTEXT_WINDOW_EXCEEDED");
+    case FailureDetail::Server: return Json::string("SERVER");
+    case FailureDetail::None: break;
+  }
   return opaque_undefined();
 }
-[[nodiscard]] cppan::Result<cppan::Json> classifyProviderFailure(const cppan::Json& error, const cppan::Json& aborted) {
+
+[[nodiscard]] ProviderFailureResult classifyProviderFailureFast(const cppan::Json& error,
+                                                                const cppan::Json& aborted) {
   if (aborted_truthy(aborted)) {
-    return Json::object({{"code", Json::string("ABORTED")}, {"message", Json::string(js_string(&error))}});
+    return {"ABORTED", js_string(&error)};
   }
   const std::string base_message = error_chain(error);
   static const std::vector<std::string_view> timeout_codes = {"ETIMEDOUT", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"};
@@ -150,10 +190,10 @@ constexpr auto ICASE = std::regex_constants::icase;
     const std::string name = name_field != nullptr && name_field->is_string() ? name_field->as_string() : "";
     const std::string code = code_field != nullptr && code_field->is_string() ? code_field->as_string() : "";
     if (name == "TimeoutError" || contains(timeout_codes, code)) {
-      return Json::object({{"code", Json::string("TIMEOUT")}, {"message", Json::string(with_code(base_message, code))}});
+      return {"TIMEOUT", with_code(base_message, code)};
     }
     if (contains(transport_codes, code) || code.starts_with("ERR_TLS_") || code.starts_with("UND_ERR_")) {
-      return Json::object({{"code", Json::string("TRANSPORT")}, {"message", Json::string(with_code(base_message, code))}});
+      return {"TRANSPORT", with_code(base_message, code)};
     }
     current = current->find("cause");
   }
@@ -162,12 +202,18 @@ constexpr auto ICASE = std::regex_constants::icase;
   static const std::regex transport_cs(R"RE(\b(?:ECONN[A-Z]+|ENOTFOUND|EAI_AGAIN|EPIPE|TLS connection)\b)RE");
   const std::string base_lower = lower_copy(base_message);
   if (base_lower.find("time") != std::string::npos && std::regex_search(base_message, timeout_re)) {
-    return Json::object({{"code", Json::string("TIMEOUT")}, {"message", Json::string(base_message)}});
+    return {"TIMEOUT", base_message};
   }
   if (has_any(base_lower, {"fetch", "connect", "socket", "closed", "premature", "terminat", "econn", "enotfound", "eai_again", "epipe", "tls"}) &&
       (std::regex_search(base_message, transport_ci) || std::regex_search(base_message, transport_cs))) {
-    return Json::object({{"code", Json::string("TRANSPORT")}, {"message", Json::string(base_message)}});
+    return {"TRANSPORT", base_message};
   }
-  return Json::object({{"code", Json::string("INVALID_RESPONSE")}, {"message", Json::string(base_message)}});
+  return {"INVALID_RESPONSE", base_message};
+}
+
+[[nodiscard]] cppan::Result<cppan::Json> classifyProviderFailure(const cppan::Json& error, const cppan::Json& aborted) {
+  ProviderFailureResult fast = classifyProviderFailureFast(error, aborted);
+  return Json::object({{"code", Json::string(std::string(fast.code))},
+                       {"message", Json::string(std::move(fast.message))}});
 }
 }  // namespace stream
