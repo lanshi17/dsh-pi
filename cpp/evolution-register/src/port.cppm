@@ -18,8 +18,13 @@ export namespace index {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // registerEvolution — Activate the self-evolution service when enabled by config; ctx is plugin activation context; config is resolved plugin config; logger is host logger; returns command/auto control, or undefined when `evolution` is false.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> registerEvolution(const cppan::Json& ctx, const cppan::Json& config, const cppan::Json& logger);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+void registerEvolutionFast(const cppan::Json& ctx, const cppan::Json& config, const cppan::Json& logger);
 
 }  // namespace index

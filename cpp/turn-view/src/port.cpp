@@ -75,6 +75,18 @@ using cppan::Json;
 [[nodiscard]] bool withinTurnViewFast(const cppan::Json& event, const cppan::Json& range) {
   if (event.is_null()) throw type_error("Cannot read properties of null (reading 'seq')");
   if (range.is_null()) throw type_error("Cannot read properties of null (reading 'from')");
+  if (event.is_object() && range.is_object()) {
+    const auto& event_fields = event.as_object();
+    const auto& range_fields = range.as_object();
+    if (event_fields.size() == 1 && range_fields.size() == 2) {
+      if (event_fields[0].first == "seq" && range_fields[0].first == "from" && range_fields[1].first == "to" &&
+          event_fields[0].second.is_number() && range_fields[0].second.is_number() &&
+          range_fields[1].second.is_number()) {
+        const double seq_value = event_fields[0].second.as_number();
+        return seq_value >= range_fields[0].second.as_number() && seq_value <= range_fields[1].second.as_number();
+      }
+    }
+  }
   const auto seq = to_number(field(event, "seq"));
   const auto from = to_number(field(range, "from"));
   const auto to = to_number(field(range, "to"));

@@ -18,8 +18,13 @@ export namespace sqlite_catalog {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // catalogSelection — The complete saved default provider/model selection in prepared catalog entries.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> catalogSelection(const cppan::Json& entries);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* catalogSelectionFast(const cppan::Json& entries);
 
 }  // namespace sqlite_catalog

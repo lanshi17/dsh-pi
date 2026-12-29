@@ -18,6 +18,8 @@ export namespace host_views {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // mcpRows — MCP server rows: name, lifecycle state and any failure detail; servers is managed servers; returns panel rows.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> mcpRows(const cppan::Json& servers);
@@ -39,5 +41,13 @@ using cppan::PortError;
 
 // terminalSetupLines — Terminal-setup guidance: what this front door needs from the terminal; returns one bullet per requirement.
 [[nodiscard]] cppan::Result<std::vector<std::string>> terminalSetupLines();
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* mcpRowsFast(const cppan::Json& servers);
+[[nodiscard]] const cppan::Json* pluginRowsFast(const cppan::Json& entries);
+[[nodiscard]] const cppan::Json* presetRowsFast(const cppan::Json& presets, const cppan::Json& current);
+[[nodiscard]] const cppan::Json* workspaceRowsFast(const cppan::Json& groups, const cppan::Json& currentCwd);
+[[nodiscard]] const std::vector<std::string>* directoryLinesFast(std::string_view cwd, const cppan::Json& scope);
+[[nodiscard]] const std::vector<std::string>* terminalSetupLinesFast();
 
 }  // namespace host_views

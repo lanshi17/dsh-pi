@@ -490,4 +490,39 @@ constexpr const char* CATALOG_ZH = "https://api.dsh-plugin.org/plugins.zh.json";
   out.emplace_back("entries", Json::array(std::move(entries)));
   return Json::object(std::move(out));
 }
+[[nodiscard]] const cppan::Json& empty_array() {
+  static const cppan::Json value = cppan::Json::array();
+  return value;
+}
+[[nodiscard]] const cppan::Json* parseDshPluginCatalogFast(const cppan::Json& payload) {
+  if (!payload.is_array() || payload.as_array().empty()) return &empty_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = parseDshPluginCatalog(payload);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return &storage;
+}
+[[nodiscard]] const cppan::Json* searchDshPluginEntriesFast(const cppan::Json& entries,
+                                                            std::string_view query,
+                                                            const cppan::Json& limit) {
+  if (entries.is_array() && entries.as_array().empty()) return &empty_array();
+  static thread_local cppan::Json storage;
+  const cppan::Result<cppan::Json> result = searchDshPluginEntries(entries, query, limit);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return &storage;
+}
+[[nodiscard]] std::string_view dshPluginCatalogUrlFast(std::string_view locale) {
+  const char* raw = std::getenv("DSH_PI_DSH_PLUGIN_CATALOG_URL");
+  if (raw != nullptr) {
+    const std::string trimmed = trim_ws(raw);
+    if (!trimmed.empty()) {
+      static thread_local std::string storage;
+      storage = trimmed;
+      return storage;
+    }
+  }
+  return locale == "zh" ? std::string_view(CATALOG_ZH) : std::string_view(CATALOG_EN);
+}
+void clearDshPluginCatalogCacheFast() {}
 }  // namespace dsh_plugin_market

@@ -19,6 +19,14 @@ export namespace provider_view {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct RowFast {
+  std::string_view text;
+  bool bold;
+  bool selectable;
+};
+
+
 // declaredModelCount — Count valid model ids declared by one stored provider profile.
 [[nodiscard]] cppan::Result<double> declaredModelCount(const cppan::Json& profile);
 
@@ -29,5 +37,10 @@ using cppan::PortError;
 // providerSectionRow — A non-selectable, bold section heading inside a provider panel.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> providerSectionRow(std::string_view title);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] double declaredModelCountFast(const cppan::Json& profile);
+[[nodiscard]] RowFast modelProviderRowFast(const cppan::Json& spec, const cppan::Json& t);
+[[nodiscard]] RowFast providerSectionRowFast(std::string_view title);
 
 }  // namespace provider_view

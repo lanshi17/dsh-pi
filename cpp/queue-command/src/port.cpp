@@ -5,11 +5,21 @@ module;
 #include "cppan/profile.hpp"
 module queue_command;
 namespace queue_command {
-[[nodiscard]] cppan::Result<cppan::Json> createQueueCommands(const cppan::Json& deps) {
+[[nodiscard]] QueueCommandsFast createQueueCommandsFast(const cppan::Json& deps) {
   if (deps.is_null()) {
-    return cppan::unexpected(cppan::PortError{
-        "TypeError", "Cannot destructure property 'agent' of 'deps' as it is null."});
+    throw cppan::PortError{"TypeError", "Cannot destructure property 'agent' of 'deps' as it is null."};
   }
-  return cppan::Json::object({{"$opaque", cppan::Json::string("function")}});
+  return QueueCommandsFast{true};
+}
+[[nodiscard]] cppan::Result<cppan::Json> createQueueCommands(const cppan::Json& deps) {
+  try {
+    const QueueCommandsFast result = createQueueCommandsFast(deps);
+    if (result.function) {
+      return cppan::Json::object({{"$opaque", cppan::Json::string("function")}});
+    }
+    return cppan::Json::null();
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace queue_command

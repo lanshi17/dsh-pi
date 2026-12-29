@@ -18,6 +18,8 @@ export namespace dsh_plugin_market {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+
 // parseDshPluginCatalog — Parse and normalize one dsh-plugin hub catalog payload; payload is parsed JSON array from the hub; returns valid entries, malformed entries are skipped.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> parseDshPluginCatalog(const cppan::Json& payload);
@@ -36,5 +38,11 @@ using cppan::PortError;
 // dshPluginSearchView — Render interactive dsh-plugin search results; results are ranked entries; query is search terms, or empty for the popular list; zh renders Chinese labels; returns panel rows and per-row entry mapping.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> dshPluginSearchView(const cppan::Json& results, std::string_view query, bool zh);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] const cppan::Json* parseDshPluginCatalogFast(const cppan::Json& payload);
+[[nodiscard]] const cppan::Json* searchDshPluginEntriesFast(const cppan::Json& entries, std::string_view query, const cppan::Json& limit);
+[[nodiscard]] std::string_view dshPluginCatalogUrlFast(std::string_view locale);
+void clearDshPluginCatalogCacheFast();
 
 }  // namespace dsh_plugin_market

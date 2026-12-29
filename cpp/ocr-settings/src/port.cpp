@@ -170,4 +170,45 @@ using cppan::Json;
     return cppan::unexpected(error);
   }
 }
+[[nodiscard]] std::string_view formatOcrSummaryFast(const cppan::Json& values, bool zh) {
+  if (values.is_null()) throw type_error("Cannot read properties of null (reading 'ocrProvider')");
+  const cppan::Json* provider = field(values, "ocrProvider");
+  if (provider != nullptr && provider->is_string() && provider->as_string() == "off") {
+    return zh ? "已关闭" : "off";
+  }
+  static thread_local std::string storage;
+  const cppan::Result<std::string> result = formatOcrSummary(values, zh);
+  if (!result.has_value()) throw result.error();
+  storage = *result;
+  return storage;
+}
+[[nodiscard]] OcrRowFast formatOcrKeyRowFast(const cppan::Json& spec, std::string_view keyRef,
+                                             const cppan::Json& info, bool hasStore, bool zh) {
+  if (spec.is_null()) throw type_error("Cannot read properties of null (reading 'title')");
+  const cppan::Json* title = spec.find("title");
+  if (!keyRef.empty() && !info.is_object() && !hasStore && title != nullptr && title->is_string()) {
+    bool plain = true;
+    for (const char ch : keyRef) {
+      const unsigned char byte = static_cast<unsigned char>(ch);
+      if (byte < 0x20 || byte == 0x7f) { plain = false; break; }
+    }
+    if (plain) {
+      static thread_local std::string text_storage;
+      text_storage.clear();
+      text_storage.reserve(title->as_string().size() + keyRef.size() + 32);
+      text_storage.append(title->as_string()).append(" API key  ").append(zh ? "未配置" : "Not set")
+          .append(" · ").append(keyRef);
+      return OcrRowFast{text_storage, "warning"};
+    }
+  }
+  static thread_local std::string text_storage;
+  static thread_local std::string tone_storage;
+  const cppan::Result<cppan::Json> result = formatOcrKeyRow(spec, keyRef, info, hasStore, zh);
+  if (!result.has_value()) throw result.error();
+  const cppan::Json* text = field(*result, "text");
+  const cppan::Json* tone = field(*result, "tone");
+  text_storage = text != nullptr && text->is_string() ? text->as_string() : "";
+  tone_storage = tone != nullptr && tone->is_string() ? tone->as_string() : "";
+  return OcrRowFast{text_storage, tone_storage};
+}
 }  // namespace ocr_settings

@@ -14,19 +14,26 @@ namespace {
   return true;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> registerEvolution(const cppan::Json& ctx, const cppan::Json& config,
-                                                            const cppan::Json& logger) {
+void registerEvolutionFast(const cppan::Json& ctx, const cppan::Json& config,
+                           const cppan::Json& logger) {
   (void)logger;
   if (config.is_null()) {
-    return cppan::unexpected(cppan::PortError{
-        "TypeError", "Cannot read properties of null (reading 'evolution')"});
+    throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'evolution')"};
   }
   const cppan::Json* evolution = config.is_object() ? config.find("evolution") : nullptr;
-  if (!truthy(evolution)) return opaque_undefined();
+  if (!truthy(evolution)) return;
   if (ctx.is_null()) {
-    return cppan::unexpected(cppan::PortError{"TypeError", "Cannot read properties of null (reading 'on')"});
+    throw cppan::PortError{"TypeError", "Cannot read properties of null (reading 'on')"};
   }
-  // ctx.on cannot be callable through the JSON wire.
-  return cppan::unexpected(cppan::PortError{"TypeError", "ctx.on is not a function"});
+  throw cppan::PortError{"TypeError", "ctx.on is not a function"};
+}
+[[nodiscard]] cppan::Result<cppan::Json> registerEvolution(const cppan::Json& ctx, const cppan::Json& config,
+                                                            const cppan::Json& logger) {
+  try {
+    registerEvolutionFast(ctx, config, logger);
+    return opaque_undefined();
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace index

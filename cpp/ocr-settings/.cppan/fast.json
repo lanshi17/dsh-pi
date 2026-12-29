@@ -1,0 +1,18 @@
+{
+  "structs": {
+    "OcrRowFast": [
+      {
+        "type": "std::string_view",
+        "name": "text"
+      },
+      {
+        "type": "std::string_view",
+        "name": "tone"
+      }
+    ]
+  },
+  "functions": {
+    "formatOcrSummary": "std::string_view",
+    "formatOcrKeyRow": "OcrRowFast"
+  }
+}

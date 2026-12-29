@@ -44,28 +44,37 @@ using cppan::Json;
   return false;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<cppan::Json> catalogSelection(const cppan::Json& entries) {
-  if (entries.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'find')"));
-  if (!entries.is_array()) return cppan::unexpected(type_error("entries.find is not a function"));
+[[nodiscard]] const cppan::Json* catalogSelectionFast(const cppan::Json& entries) {
+  if (entries.is_null()) throw type_error("Cannot read properties of null (reading 'find')");
+  if (!entries.is_array()) throw type_error("entries.find is not a function");
   const Json* matched = nullptr;
   for (const Json& entry : entries.as_array()) {
-    if (entry.is_null()) return cppan::unexpected(type_error("Cannot read properties of null (reading 'id')"));
+    if (entry.is_null()) throw type_error("Cannot read properties of null (reading 'id')");
     const Json* id = entry.is_object() ? entry.find("id") : nullptr;
     if (id != nullptr && id->is_string() && id->as_string() == "agent-default-model") {
       matched = &entry;
       break;
     }
   }
-  if (matched == nullptr) return opaque_undefined();
+  if (matched == nullptr) return nullptr;
   const Json* config = matched->find("config");
-  if (config == nullptr || config->is_null() || !config->is_object()) return opaque_undefined();
+  if (config == nullptr || config->is_null() || !config->is_object()) return nullptr;
   const Json* provider = config->find("provider");
   const Json* model = config->find("model");
-  if (provider == nullptr || model == nullptr || !provider->is_string() || !model->is_string()) return opaque_undefined();
-  if (!nonblank(provider->as_string()) || !nonblank(model->as_string())) return opaque_undefined();
-  Json::Object out;
-  out.emplace_back("provider", Json::string(provider->as_string()));
-  out.emplace_back("model", Json::string(model->as_string()));
-  return Json::object(std::move(out));
+  if (provider == nullptr || model == nullptr || !provider->is_string() || !model->is_string()) return nullptr;
+  if (!nonblank(provider->as_string()) || !nonblank(model->as_string())) return nullptr;
+  static thread_local Json storage;
+  storage = Json::object({{"provider", Json::string(provider->as_string())},
+                          {"model", Json::string(model->as_string())}});
+  return &storage;
+}
+[[nodiscard]] cppan::Result<cppan::Json> catalogSelection(const cppan::Json& entries) {
+  try {
+    const cppan::Json* result = catalogSelectionFast(entries);
+    if (result == nullptr) return opaque_undefined();
+    return *result;
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 }  // namespace sqlite_catalog

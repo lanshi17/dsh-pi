@@ -18,11 +18,22 @@ export namespace ocr_settings {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct OcrRowFast {
+  std::string_view text;
+  std::string_view tone;
+};
+
+
 // formatOcrSummary — Compact one-line summary for `/settings` and `/provider` entry rows.
 [[nodiscard]] cppan::Result<std::string> formatOcrSummary(const cppan::Json& values, bool zh);
 
 // formatOcrKeyRow — Format the API key status row text for an external OCR service.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> formatOcrKeyRow(const cppan::Json& spec, std::string_view keyRef, const cppan::Json& info, bool hasStore, bool zh);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] std::string_view formatOcrSummaryFast(const cppan::Json& values, bool zh);
+[[nodiscard]] OcrRowFast formatOcrKeyRowFast(const cppan::Json& spec, std::string_view keyRef, const cppan::Json& info, bool hasStore, bool zh);
 
 }  // namespace ocr_settings

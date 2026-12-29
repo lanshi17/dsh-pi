@@ -86,21 +86,18 @@ using cppan::Json;
   return count;
 }
 }  // namespace
-[[nodiscard]] cppan::Result<double> declaredModelCount(const cppan::Json& profile) {
+[[nodiscard]] double declaredModelCountFast(const cppan::Json& profile) {
   if (profile.is_object()) {
     const Json* models = profile.find("models");
     if (models == nullptr || !models->is_array()) return 0;
     return count_models(profile);
   }
-  if (profile.is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'models')"));
-  }
+  if (profile.is_null()) throw type_error("Cannot read properties of null (reading 'models')");
   return 0;
 }
-[[nodiscard]] cppan::Result<cppan::Json> modelProviderRow(const cppan::Json& spec, const cppan::Json& t) {
-  if (!spec.is_object()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'profile')"));
-  }
+[[nodiscard]] RowFast modelProviderRowFast(const cppan::Json& spec, const cppan::Json& t) {
+  (void)t;
+  if (!spec.is_object()) throw type_error("Cannot read properties of null (reading 'profile')");
   const Json* profile = spec.find("profile");
   const bool has_profile = profile != nullptr;
   std::optional<std::string> display;
@@ -117,21 +114,15 @@ using cppan::Json;
   const std::string name = name_field != nullptr && name_field->is_string() ? name_field->as_string() : "";
   if (!display.has_value()) {
     const Json* label = spec.find("label");
-    if (label == nullptr) {
-      display_undefined = true;
-    } else if (label->is_null()) {
-      display_null = true;
-    } else if (label->is_string()) {
-      display = label->as_string();
-    }
+    if (label == nullptr) display_undefined = true;
+    else if (label->is_null()) display_null = true;
+    else if (label->is_string()) display = label->as_string();
   }
   std::vector<std::string> parts{name};
   if (!display_undefined && !(display.has_value() && display->empty())) {
     if (display_null) {
       const Json* spec_name = spec.find("name");
-      if (!(spec_name != nullptr && spec_name->is_null())) {
-        parts.push_back("");
-      }
+      if (!(spec_name != nullptr && spec_name->is_null())) parts.push_back("");
     } else if (display.has_value() && *display != name) {
       parts.push_back(*display);
     }
@@ -139,36 +130,47 @@ using cppan::Json;
   const Json* registered = spec.find("registered");
   const Json* is_default = spec.find("isDefault");
   const Json* current = spec.find("current");
-  const Json* configurable = spec.find("configurable");
   const Json* actionable = spec.find("actionable");
-  const auto call_t = [&]() -> cppan::Result<cppan::Json> {
-    (void)t;
-    return cppan::unexpected(type_error("t is not a function"));
-  };
-  if (!has_profile) {
-    (void)configurable;
-    return call_t();
-  }
-  if (profile->is_null()) {
-    return cppan::unexpected(type_error("Cannot read properties of null (reading 'models')"));
-  }
+  const auto call_t = []() -> void { throw type_error("t is not a function"); };
+  if (!has_profile) call_t();
+  if (profile->is_null()) throw type_error("Cannot read properties of null (reading 'models')");
   if (profile->is_object()) {
     const Json* models = profile->find("models");
     if (models != nullptr && models->is_array()) {
       (void)count_models(*profile);
-      return call_t();
+      call_t();
     }
     const Json* key = profile->find("apiKeyEnv");
-    if (key != nullptr && key->is_string() && !trim_ws(key->as_string()).empty()) return call_t();
+    if (key != nullptr && key->is_string() && !trim_ws(key->as_string()).empty()) call_t();
   }
-  if (!truthy(registered)) return call_t();
-  if (truthy(is_default)) return call_t();
-  if (truthy(current)) return call_t();
-  std::string text = "  " + parts[0];
-  for (std::size_t index = 1; index < parts.size(); ++index) text += " · " + parts[index];
-  return row(std::move(text), false, truthy(actionable));
+  if (!truthy(registered)) call_t();
+  if (truthy(is_default)) call_t();
+  if (truthy(current)) call_t();
+  static thread_local std::string storage;
+  storage = "  " + parts[0];
+  for (std::size_t index = 1; index < parts.size(); ++index) storage += " · " + parts[index];
+  return RowFast{storage, false, truthy(actionable)};
+}
+[[nodiscard]] RowFast providerSectionRowFast(std::string_view title) {
+  return RowFast{title, true, false};
+}
+[[nodiscard]] cppan::Result<double> declaredModelCount(const cppan::Json& profile) {
+  try {
+    return declaredModelCountFast(profile);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
+}
+[[nodiscard]] cppan::Result<cppan::Json> modelProviderRow(const cppan::Json& spec, const cppan::Json& t) {
+  try {
+    const RowFast result = modelProviderRowFast(spec, t);
+    return row(std::string(result.text), result.bold, result.selectable);
+  } catch (const cppan::PortError& error) {
+    return cppan::unexpected(error);
+  }
 }
 [[nodiscard]] cppan::Result<cppan::Json> providerSectionRow(std::string_view title) {
-  return row(std::string(title), true, false);
+  const RowFast result = providerSectionRowFast(title);
+  return row(std::string(result.text), result.bold, result.selectable);
 }
 }  // namespace provider_view

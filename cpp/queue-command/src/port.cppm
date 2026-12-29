@@ -18,8 +18,17 @@ export namespace queue_command {
 
 using cppan::PortError;
 
+// --- typed fast API (generated from .cppan/fast.json) ---
+struct QueueCommandsFast {
+  bool function;
+};
+
+
 // createQueueCommands — Build the queue command for one mounted terminal; deps supplies agent inbox, panel deps and recall hook.
 // no return annotation: this returns cppan::Json; give it a real type in the port
 [[nodiscard]] cppan::Result<cppan::Json> createQueueCommands(const cppan::Json& deps);
+
+// --- typed fast API: direct result, avoids cppan::Json on the in-process path ---
+[[nodiscard]] QueueCommandsFast createQueueCommandsFast(const cppan::Json& deps);
 
 }  // namespace queue_command
