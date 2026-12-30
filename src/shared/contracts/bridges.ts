@@ -40,6 +40,7 @@ export type BuiltinPluginId =
   | 'hooks'
   | 'custom-tools'
   | 'tool-guardrails'
+  | 'diagnostics'
   | 'prompt-commands'
   | 'magic-keywords'
 

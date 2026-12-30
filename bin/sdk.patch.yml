@@ -3,6 +3,9 @@
   disabled: true
 - id: credentials
   disabled: true
+# Remote telemetry stays off by default; local diagnostics are local-only.
+- id: session-telemetry-otel
+  disabled: true
 
 # Match the interactive profile's default permission mode; DSH_PERMISSION_MODE
 # remains an explicit launch override.

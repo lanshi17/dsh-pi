@@ -14,6 +14,10 @@
   disabled: true
 - id: credentials
   disabled: true
+# Remote telemetry stays off in every dsh-pi surface. Local diagnostics use
+# the host session-telemetry coordinator with a local-only sink.
+- id: session-telemetry-otel
+  disabled: true
 
 # Hot replacement tears down live terminals: DSH HMR recomposes the shared
 # profile and replaces running plugins when this patch file or the linked

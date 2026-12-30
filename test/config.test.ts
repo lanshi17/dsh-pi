@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   Config,
+  DEFAULT_DIAGNOSTICS_MAX_BYTES,
+  DEFAULT_DIAGNOSTICS_MAX_ENTRIES,
   DEFAULT_PROJECT_COMMANDS,
   DEFAULT_PROJECT_MEMORY,
   DEFAULT_PROJECT_RULES,
@@ -43,6 +45,9 @@ test('schema defaults match the resolved view', () => {
   assert.equal(resolved.advisor, true)
   assert.equal(resolved.orchestration, true)
   assert.equal(resolved.hooks, true)
+  assert.equal(resolved.diagnostics, true)
+  assert.equal(resolved.diagnosticsMaxEntries, DEFAULT_DIAGNOSTICS_MAX_ENTRIES)
+  assert.equal(resolved.diagnosticsMaxBytes, DEFAULT_DIAGNOSTICS_MAX_BYTES)
   assert.equal(resolved.customTools, true)
   assert.equal(resolved.lsp, true)
   assert.equal(resolved.dap, true)

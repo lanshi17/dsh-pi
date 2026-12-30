@@ -169,6 +169,7 @@ The slash menu shows the current model, context use, jobs, tools, follow-up queu
 | `/dsh persona` | The working-style prompt actually in use. |
 | `/dsh keywords` | Magic keyword state and tool-gated availability. |
 | `/dsh doctor` | Diagnostics for the host row, profile and package. |
+| `/dsh diagnostics [status\|show [n]\|export <path>\|clear]` | Local redacted diagnostics log: status, newest entries, export or clear. Nothing is uploaded; remote telemetry stays off by default. |
 | `/dsh review`, `/dsh commit`, `/dsh handoff` | Queue one structured user turn for that workflow. |
 | `/dsh help` | Full usage. |
 | `/dsh evolve …` | Self-evolution service: targets, signals, propose, evaluate, approve, reject, apply, rollback, cycle and auto toggle (see below). |

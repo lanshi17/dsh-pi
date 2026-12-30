@@ -27,6 +27,9 @@ export const DEFAULT_PROMPT_COMMAND_PREFIX = 'dsh-'
 /** Where dsh-pi reads workspace and user system-prompt overrides. */
 export const DEFAULT_PROJECT_PROMPTS = '.dsh-pi/prompts'
 export const DEFAULT_USER_PROMPTS = '~/.dsh-pi/prompts'
+/** Default local diagnostics ring ceilings. */
+export const DEFAULT_DIAGNOSTICS_MAX_ENTRIES = 1_000
+export const DEFAULT_DIAGNOSTICS_MAX_BYTES = 512 * 1024
 
 /** Per-operation in-flight caps for the opt-in swarm scheduler. */
 export interface SwarmPoolsConfig {
@@ -219,6 +222,12 @@ export interface Config {
   hooks?: boolean
   /** Hide image tools on non-image routes and append recovery hints to failed edit/patch results. */
   toolGuardrails?: boolean
+  /** Capture local redacted diagnostics through the host session telemetry coordinator. */
+  diagnostics?: boolean
+  /** Most redacted diagnostic events retained in the local log. */
+  diagnosticsMaxEntries?: number
+  /** Byte ceiling for the local diagnostics log. */
+  diagnosticsMaxBytes?: number
   /** Load `.dsh-pi/tools/*.js` tool modules (trust is still required). */
   customTools?: boolean
   /** Register the `lsp` tool (language servers from ~/.dsh-pi/lsp.json). */
@@ -421,6 +430,9 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   swarm: { kind: 'swarm', fallback: DEFAULT_SWARM_CONFIG, volatile: false },
   hooks: bool(true),
   toolGuardrails: bool(true),
+  diagnostics: bool(true),
+  diagnosticsMaxEntries: pos(DEFAULT_DIAGNOSTICS_MAX_ENTRIES, false, { min: 10, max: 10_000 }),
+  diagnosticsMaxBytes: pos(DEFAULT_DIAGNOSTICS_MAX_BYTES, false, { min: 4_096, max: 10_485_760 }),
   customTools: bool(true),
   lsp: bool(true),
   dap: bool(true),

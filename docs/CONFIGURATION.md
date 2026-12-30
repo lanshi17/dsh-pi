@@ -78,6 +78,36 @@ restate `allowParallelInProgress`:
       intervalSteps: 48   # dsh-pi ships 24; use enabled: false to disable reminders
 ```
 
+## Local diagnostics and remote upload
+
+The shipped bundle patch — and the matching headless, ACP and SDK launcher
+patches — disables the host `session-telemetry-otel` row, so the
+`session-telemetry` capability has no remote upload transport by default. The
+**Diagnostics log** built-in plugin
+(`diagnostics: true`) captures local diagnostics through the host
+`@deepseek-ai/dsh-session-telemetry` live coordinator and writes a bounded,
+redacted JSONL file under `<install data>/diagnostics/events.jsonl`
+(`$DSH_HOME/diagnostics/events.jsonl`; run `dsh-pi data` to locate the private
+data directory). It records only allowlisted metadata such as event type,
+severity, tool name, error code/status, provider/model route, turn/step/retry
+counts, a hashed session id and a secret/URL/absolute-path-scrubbed message.
+Prompts, reasoning, tool arguments, tool output, file contents, working
+directories and credentials are never written. Entries expire by the
+`diagnosticsMaxEntries` (default 1000) and `diagnosticsMaxBytes` (default
+512 KiB) bounds.
+
+Use `/dsh diagnostics` (or its `show [n]`, `export <path>` and `clear`
+subcommands) to inspect, export or remove the local log. The plugin owns no
+network code; with the host telemetry row disabled no `sessionTelemetry`
+upload backend is mounted, and re-enabling `session-telemetry-otel` in a
+profile overlay is a separate, explicit host decision: only one backend may
+provide `sessionTelemetry`, so the local diagnostics backend then skips capture
+with a warning. Disable local capture from `/marketplace` or with
+`diagnostics: false` in the profile patch. The separate host
+`session-log-deepseek` contributor is outside `session-telemetry`; official
+DeepSeek API requests carry its `dsh_session_log` field under that row's own
+configuration.
+
 ## Auxiliary models (DSH 0.4 preview)
 
 DSH 0.4 moves session titles, translation, Timeline reports and Auto review onto independent auxiliary model rows. Titles, translation and Timeline default to the shared auxiliary model (automatic candidates such as `deepseek-account/deepseek-flash`, then `deepseek-official/deepseek-flash`, then the primary model); Auto review defaults to the primary conversation model.
@@ -174,6 +204,9 @@ the mode's off value) disables the plugin directly.
 | `hooks` | `true` | Built-in **Hooks** plugin: install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
 | `customTools` | `true` | Built-in **Custom tools** plugin: load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
 | `toolGuardrails` | `true` | Built-in **Tool guardrails** plugin: hide image-returning tools (`read_image`, `document_render`, `office_render`) from an Agent while its resolved model route does not declare image input, and append a re-read recovery hint to failed `FS_EDIT_NOT_FOUND`, `FS_AMBIGUOUS_EDIT`, `FS_PATCH_MISMATCH` and `MODEL_DOES_NOT_SUPPORT_IMAGES` tool results. |
+| `diagnostics` | `true` | Built-in **Diagnostics log** plugin: capture local redacted JSONL diagnostics through the host `session-telemetry` live coordinator; remote upload stays off. `/dsh diagnostics [status\|show [n]\|export <path>\|clear]` inspects, exports or clears the local file. |
+| `diagnosticsMaxEntries` | `1000` | Most diagnostic events retained in the local log (10–10000); oldest entries drop first. Applied on the next start. |
+| `diagnosticsMaxBytes` | `524288` | Byte ceiling for the local diagnostics log (4096–10485760); oldest entries drop first. Applied on the next start. |
 | `lsp` | `true` | Built-in **LSP tool** plugin: register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |
 | `dap` | `true` | Built-in **DAP tool** plugin: register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
 | `security` | `true` | Built-in **Security scans** plugin: enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |

@@ -45,6 +45,15 @@ test('every dsh-pi surface reuses the host stale-todo reminder to sync plan prog
   }
 })
 
+test('every shipped dsh-pi profile disables the host remote session-telemetry upload by default', () => {
+  for (const path of [PATCH, HEADLESS_PATCH, ACP_PATCH, SDK_PATCH]) {
+    const rows = rowsFor(path)
+    assert.deepEqual(rows.filter(row => row['id'] === 'session-telemetry-otel'), [
+      { id: 'session-telemetry-otel', disabled: true },
+    ], path)
+  }
+})
+
 test('the SDK profile mounts the host row, SQLite stores and shared skill roots', () => {
   const rows = rowsFor(SDK_PATCH)
   assert.ok(rows.some(row => row['id'] === 'session-persistence-jsonl' && row['disabled'] === true))

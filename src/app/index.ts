@@ -41,6 +41,7 @@ import { registerOrchestration } from '../orchestration/index.js'
 import { registerTypesafeJudge } from '../security/judge.js'
 import { registerHooks, registerHooksSettings } from '../security/hooks.js'
 import { registerToolGuardrails } from '../tools/tool-guardrails.js'
+import { registerDiagnostics } from '../diagnostics/index.js'
 import { registerCustomTools } from '../tools/custom-tools.js'
 import { setSecurityEnabled } from '../security/security.js'
 import { setCollabEnabled } from '../shared/runtime/collab.js'
@@ -236,6 +237,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     registerHooksSettings(ctx, config)
   }
   if (pluginOn('tool-guardrails')) registerToolGuardrails(ctx, logger)
+  const diagnostics = pluginOn('diagnostics') ? registerDiagnostics(ctx, config, logger) : undefined
   const evolution = pluginOn('evolution') ? registerEvolution(ctx, config, logger) : undefined
   if (pluginOn('orchestration')) registerOrchestration(ctx, config)
   setSecurityEnabled(pluginOn('security'))
@@ -326,6 +328,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
           scenes: state.scene,
         }
       },
+      diagnostics,
       probeProfile: () => probeProfile(ctx),
       probeSkillsCatalog: () => skillCatalog,
       reloadPromptCommands: cwd => {

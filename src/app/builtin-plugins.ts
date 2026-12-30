@@ -180,6 +180,15 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDefinition[] = [
       zh: '在不支持图片输入的路由上隐藏图片读取工具，并为失败的编辑与补丁结果附加重新读取的恢复指引。',
     },
   ),
+  boolPlugin(
+    'diagnostics',
+    'diagnostics',
+    { en: 'Diagnostics log', zh: '诊断日志' },
+    {
+      en: 'Local redacted diagnostics log captured through the host session-telemetry coordinator; remote upload stays off.',
+      zh: '通过宿主会话遥测协调器捕获本地脱敏诊断日志；远端上传保持关闭。',
+    },
+  ),
   {
     id: 'web-search',
     configKey: 'webSearch',

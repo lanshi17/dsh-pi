@@ -84,6 +84,8 @@ import {
 import type { OcrSettingsBridge, WebSearchSettingsBridge } from '../shared/contracts/bridges.js'
 import { BUNDLED_SKILLS } from '../tools/skills.js'
 import { pluginVersion } from '../shared/config/version.js'
+import { diagnosticsCommand } from '../diagnostics/command.js'
+import type { DiagnosticsControl } from '../diagnostics/index.js'
 import { queueWorkflow, readWorkingTree, workflowPreflight } from './workflow-commands.js'
 import { sessionCwd } from '../shared/runtime/session-cwd.js'
 import { messageOf, onOff } from '../shared/text/utils.js'
@@ -141,6 +143,8 @@ export interface PiCommandOptions {
   readonly evolve?: EvolutionControl
   /** Whether the orchestration workflow plugin is active in this activation. */
   readonly workflows?: boolean
+  /** Local redacted diagnostics control, when the plugin is active. */
+  readonly diagnostics?: DiagnosticsControl
 }
 
 /** Host-row contributions actually registered in this activation. */
@@ -294,6 +298,8 @@ export function runPiCommand(invocation: CommandInvocationLike, options: PiComma
         return success(keywordsText(options, invocation))
       case 'doctor':
         return success(doctorText(options, cwd))
+      case 'diagnostics':
+        return diagnosticsCommand(rest, options.diagnostics, cwd)
       case 'help':
         return success(helpText())
       default: {
@@ -379,6 +385,7 @@ export function helpText(promptCommandPrefix = DEFAULT_PROMPT_COMMAND_PREFIX): s
     '  /dsh search [status|on|off|provider|engines|mode]  configure web search providers and engines',
     `  /dsh reload              re-read /${promptCommandPrefix}<name> commands and the skill catalog`,
     '  /dsh doctor              diagnose the installed profile',
+    '  /dsh diagnostics [status|show [n]|export <path>|clear]  local redacted diagnostics; nothing is uploaded',
     '  /dsh hub                 open the DSH Hub panel',
     '  /dsh stats               open the DSH Stats scene',
     '  /dsh help                this text',
@@ -450,6 +457,7 @@ function statusText(options: PiCommandOptions, cwd: string): string {
     `advisor: ${onOff(options.advisor?.enabled ?? options.config.advisor)} (reviews the finished turn at the next step)`,
     `judge: ${onOff(options.judge?.enabled ?? (options.config.typesafe === true))} · TypeSafe · /dsh judge for provider, model and counters`,
     `magic keywords: ${onOff(options.config.magicKeywords)} (ultrathink ${onOff(options.config.magicKeywordsUltrathink)}, chillax ${onOff(options.config.magicKeywordsChillax)}, orchestrate ${onOff(options.config.magicKeywordsOrchestrate)}, workflowz ${onOff(options.config.magicKeywordsWorkflowz)}, jevify ${onOff(options.config.magicKeywordsJevify)})`,
+    `diagnostics: ${onOff(options.diagnostics !== undefined)} · local only · remote upload off · /dsh diagnostics`,
     `project rules: ${projectFile}`,
     `user rules:    ${userFile}`,
     '',
@@ -520,6 +528,7 @@ function configText(options: PiCommandOptions, cwd: string): string {
     `OCR             ${config.ocrProvider} · MinerU ${onOff(config.ocrMineruPreset !== 'custom' || !!config.ocrMineruEndpoint)}${config.ocrMineruPreset === 'custom' ? '' : ` (${config.ocrMineruPreset}${config.ocrMineruEndpoint ? ' · custom endpoint' : ''})`} · PaddleOCR ${onOff(config.ocrPaddlePreset !== 'custom' || !!config.ocrPaddleEndpoint)}${config.ocrPaddlePreset === 'custom' ? '' : ` (${config.ocrPaddlePreset}${config.ocrPaddleEndpoint ? ' · custom endpoint' : ''})`}`,
     `web search      dsh-pi-public ${onOff(config.webSearch)} · guidance ${onOff(config.webSearchGuidance)} · responses ${config.responsesWebSearch} · anthropic ${config.anthropicWebSearch} · engines ${String(config.webSearchEngines.length)} · /dsh search`,
     `advisor         ${onOff(options.advisor?.enabled ?? config.advisor)} · runtime toggle: /dsh advisor on|off`,
+    `diagnostics     ${config.diagnostics ? 'local only' : 'off'} · remote upload off · ${String(config.diagnosticsMaxEntries)} entries / ${formatBytes(config.diagnosticsMaxBytes)} · /dsh diagnostics`,
     `judge           ${onOff(judgeEnabled)} · TypeSafe · approvals ${onOff(judgeEnabled && config.typesafeApprovals)} @ ${config.typesafeApprovalThreshold.toFixed(2)} · questions ${onOff(judgeEnabled && config.typesafeQuestions)} @ ${config.typesafeQuestionThreshold.toFixed(2)} · model ${config.typesafeModel === '' ? 'TYPESAFE_DEFAULT_MODEL or jev-latest' : config.typesafeModel} · key ${config.typesafeApiKeyEnv} · toggle: /dsh judge on|off`,
     `swarm           ${onOff(config.swarm.enabled)} · concurrency ${String(config.swarm.initialConcurrency)}–${String(config.swarm.maxActiveAgents)} · queue ${String(config.swarm.readyQueueSize)} · memory ${String(config.swarm.memoryBudgetMiB)} MiB (headroom ${String(config.swarm.headroomMiB)} MiB) · model ${String(config.swarm.pools.modelRequests)} · delegated budget ${String(config.delegationBudget)}`,
     `keyword toggles ultrathink ${onOff(config.magicKeywordsUltrathink)} · chillax ${onOff(config.magicKeywordsChillax)} · orchestrate ${onOff(config.magicKeywordsOrchestrate)} · workflowz ${onOff(config.magicKeywordsWorkflowz)} · jevify ${onOff(config.magicKeywordsJevify)}`,
