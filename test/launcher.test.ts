@@ -96,7 +96,7 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   const rejected = run(['setup'], env)
   assert.equal(rejected.status, 1)
   assert.match(rejected.stderr, /DSH 0\.3\.0-rc\.4 is unsupported.*dsh-pi update-dsh/u)
-  for (const target of ['0.3.0-rc.4', '0.4.1-alpha.1', '0.5.0', 'not-a-version']) {
+  for (const target of ['0.3.0-rc.4', '0.5.0', '0.5.0-alpha.1', 'not-a-version']) {
     const unsupported = update({ LATEST: target })
     assert.equal(unsupported.status, 1, target)
     assert.match(unsupported.stderr, /supported 0\.4 line/u)
@@ -129,9 +129,9 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   assert.equal(mixed.status, 0, mixed.stderr)
   assert.equal(version(), '0.4.0-rc.2')
 
-  const prerelease = update({ LATEST: '0.4.0-alpha.1' })
+  const prerelease = update({ LATEST: '0.4.1-alpha.1' })
   assert.equal(prerelease.status, 0, prerelease.stderr)
-  assert.equal(version(), '0.4.0-alpha.1')
+  assert.equal(version(), '0.4.1-alpha.1')
 })
 
 test('interactive startup checks for updates, keeps a runnable host offline, and respects overrides', { skip: process.platform === 'win32' }, t => {

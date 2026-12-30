@@ -74,12 +74,12 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
   t.after(() => rmSync(root, { recursive: true, force: true }))
 
   const ctx = new Context()
-  await ctx.plugin(FakeSystemPrompt)
-  await ctx.plugin(FakeSkills)
-  await ctx.plugin(FakeCommands)
-  await ctx.plugin(FakeTools)
+  await ctx.use(FakeSystemPrompt)
+  await ctx.use(FakeSkills)
+  await ctx.use(FakeCommands)
+  await ctx.use(FakeTools)
 
-  await ctx.plugin({
+  await ctx.use({
     name: 'dsh-pi-test',
     apply: pluginCtx => {
       apply(pluginCtx, {
@@ -137,7 +137,7 @@ test('loads into a real Cordis composition and unwinds on disposal', async t => 
 
 test('magic keyword notices compose into a real Cordis pre-step waterfall', async () => {
   const ctx = new Context()
-  await ctx.plugin({
+  await ctx.use({
     name: 'dsh-pi-keywords-test',
     apply: pluginCtx => {
       apply(pluginCtx, { magicKeywords: true })

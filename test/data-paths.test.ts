@@ -79,7 +79,7 @@ test('named paths cannot escape via parent segments, absolute paths, home expans
   const { cwd, root, config } = install(t)
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
-  await ctx.plugin(PersistedSessionDataService)
+  await ctx.use(PersistedSessionDataService)
   const session = Session.fromData(await ctx.sessionData.create(SessionId('named')), { mode: 'create' })
   const options = { title: 'Named', cwd, exportedAt: 0 }
   for (const path of ['../outside.md', '~/outside.md', join(cwd, 'outside.md'), root, `${root}-sibling/other.md`]) {

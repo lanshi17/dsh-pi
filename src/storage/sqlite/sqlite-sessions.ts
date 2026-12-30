@@ -527,7 +527,7 @@ export async function apply(ctx: Context): Promise<void> {
         ctx.logger.warn(`Failed to close session "${session.id}": ${String(error)}`)
       })
     })
-    service = ctx.plugin({
+    service = ctx.use({
       name: `${name}-service`,
       apply(serviceCtx: Context) { new SqliteSessionPersistence(serviceCtx, store) },
     })

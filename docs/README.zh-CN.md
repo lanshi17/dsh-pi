@@ -31,7 +31,7 @@
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
 - **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装且默认启用，选中后按 Enter 可停用或重新启用，重启 dsh-pi 后生效。可通过「联网搜索 dsh-plugin…」或 `/marketplace search <文字>` 经 HTTPS 查询社区 dsh-plugin 插件目录，确认后调用 `dsh plugin --profile dsh-pi add <spec>` 安装；`/marketplace install|remove` 仍按精确包名管理。
 - **统一配置中心**：`/config` 打开一个铺满整个视口的全屏 TUI 管理页面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行；`/config providers` 等直接进入指定分区。
-- **DSH 0.4 预览内核**：本版本固定 DSH `0.4.0-rc.2`，同时兼容整个 0.4.0 系列及后续 0.4.x 正式版（`>=0.4.0-0 <0.5.0`）与 Cordis `4.3.0`、Schemastery `3.21.0`，采用 `ctx.agents.create()`/`resume()`/`createFromData()` 与 `AgentHandle` 生命周期、`agent.ctx` 作用域、`ctx.subagents` 命名提供方与 Agent Teams（`ctx.agentTeams`）、`ctx.goals`、Session Event + Inbox 状态，以及带稳定存储标识和合并 `session-persistence/flush` 通知的 `SessionData` / `SessionPersistence`。消息来源扩展与仅类型 LLM 导入统一改挂 `@deepseek-ai/dsh-llm/types` 类型面。同时保留任务级辅助模型配置（`/config models` 可编辑共享默认值与会话标题、时间线、翻译、自动审查四项覆盖）、`agent/request-finish` 恢复事件、PTC `run_code` 工具注册（`workflowz` 关键字改为驱动 `run_code` 程序）、引用近期对话、按路由匹配摘要推理强度与超限重试的上下文压缩。预览通道 `next` 与正式通道 `latest` 均使用该 DSH `0.4.0-rc.2` 内核。
+- **DSH 0.4 预览内核**：本版本固定 DSH `0.4.1-alpha.1`，同时兼容全部 0.4 系列预发布版本及后续 0.4.x 正式版（`>=0.4.0-0 <0.5.0-0`）与 Cordis `4.3.1-alpha.1`、Schemastery `3.21.1-alpha.1`，采用 `ctx.agents.create()`/`resume()`/`createFromData()` 与 `AgentHandle` 生命周期、`agent.ctx` 作用域、`ctx.subagents` 命名提供方与 Agent Teams（`ctx.agentTeams`）、`ctx.goals`、Session Event + Inbox 状态，以及带稳定存储标识和合并 `session-persistence/flush` 通知的 `SessionData` / `SessionPersistence`。消息来源扩展与仅类型 LLM 导入统一改挂 `@deepseek-ai/dsh-llm/types` 类型面。同时保留任务级辅助模型配置（`/config models` 可编辑共享默认值与会话标题、时间线、翻译、自动审查四项覆盖）、`agent/request-finish` 恢复事件、PTC `run_code` 工具注册（`workflowz` 关键字改为驱动 `run_code` 程序）、引用近期对话、按路由匹配摘要推理强度与超限重试的上下文压缩。预览通道 `next` 与正式通道 `latest` 均使用该 DSH `0.4.1-alpha.1` 内核。
 - **目标轮次压缩**：**目标轮次压缩**内置插件默认启用（可在 `/marketplace` 切换），每次 `/goal` 自动续行轮次结束后在下一轮开始前触发空闲上下文压缩，避免长时间目标运行溢出上下文窗口；已完成、暂停、阻塞或轮次额度用尽的目标会跳过压缩。
 - **Hooks**：**Hooks** 内置插件默认启用（可在 `/marketplace` 停用）；通过 `/hooks` 查看并信任/撤销 `.dsh-pi/hooks.json` shell hooks；`/settings hooks` 编辑 Hooks 开关与按事件过滤。
 
@@ -68,7 +68,7 @@
 
 ## 快速上手
 
-安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。`0.18.0-rc.3` 在预览通道 `next` 与正式通道 `latest` 均使用 DSH `0.4.0-rc.2` 验证，对应 Node `^24.22.3 || >=26.13.1`。安装时请保留可选依赖，OMP 通过它分发平台二进制。line-diff 工具和 macOS 的 Command 键探测均以 TypeScript 实现；Bun 构建通过 FFI 调用系统框架，不再需要本地 Rust 工具链。
+安装 [Bun](https://bun.sh/) ≥1.4.4，并按 DSH CLI 的要求选择 Node 版本。`0.18.0-rc.3` 在预览通道 `next` 与正式通道 `latest` 均使用 DSH `0.4.1-alpha.1` 验证，对应 Node `^24.22.3 || >=26.13.1`。安装时请保留可选依赖，OMP 通过它分发平台二进制。line-diff 工具和 macOS 的 Command 键探测均以 TypeScript 实现；Bun 构建通过 FFI 调用系统框架，不再需要本地 Rust 工具链。
 
 **升级或卸载前，先退出所有实例，并备份 `dsh-pi data` 显示的整个目录。** 旧安装目录内的数据、JSONL 或其他程序的会话不会被导入。详见[升级与维护](#升级与维护)。
 
@@ -300,7 +300,7 @@ DSH_HOME=/tmp/dshpi dsh --profile dsh-pi --dump-config
 | --- | --- |
 | **包名** | [`@deepseek-harness-pi/dsh-pi`](https://www.npmjs.com/package/@deepseek-harness-pi/dsh-pi) |
 | **当前版本** | `0.18.0-rc.3`（预览与正式通道） |
-| **宿主** | 预览与正式通道均使用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-0 <0.5.0` |
+| **宿主** | 预览与正式通道均使用 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) `>=0.4.0-0 <0.5.0-0` |
 | **运行时** | [Bun](https://bun.sh/) `>=1.4.4`，Node 版本按所装 DSH CLI 的要求选择 |
 | **入口** | 交互终端、print/JSON（`-p`、`--mode json`、管道 stdin）、RPC、`dsh-pi sdk` 与 `dsh-pi acp`，全部共用同一 DSH 智能体循环 |
 | **发布平台** | Linux x64/arm64、macOS x64/arm64 与 Windows x64，使用 OMP 对应的平台包 |

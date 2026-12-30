@@ -10,7 +10,8 @@ All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
 ### Changed
 
-- Lower the DSH compatibility floor to `>=0.4.0-0 <0.5.0`: accept every 0.4.0 prerelease (alpha/rc), 0.4.0 and later stable 0.4.x releases, while the development pin stays `0.4.0-rc.2`; the launcher, doctor and docs now report a `0.4.0` minimum instead of `0.4.0-rc.2`.
+- Lower the DSH compatibility floor to the full 0.4 line (`>=0.4.0-0 <0.5.0-0`): accept every 0.4 prerelease (alpha/rc) and stable 0.4.x release while the launcher, doctor and docs report a `0.4.0` minimum.
+- Adapt to DSH `0.4.1-alpha.1` with Cordis `4.3.1-alpha.1` and Schemastery `3.21.1-alpha.1`: move all pinned DSH packages together, make release planning prerelease-aware, migrate dsh-pi plugin registration to `ctx.use`, wait for the `agentLoop` service before the terminal creates its session, and refresh docs and fixtures for the new line.
 
 ## [0.18.0-rc.3] — 2026-12-29
 

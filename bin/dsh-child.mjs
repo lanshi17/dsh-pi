@@ -62,10 +62,8 @@ export function dshInvocation(args, env = process.env) {
   return { command: node, args: [script, ...args], env };
 }
 
-/** Builds on the 0.4 line, accepting every 0.4.0 prerelease and later 0.4.x stable releases. */
+/** Builds on the 0.4 line, accepting every 0.4.x prerelease and stable release. */
 export function compatibleDshVersion(version) {
   const match = /^0\.4\.(0|[1-9]\d*)(?:-(alpha|rc)\.(0|[1-9]\d*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/u.exec(version);
-  if (match === null) return false;
-  if (Number(match[1]) > 0) return match[2] === undefined;
-  return true;
+  return match !== null;
 }
