@@ -173,6 +173,7 @@ the mode's off value) disables the plugin directly.
 | `swarm` | disabled | Opt-in bounded admission for larger task graphs. `swarm.enabled` defaults to `false` and enabling it does not raise DSH capacity or grant tools. Nested fields: `initialConcurrency` (4), `maxActiveAgents` (8), `readyQueueSize` (32), `memoryBudgetMiB` (8192), `headroomMiB` (1024), `pools` (`modelRequests` 8, `fileReads` 12, `searches` 4, `shellProcesses` 3, `heavyProcesses` 1), and `buffers` (`previewKiB` 32, `pendingOutputMiB` 64, `sharedCacheMiB` 256). Invalid combinations (for example initial concurrency above the active ceiling, or headroom at least the memory budget) are rejected before the first dispatch. |
 | `hooks` | `true` | Built-in **Hooks** plugin: install the `.dsh-pi/hooks.json` shell-hook listeners; files still need `/hooks trust`. |
 | `customTools` | `true` | Built-in **Custom tools** plugin: load `.dsh-pi/tools/*.js` modules; files still need `/tools trust`. |
+| `toolGuardrails` | `true` | Built-in **Tool guardrails** plugin: hide image-returning tools (`read_image`, `document_render`, `office_render`) from an Agent while its resolved model route does not declare image input, and append a re-read recovery hint to failed `FS_EDIT_NOT_FOUND`, `FS_AMBIGUOUS_EDIT`, `FS_PATCH_MISMATCH` and `MODEL_DOES_NOT_SUPPORT_IMAGES` tool results. |
 | `lsp` | `true` | Built-in **LSP tool** plugin: register the `lsp` tool (hover, definition, references, diagnostics) over `~/.dsh-pi/lsp.json` servers merged with built-in TypeScript/Python/Rust/Go defaults. |
 | `dap` | `true` | Built-in **DAP tool** plugin: register the `dap` tool (launch, breakpoints, stepping, stack, variables, evaluate) over `~/.dsh-pi/dap.json` adapters. |
 | `security` | `true` | Built-in **Security scans** plugin: enable `/security` scanner runs over `~/.dsh-pi/security.json` scanners (semgrep and trivy by default). |
@@ -386,6 +387,8 @@ providers:
 ```
 
 `apiKey` is a credential reference (or environment variable) name; inline secrets are rejected. Add, replace or remove keys through the TUI prompt or sibling references (`MY_GATEWAY_API_KEY_2`, …); they rotate on authentication failures. Remove a custom provider by deleting its `providers` entry or the file; saved profiles shadowed by the file are restored.
+
+Flag-based custom routes (`/provider add <name> --base-url … --model …` or `dsh-pi data provider set …`) accept `--input text,image` to declare the same per-model input modalities; discovered pi-ai models preserve their advertised `inputModalities` as the settings `input` field. Managed model refreshes keep discovered `input` and `maxTokens` beside each new model.
 
 The following `dsh-pi` settings apply only to supported models on the official Responses endpoint. The model, protocol and key reference come from the active provider profile.
 

@@ -14,6 +14,7 @@ import type { CommandResult } from '@deepseek-ai/dsh-commands'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import { errorChain } from '@deepseek-ai/dsh-llm'
 import { providerDefaults } from '../../../shared/providers/provider-catalog.js'
+import { normalizeModelModalities } from '../../../shared/providers/model-modalities.js'
 import { PI_AI_NAMESPACE } from '../../../shared/config/provider-namespaces.js'
 import { getService } from '../../../shared/contracts/services.js'
 import type { ProvidersBridge } from '../../../shared/contracts/bridges.js'
@@ -356,15 +357,25 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
           const discoveryKey = keyForRoute ?? (ref === '' ? undefined : await providerBridge?.resolveRouteKey(ref))
           const options: ProviderModelOption[] = []
           const seen = new Set<string>()
-          const addOption = (entry: { readonly id: string; readonly name?: unknown; readonly contextWindow?: unknown }): void => {
+          const addOption = (entry: {
+            readonly id: string
+            readonly name?: unknown
+            readonly contextWindow?: unknown
+            readonly maxTokens?: unknown
+            readonly input?: unknown
+            readonly inputModalities?: unknown
+          }): void => {
             if (entry.id.trim() === '' || seen.has(entry.id)) return
             seen.add(entry.id)
+            const input = normalizeModelModalities(entry.input ?? entry.inputModalities)
             options.push({
               id: entry.id,
               ...typeof entry.name === 'string' && entry.name.trim() !== '' ? { name: entry.name.trim() } : {},
               ...typeof entry.contextWindow === 'number' && entry.contextWindow > 0
                 ? { contextWindow: entry.contextWindow }
                 : {},
+              ...typeof entry.maxTokens === 'number' && entry.maxTokens > 0 ? { maxTokens: entry.maxTokens } : {},
+              ...input === undefined ? {} : { input },
             })
           }
           let discoveryError: unknown
@@ -373,7 +384,15 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
               if (typeof entry !== 'object' || entry === null) continue
               const record = entry as Record<string, unknown>
               const id = record['id']
-              if (typeof id === 'string') addOption({ id, name: record['name'], contextWindow: record['contextWindow'] })
+              if (typeof id === 'string') {
+                addOption({
+                  id,
+                  name: record['name'],
+                  contextWindow: record['contextWindow'],
+                  maxTokens: record['maxTokens'],
+                  input: record['input'],
+                })
+              }
             }
           }
           if (options.length === 0) {
@@ -411,6 +430,7 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
             )
           }
           const initial = selectPresetModel(preset, options.map(option => option.id)) ?? options[0]!.id
+          const initialOption = options.find(option => option.id === initial)
           const redact = (text: string): string => {
             let result = text
             for (const secret of [apiKey, discoveryKey, keyForRoute]) {
@@ -424,6 +444,9 @@ export function createProviderCommands(deps: ProviderCommandsDeps): ProviderComm
             baseURL: preset.baseUrl,
             ...ref === '' ? {} : { apiKeyEnv: ref },
             model: initial,
+            ...initialOption?.contextWindow === undefined ? {} : { contextWindow: initialOption.contextWindow },
+            ...initialOption?.maxTokens === undefined ? {} : { maxTokens: initialOption.maxTokens },
+            ...initialOption?.input === undefined ? {} : { input: initialOption.input },
             ...catalogRoute && !defaults && !customizedCatalog ? { catalog: true } : {},
             ...defaults ? { presetModels: true } : {},
             asDefault: false,

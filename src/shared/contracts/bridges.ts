@@ -9,6 +9,7 @@
  */
 
 import type { LlmModelInfo } from '@deepseek-ai/dsh-llm'
+import type { ModelModality } from '../providers/model-modalities.js'
 import type { PanelRow } from './contracts.js'
 import type { HookEventName } from './hook-events.js'
 import type {
@@ -38,6 +39,7 @@ export type BuiltinPluginId =
   | 'evolution'
   | 'hooks'
   | 'custom-tools'
+  | 'tool-guardrails'
   | 'prompt-commands'
   | 'magic-keywords'
 
@@ -78,6 +80,8 @@ export interface DeclaredModelInfo {
   readonly id: string
   readonly name?: string
   readonly contextWindow?: number
+  readonly maxTokens?: number
+  readonly inputModalities?: readonly ModelModality[]
 }
 
 /** Host-side provider, model, key and auxiliary configuration API. */

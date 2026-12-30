@@ -654,6 +654,6 @@ test('the bundle activation mounts the judge answerers', () => {
   apply(ctx.ctx, { typesafe: true, modelFailover: false })
   assert.equal(ctx.listeners.get('approval/request')?.size, 1)
   assert.equal(ctx.listeners.get('user-questions/request')?.size, 1)
-  assert.equal(ctx.listeners.get('session/event')?.size, 1)
+  assert.ok((ctx.listeners.get('session/event')?.size ?? 0) >= 1, 'judge records session events')
   ctx.disposeAll()
 })

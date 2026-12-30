@@ -13,7 +13,7 @@ const help = `dsh-pi data [command]   ·   /data opens the terminal data center
   sessions [--archived] [--offset N] [query]
   preview ID | label ID [title] | archive ID | unarchive ID
   providers | models                     Show saved routes and default
-  provider set NAME --base-url URL --model ID [--api API] [--api-key-env REF] [--default]
+  provider set NAME --base-url URL --model ID [--api API] [--api-key-env REF] [--input text,image] [--default]
   provider remove NAME --yes
   model set NAME ID [contextWindow] | model default NAME ID | model remove NAME ID --yes
   keys | key set REF --stdin | key remove REF --yes

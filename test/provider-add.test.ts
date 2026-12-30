@@ -46,6 +46,9 @@ test('rejects missing, malformed and unknown arguments', () => {
   assert.match(error('ok --base-url https://x'), /--model is required/u)
   assert.match(error('ok --base-url https://x --model m --api-key-env lower'), /upper-case/u)
   assert.match(error('ok --base-url https://x --model m --context nope'), /positive integer/u)
+  assert.match(error('ok --base-url https://x --model m --input'), /needs a value/u)
+  assert.match(error('ok --base-url https://x --model m --input audio'), /only text and image/u)
+  assert.match(error('ok --base-url https://x --model m --input ,'), /needs text, image/u)
   assert.match(error('ok --base-url https://x --model m --bogus 1'), /Unknown flag --bogus/u)
   assert.match(error('ok --base-url https://x --model m --api'), /needs a value/u)
 })
@@ -57,6 +60,17 @@ test('omits optional fields when they are absent', () => {
     api: 'openai-completions',
     baseURL: 'http://127.0.0.1:8080/v1',
     models: [{ id: 'm' }],
+  })
+})
+
+test('--input declares request modalities for a custom model in canonical order', () => {
+  const parsed = parseProviderAdd('vision --base-url https://gw.example/v1 --model v1 --input image,text,image')
+  assert.ok('profile' in parsed)
+  assert.deepEqual(parsed.profile.input, ['text', 'image'])
+  assert.deepEqual(providerSettingsValue(parsed.profile), {
+    api: 'openai-completions',
+    baseURL: 'https://gw.example/v1',
+    models: [{ id: 'v1', input: ['text', 'image'] }],
   })
 })
 

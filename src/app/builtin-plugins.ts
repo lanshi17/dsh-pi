@@ -171,6 +171,15 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDefinition[] = [
     enabled: config => config.customTools,
     write: enabled => enabled,
   },
+  boolPlugin(
+    'tool-guardrails',
+    'toolGuardrails',
+    { en: 'Tool guardrails', zh: '工具护栏' },
+    {
+      en: 'Hide image-reading tools on routes without image input and append re-read recovery guidance to failed edit and patch results.',
+      zh: '在不支持图片输入的路由上隐藏图片读取工具，并为失败的编辑与补丁结果附加重新读取的恢复指引。',
+    },
+  ),
   {
     id: 'web-search',
     configKey: 'webSearch',

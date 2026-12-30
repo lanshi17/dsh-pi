@@ -7,8 +7,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Context } from '@deepseek-ai/cordis'
-import type { LlmModelInfo } from '@deepseek-ai/dsh-llm'
-import { mergeDeclaredModels, readDeclaredProviderModels } from '../src/providers/models/model-catalog.ts'
+import type { LlmDiscoveredModel, LlmModelInfo } from '@deepseek-ai/dsh-llm'
+import {
+  mergeDeclaredModels,
+  readDeclaredProviderModels,
+  refreshProviderModels,
+} from '../src/providers/models/model-catalog.ts'
 import { readModelChoices } from '../src/terminal/components/dialogs/dialogs.ts'
 import { registerTerminalBridges } from '../src/app/terminal-bridges.ts'
 import { createFakeContext } from './helpers.js'
@@ -17,10 +21,12 @@ interface FakeOptions {
   readonly providers?: readonly { readonly id: string }[]
   readonly models?: Record<string, readonly LlmModelInfo[]>
   readonly modelsError?: Error
-  readonly directory?: readonly { readonly provider: string; readonly settingsNs: string; readonly settingsPath: readonly string[] }[]
+  readonly directory?: readonly { readonly provider: string; readonly displayName?: string; readonly settingsNs: string; readonly settingsPath: readonly string[] }[]
   readonly settings?: unknown
   readonly settingsThrows?: boolean
   readonly noSettings?: boolean
+  readonly mutateCalls?: unknown[][]
+  readonly discoverModels?: () => Promise<readonly LlmDiscoveredModel[]>
 }
 
 /** One context exposing just what the catalog readers touch. */
@@ -36,11 +42,15 @@ function fakeContext(options: FakeOptions = {}): Context {
       if (options.modelsError !== undefined) throw options.modelsError
       return { provider, id: model, name: model }
     },
+    discoverModels: async () => options.discoverModels === undefined ? [] : [...await options.discoverModels()],
   }
   const settings = {
     describe: () => {
       if (options.settingsThrows === true) throw new Error('settings unavailable')
       return [{ ns: 'llm-pi-ai', value: options.settings, autoGenerate: false, schema: {}, revision: 1, applies: 'live' }]
+    },
+    async mutate(namespace: string, ops: readonly unknown[]): Promise<void> {
+      options.mutateCalls?.push([namespace, ops])
     },
   }
   const services: Record<string, unknown> = { llm }
@@ -105,6 +115,77 @@ test('declared models fill the gaps without shadowing live entries', () => {
   assert.deepEqual(mergeDeclaredModels('fake', [], [{ id: 'only', name: 'Only' }]), [
     { provider: 'fake', id: 'only', name: 'Only' },
   ])
+})
+
+test('declared model metadata keeps input modalities and output caps', () => {
+  const ctx = fakeContext({
+    settings: {
+      providers: {
+        fake: {
+          models: [
+            { id: 'vision', input: ['image', 'text'], maxTokens: 4096 },
+            { id: 'unknown-input', input: ['audio'] },
+          ],
+        },
+      },
+    },
+    directory: fakeDirectory,
+  })
+  const declared = readDeclaredProviderModels(ctx)
+  assert.deepEqual(declared.get('fake'), [
+    { id: 'vision', maxTokens: 4096, inputModalities: ['text', 'image'] },
+    { id: 'unknown-input' },
+  ])
+  assert.deepEqual(mergeDeclaredModels('fake', [], declared.get('fake')), [
+    { provider: 'fake', id: 'vision', name: 'vision', inputModalities: ['text', 'image'] },
+    { provider: 'fake', id: 'unknown-input', name: 'unknown-input' },
+  ])
+})
+
+test('route refresh persists discovered input modalities and output caps', async t => {
+  const previous = process.env['FAKE_ROUTE_KEY']
+  process.env['FAKE_ROUTE_KEY'] = 'test-key'
+  t.after(() => {
+    if (previous === undefined) delete process.env['FAKE_ROUTE_KEY']
+    else process.env['FAKE_ROUTE_KEY'] = previous
+  })
+  const mutateCalls: unknown[][] = []
+  const ctx = fakeContext({
+    providers: [{ id: 'fake' }],
+    directory: [{
+      provider: 'fake',
+      displayName: 'Fake',
+      settingsNs: 'llm-pi-ai',
+      settingsPath: ['providers', 'fake'],
+    }],
+    settings: {
+      providers: {
+        fake: {
+          baseURL: 'https://gw.example/v1',
+          api: 'openai-completions',
+          apiKeyEnv: 'FAKE_ROUTE_KEY',
+          models: [{ id: 'existing' }],
+        },
+      },
+    },
+    mutateCalls,
+    discoverModels: async () => [
+      { id: 'vision', name: 'Vision', contextWindow: 200000, maxTokens: 8192, inputModalities: ['text', 'image'] },
+      { id: 'existing' },
+    ],
+  })
+  assert.deepEqual(await refreshProviderModels(ctx), [])
+  assert.deepEqual(mutateCalls, [[
+    'llm-pi-ai',
+    [{
+      op: 'set',
+      path: ['providers', 'fake', 'models'],
+      value: [
+        { id: 'existing' },
+        { id: 'vision', name: 'Vision', contextWindow: 200000, maxTokens: 8192, input: ['text', 'image'] },
+      ],
+    }],
+  ]])
 })
 
 test('the /model picker lists declared models from a provider that advertises none', async () => {

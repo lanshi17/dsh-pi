@@ -24,6 +24,7 @@ import {
   type SelectItem,
 } from '#omp-tui'
 import { MAX_PROVIDER_KEYS } from '../../../shared/contracts/provider-options.js'
+import type { ModelModality } from '../../../shared/providers/model-modalities.js'
 import { DialogCursor, DialogInput } from './dialog-cursor.ts'
 import { renderDialog, renderFilterRow } from './dialogs.ts'
 import { displayText } from '../../core/text.ts'
@@ -394,6 +395,9 @@ export interface ProviderModelOption {
   readonly id: string
   readonly name?: string
   readonly contextWindow?: number
+  readonly maxTokens?: number
+  /** Declared input modalities, when the catalog or stored profile discloses them. */
+  readonly input?: readonly ModelModality[]
 }
 
 /** Localized strings for the provider onboarding default-model picker. */

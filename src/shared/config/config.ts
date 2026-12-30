@@ -217,6 +217,8 @@ export interface Config {
   swarm?: SwarmConfigInput
   /** Install the `.dsh-pi/hooks.json` shell-hook listeners (trust is still required). */
   hooks?: boolean
+  /** Hide image tools on non-image routes and append recovery hints to failed edit/patch results. */
+  toolGuardrails?: boolean
   /** Load `.dsh-pi/tools/*.js` tool modules (trust is still required). */
   customTools?: boolean
   /** Register the `lsp` tool (language servers from ~/.dsh-pi/lsp.json). */
@@ -418,6 +420,7 @@ const CONFIG_SPEC: Record<keyof Config, FieldSpec> = {
   delegationBudget: pos(12, false, { min: 1, max: 256 }),
   swarm: { kind: 'swarm', fallback: DEFAULT_SWARM_CONFIG, volatile: false },
   hooks: bool(true),
+  toolGuardrails: bool(true),
   customTools: bool(true),
   lsp: bool(true),
   dap: bool(true),

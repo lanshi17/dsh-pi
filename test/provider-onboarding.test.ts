@@ -26,7 +26,7 @@ type DiscoverModels = (
   namespace: string,
   request: Record<string, unknown>,
   signal?: AbortSignal,
-) => Promise<{ id: string; name?: string; contextWindow?: number }[]>
+) => Promise<{ id: string; name?: string; contextWindow?: number; maxTokens?: number; inputModalities?: readonly ('text' | 'image')[] }[]>
 
 function createHarness(options: {
   readonly directory?: readonly { readonly provider: string; readonly displayName: string; readonly declared?: boolean; readonly settingsNs: string; readonly settingsPath: readonly string[] }[]
@@ -221,6 +221,36 @@ test('a packaged preset missing from the installed catalog saves an explicit rou
   await h.tick()
   assert.deepEqual(h.selectedRoutes, ['commandcode/claude-sonnet-5'])
   assert.ok(h.notices.includes('Provider "commandcode" saved and set as the default (commandcode/claude-sonnet-5).'))
+})
+
+test('discovered input modalities and output caps are saved on the route model', async () => {
+  const h = createHarness({
+    discoverModels: async () => [{
+      id: 'claude-sonnet-5',
+      name: 'Claude Sonnet 5',
+      contextWindow: 200_000,
+      maxTokens: 8192,
+      inputModalities: ['text', 'image'],
+    }],
+  })
+  h.commands.openProviderKeyPrompt(h.commands.presetForRoute('commandcode', {}))
+  await h.tick()
+  const prompt = h.active('Add provider · Command Code')
+  h.type(prompt, 'sk-commandcode-test')
+  prompt.component.handleInput?.('\r')
+  await h.tick()
+  await h.tick()
+  assert.deepEqual(h.store['commandcode'], {
+    apiKeyEnv: 'COMMAND_CODE_API_KEY',
+    api: 'openai-responses',
+    baseURL: 'https://api.commandcode.ai/provider/v1',
+    models: [{
+      id: 'claude-sonnet-5',
+      contextWindow: 200_000,
+      maxTokens: 8192,
+      input: ['text', 'image'],
+    }],
+  })
 })
 
 test('pressing Enter during the connectivity check skips discovery and saves the preset default', async () => {

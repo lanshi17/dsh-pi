@@ -40,6 +40,7 @@ import { registerAdvisor } from '../tools/advisor.js'
 import { registerOrchestration } from '../orchestration/index.js'
 import { registerTypesafeJudge } from '../security/judge.js'
 import { registerHooks, registerHooksSettings } from '../security/hooks.js'
+import { registerToolGuardrails } from '../tools/tool-guardrails.js'
 import { registerCustomTools } from '../tools/custom-tools.js'
 import { setSecurityEnabled } from '../security/security.js'
 import { setCollabEnabled } from '../shared/runtime/collab.js'
@@ -234,6 +235,7 @@ export function apply(ctx: Context, input: ConfigInput = {}): void {
     registerHooks(ctx, config, logger)
     registerHooksSettings(ctx, config)
   }
+  if (pluginOn('tool-guardrails')) registerToolGuardrails(ctx, logger)
   const evolution = pluginOn('evolution') ? registerEvolution(ctx, config, logger) : undefined
   if (pluginOn('orchestration')) registerOrchestration(ctx, config)
   setSecurityEnabled(pluginOn('security'))

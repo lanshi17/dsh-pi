@@ -6,6 +6,7 @@
 
 import { DEFAULT_PROVIDER_PROTOCOL } from '../config/provider-namespaces.js'
 import { providerDefaults } from './provider-catalog.js'
+import { isModelModality, normalizeModelModalities, type ModelModality } from './model-modalities.js'
 
 export function validProviderUrl(value: string): boolean {
   const url = URL.parse(value)
@@ -30,6 +31,8 @@ export interface ProviderAddProfile {
   readonly presetModels?: boolean
   readonly contextWindow?: number
   readonly maxTokens?: number
+  /** Request input modalities declared for the route's model entries; omitted leaves provider defaults in force. */
+  readonly input?: readonly ModelModality[]
   /** Also make this route the default model for new sessions. */
   readonly asDefault?: boolean
 }
@@ -37,7 +40,7 @@ export interface ProviderAddProfile {
 /** Parse outcome. */
 export type ProviderAddResult = { readonly profile: ProviderAddProfile } | { readonly error: string }
 
-const USAGE = 'Usage: /provider add <name> --base-url <url> --model <id> [--api <protocol>] [--api-key-env <ENV>] [--display <name>] [--context <tokens>] [--max-tokens <tokens>]'
+const USAGE = 'Usage: /provider add <name> --base-url <url> --model <id> [--api <protocol>] [--api-key-env <ENV>] [--display <name>] [--context <tokens>] [--max-tokens <tokens>] [--input text,image]'
 
 /** Split arguments on whitespace, honoring single and double quotes. */
 function tokenize(raw: string): string[] {
@@ -123,7 +126,16 @@ export function parseProviderAdd(raw: string | readonly string[]): ProviderAddRe
     if (typeof parsed === 'string') return { error: parsed }
     maxTokens = parsed
   }
-  const known = new Set(['base-url', 'model', 'api', 'api-key-env', 'display', 'context', 'max-tokens', 'default'])
+  let input: readonly ModelModality[] | undefined
+  const modalities = flags.get('input')
+  if (modalities !== undefined) {
+    const parts = modalities.split(',').map(part => part.trim()).filter(part => part !== '')
+    const invalid = parts.find(part => !isModelModality(part))
+    if (parts.length === 0) return { error: '--input needs text, image, or text,image.' }
+    if (invalid !== undefined) return { error: `--input accepts only text and image, not "${invalid}".` }
+    input = normalizeModelModalities(parts)
+  }
+  const known = new Set(['base-url', 'model', 'api', 'api-key-env', 'display', 'context', 'max-tokens', 'input', 'default'])
   for (const flag of flags.keys()) if (!known.has(flag)) return { error: `Unknown flag --${flag}. ${USAGE}` }
   return {
     profile: {
@@ -135,6 +147,7 @@ export function parseProviderAdd(raw: string | readonly string[]): ProviderAddRe
       model,
       ...contextWindow === undefined ? {} : { contextWindow },
       ...maxTokens === undefined ? {} : { maxTokens },
+      ...input === undefined ? {} : { input },
       ...flags.has('default') ? { asDefault: true } : {},
     },
   }
@@ -155,14 +168,19 @@ export function providerSettingsValue(profile: ProviderAddProfile): Record<strin
     ...profile.apiKeyEnv === undefined ? {} : { apiKeyEnv: profile.apiKeyEnv },
     api: profile.api,
     baseURL: profile.baseURL,
-    models: entries.map(({ id }) => ({
-      id,
-      ...defaults?.models.some(model => model.id === id) ? {
-        contextWindow: defaults.contextWindow, reasoningEfforts: { ...defaults.reasoningEfforts }, input: ['text', 'image'],
-      } : {},
-      ...profile.contextWindow === undefined ? {} : { contextWindow: profile.contextWindow },
-      ...profile.maxTokens === undefined ? {} : { maxTokens: profile.maxTokens },
-    })),
+    models: entries.map(({ id }) => {
+      const packagedDefault = defaults?.models.some(model => model.id === id) ?? false
+      const declaredInput = packagedDefault ? ['text', 'image'] as const : profile.input
+      return {
+        id,
+        ...packagedDefault ? {
+          contextWindow: defaults!.contextWindow, reasoningEfforts: { ...defaults!.reasoningEfforts },
+        } : {},
+        ...declaredInput === undefined ? {} : { input: [...declaredInput] },
+        ...profile.contextWindow === undefined ? {} : { contextWindow: profile.contextWindow },
+        ...profile.maxTokens === undefined ? {} : { maxTokens: profile.maxTokens },
+      }
+    }),
   }
 }
 

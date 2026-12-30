@@ -20,6 +20,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { credentialRef } from '@deepseek-ai/dsh-credentials'
 import type { LlmConfigurableProvider, LlmDiscoveredModel, LlmModelInfo } from '@deepseek-ai/dsh-llm'
 import { PI_AI_NAMESPACE } from '../../shared/config/provider-namespaces.js'
+import { normalizeModelModalities, type ModelModality } from '../../shared/providers/model-modalities.js'
 import { attemptKeyFor } from '../../shared/providers/provider-key-attempt.js'
 import { getService } from '../../shared/contracts/services.js'
 import { isRecord } from '../../shared/contracts/guards.js'
@@ -37,6 +38,19 @@ export interface DeclaredModel {
   readonly name?: string
   /** Context window from the profile, when it sets one. */
   readonly contextWindow?: number
+  /** Maximum output tokens from the profile, when it sets one. */
+  readonly maxTokens?: number
+  /** Request input modalities the profile declares; absent leaves adapter inheritance in force. */
+  readonly inputModalities?: readonly ModelModality[]
+}
+
+/** One model entry as the `llm-pi-ai` profile stores it. */
+interface StoredModel {
+  readonly id: string
+  readonly name?: string
+  readonly contextWindow?: number
+  readonly maxTokens?: number
+  readonly input?: readonly ModelModality[]
 }
 
 /** The slice of the LLM service this module reads. */
@@ -49,12 +63,12 @@ interface SettingsLike {
   describe(options?: { readonly redactSecrets?: boolean }): readonly { readonly ns: string; readonly value: unknown }[]
 }
 
-/** Parse the `models` array of one provider profile. */
-function declaredModelsOf(profile: unknown): DeclaredModel[] {
+/** Parse the `models` array of one provider profile into stored entries. */
+function storedModelsOf(profile: unknown): StoredModel[] {
   if (!isRecord(profile)) return []
   const raw = profile['models']
   if (!Array.isArray(raw)) return []
-  const models: DeclaredModel[] = []
+  const models: StoredModel[] = []
   const seen = new Set<string>()
   for (const entry of raw) {
     if (!isRecord(entry)) continue
@@ -63,13 +77,28 @@ function declaredModelsOf(profile: unknown): DeclaredModel[] {
     seen.add(id)
     const name = entry['name']
     const contextWindow = entry['contextWindow']
+    const maxTokens = entry['maxTokens']
+    const input = normalizeModelModalities(entry['input'])
     models.push({
       id,
       ...typeof name === 'string' && name !== '' ? { name } : {},
       ...typeof contextWindow === 'number' && Number.isFinite(contextWindow) && contextWindow > 0 ? { contextWindow } : {},
+      ...typeof maxTokens === 'number' && Number.isFinite(maxTokens) && maxTokens > 0 ? { maxTokens } : {},
+      ...input === undefined ? {} : { input },
     })
   }
   return models
+}
+
+/** Project stored profile entries into the LLM catalog vocabulary. */
+function declaredModelsOf(profile: unknown): DeclaredModel[] {
+  return storedModelsOf(profile).map(model => ({
+    id: model.id,
+    ...model.name === undefined ? {} : { name: model.name },
+    ...model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow },
+    ...model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens },
+    ...model.input === undefined ? {} : { inputModalities: model.input },
+  }))
 }
 
 /** Read every model the stored provider profiles declare, keyed by route; a profile that declares no `models` (an installed pi-ai catalog route that inherits its list) contributes nothing here; its adapter is still the only source; a missing settings service, an unreadable namespace or a malformed profile degrades to an empty map: selectors keep whatever the adapters advertise; ctx is host context carrying the LLM and settings services; returns declared models per provider route. */
@@ -159,14 +188,18 @@ async function refreshRoute(ctx: Context, provider: LlmConfigurableProvider, roo
  * @param declared - what the profile already declares.
  * @returns the new models in advertised order.
  */
-function undeclaredModels(advertised: readonly LlmDiscoveredModel[], declared: readonly DeclaredModel[]): DeclaredModel[] {
+function undeclaredModels(advertised: readonly LlmDiscoveredModel[], declared: readonly DeclaredModel[]): StoredModel[] {
   const known = new Set(declared.map(model => model.id))
-  return advertised.filter(model => !known.has(model.id)).map(({ id, name, contextWindow, maxTokens }) => ({
-    id,
-    ...(name !== undefined && { name }),
-    ...(contextWindow !== undefined && { contextWindow }),
-    ...(maxTokens !== undefined && { maxTokens }),
-  }))
+  return advertised.filter(model => !known.has(model.id)).map(({ id, name, contextWindow, maxTokens, inputModalities }) => {
+    const input = normalizeModelModalities(inputModalities)
+    return {
+      id,
+      ...(name !== undefined && { name }),
+      ...(contextWindow !== undefined && { contextWindow }),
+      ...(maxTokens !== undefined && { maxTokens }),
+      ...(input !== undefined && { input }),
+    }
+  })
 }
 
 /**
@@ -197,7 +230,12 @@ export function mergeDeclaredModels(
   for (const model of declared) {
     if (seen.has(model.id)) continue
     seen.add(model.id)
-    models.push({ provider, id: model.id, name: model.name ?? model.id })
+    models.push({
+      provider,
+      id: model.id,
+      name: model.name ?? model.id,
+      ...model.inputModalities === undefined ? {} : { inputModalities: [...model.inputModalities] },
+    })
   }
   return models
 }

@@ -154,7 +154,7 @@ apply` until then.
 
 Built-in plugins: Orchestration & swarm, TypeSafe judge, DeepSeek provider
 extensions, LSP tool, DAP tool, Browser tool, DevLex terminology, Hooks, Custom
-tools, Web search fallback, OCR, Security scans, Collab viewer, Self-evolution,
+tools, Tool guardrails, Web search fallback, OCR, Security scans, Collab viewer, Self-evolution,
 Advisor, Prompt commands, Magic keywords. External profile packages remain
 installable and searchable through `/marketplace search|install|remove`.
 
