@@ -96,13 +96,13 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   const rejected = run(['setup'], env)
   assert.equal(rejected.status, 1)
   assert.match(rejected.stderr, /DSH 0\.3\.0-rc\.4 is unsupported.*dsh-pi update-dsh/u)
-  for (const target of ['0.3.0-rc.4', '0.4.0-alpha.0', '0.4.0-alpha.1', '0.4.0-alpha.2', '0.4.0-rc.0', '0.4.0-rc.1', '0.5.0', 'not-a-version']) {
+  for (const target of ['0.3.0-rc.4', '0.4.1-alpha.1', '0.5.0', 'not-a-version']) {
     const unsupported = update({ LATEST: target })
     assert.equal(unsupported.status, 1, target)
-    assert.match(unsupported.stderr, /supported preview line/u)
+    assert.match(unsupported.stderr, /supported 0\.4 line/u)
   }
   for (const TAGS_JSON of ['[]', '{"stable":"0.3.0-rc.4"}', '{"alpha":"0.5.0"}']) {
-    assert.match(update({ TAGS_JSON }).stderr, /supported preview line/u)
+    assert.match(update({ TAGS_JSON }).stderr, /supported 0\.4 line/u)
   }
   assert.equal(existsSync(installs), false)
 
@@ -128,6 +128,10 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   const mixed = update({ TAGS_JSON: '{"latest":"0.3.0-rc.4","alpha":"0.4.0-rc.2"}' })
   assert.equal(mixed.status, 0, mixed.stderr)
   assert.equal(version(), '0.4.0-rc.2')
+
+  const prerelease = update({ LATEST: '0.4.0-alpha.1' })
+  assert.equal(prerelease.status, 0, prerelease.stderr)
+  assert.equal(version(), '0.4.0-alpha.1')
 })
 
 test('interactive startup checks for updates, keeps a runnable host offline, and respects overrides', { skip: process.platform === 'win32' }, t => {

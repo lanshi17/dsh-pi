@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { compatibleDshVersion } from '../bin/dsh-child.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
-const REQUIRED_DSH_RANGE = '>=0.4.0-rc.2 <0.5.0'
+const REQUIRED_DSH_RANGE = '>=0.4.0-0 <0.5.0'
 
 /** A real launcher rooted in the temporary install. No production data-directory override. */
 export function installedLauncher(dir: string): string {
