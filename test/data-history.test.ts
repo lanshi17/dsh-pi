@@ -24,7 +24,7 @@ function home(t: TestContext) {
 async function fixture(t: TestContext) {
   home(t)
   const ctx = new Context()
-  await ctx.plugin(sqlite)
+  await ctx.use(sqlite)
   t.after(() => ctx.fiber.dispose())
   return ctx.sessionPersistence
 }

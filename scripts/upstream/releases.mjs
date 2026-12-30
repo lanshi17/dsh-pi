@@ -35,7 +35,9 @@ export function pinned(pkg, channel) {
     for (const [name, range] of Object.entries(pkg.peerDependencies)) {
       if (core(name) && (!packages.includes(name) || range !== pkg.engines.dsh)) throw new Error(`DSH peer mismatch: ${name}`)
     }
-    if (!compatibleDshVersion(current) || !semver.satisfies(current, pkg.engines.dsh)) throw new Error(`Unsupported DSH pin ${current}`)
+    if (!compatibleDshVersion(current) || !semver.satisfies(current, pkg.engines.dsh, { includePrerelease: true })) {
+      throw new Error(`Unsupported DSH pin ${current}`)
+    }
   }
   return { current, packages }
 }
@@ -69,7 +71,7 @@ export async function plan(pkg, channel, requested, lookup = registry) {
     // the registry's stable `latest` tag, which may still be on 0.3.x.
     const eligible = Object.keys(index.versions).filter(version =>
       semver.valid(version) && !index.versions[version].deprecated && compatibleDshVersion(version))
-    candidate = semver.maxSatisfying(eligible, range)
+    candidate = semver.maxSatisfying(eligible, range, { includePrerelease: true })
     latest = candidate ?? index['dist-tags']?.latest
   }
   const target = requested === 'latest'
@@ -80,7 +82,7 @@ export async function plan(pkg, channel, requested, lookup = registry) {
   if (semver.lt(target, current)) issues.push('Downgrades require manual review')
   if (channel === 'omp') {
     if (!semver.satisfies(target, range) || semver.prerelease(target)) issues.push(`OMP ${target} is outside the stable range ${range}`)
-  } else if (!compatibleDshVersion(target) || !semver.satisfies(target, pkg.engines.dsh)) {
+  } else if (!compatibleDshVersion(target) || !semver.satisfies(target, pkg.engines.dsh, { includePrerelease: true })) {
     issues.push(`DSH ${target} is outside ${pkg.engines.dsh}`)
   }
   const release = index.versions[target]

@@ -19,6 +19,9 @@ lib/
 !.env.example
 .probe
 
+# Interpreted Python sources are not part of this repository.
+*.py
+
 
 # Port test fixtures intentionally mirror host layouts (node_modules, lib,
 # .dsh-pi) as checked-in data; keep those fixture directories trackable.
