@@ -12,7 +12,7 @@
 
 在同一个终端里审阅 Git 差异、就地运行测试、体验模型驱动的 `Tab` / `→` 幽灵预测补全、实时查看 Token 与 KV 缓存命中率、管理加密凭据，并调度多智能体工作流——交互终端、print/JSON、RPC、SDK 与 ACP 共用同一智能体内核。
 
-![dsh-pi v0.20.0 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash-fast 核对 @shipping.mjs 并输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
+![dsh-pi v0.18.0-rc.4 中文实机演示：/git diff 查看包邮条件改动，!bun 运行边界测试，真实调用 deepseek-v4.1-flash-fast 核对 @shipping.mjs 并输出汇总表格](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.zh-CN.gif)
 
 *真机实录（`deepseek-v4.1-flash-fast`）：先用 `/git diff` 查看 `>` 改为 `>=` 的 1 字符改动，再运行 `!bun shipping.test.mjs` 验证 `49→5`、`50→0`、`51→0` 三档订单，最后引用 `@shipping.mjs` 让模型核对边界并输出 Markdown 汇总表格。*
 
@@ -28,6 +28,7 @@
 - **内置供应商目录与 DeepSeek 原生接口**：支持 DeepSeek Responses、Anthropic Messages 与 OpenAI 兼容路由；`/provider add` 搜索目录、遮罩录入一个或多个 API 密钥至 AES-256-GCM 加密库（鉴权失败、额度用尽、限流或上游服务失败时先轮换下一把密钥，再进入其他重试），保存后打开可搜索的默认模型选择器，由你选择新会话使用的模型。内置供应商只填密钥；自定义地址与模型通过 `~/.dsh-pi/agent/models.yml` 注入。
 - **文档 OCR 与 11 引擎联网搜索**：通过 `/settings ocr` 与 `/settings search` 实时配置 DeepSeek OCR、MinerU（自建 `/file_parse`、官方 `precise` Token 接口或免 Token 的 `agent` 云端预设）、PaddleOCR（自建 `/layout-parsing`/`/ocr` 或需 Token 的 `cloud` PaddleOCR-VL 任务预设），以及多引擎回退搜索链。
 - **DevLex 术语检索插件**：**DevLex 术语检索**内置插件默认启用（可在 `/marketplace` 切换），通过 `~/.dsh-pi/devlex.json`（或 `DEVLEX_ROOT` 指定的 DevLex 检出目录）连接 DevLex MCP 服务，注册模型可调用的 `devlex` 工具。可将开发者黑话、口语描述与 UI/UX 现象解析为规范概念和英文检索关键词，用于代码检索与技术问答；反向模式将目标效果转换为 GitHub、Dribbble、Behance、Awwwards 检索关键词。
+- **自进化服务**：**自进化**内置插件默认启用（可在 `/marketplace` 切换），提供 `/dsh evolve` 与 `dsh_evolve`，通过 SkillRegistry 检出目录的版本化候选、审批与落地流程，提出、验证并评估系统提示词和技能库候选改动。
 - **数据中心与多智能体编排**：`/data` 集中管理跨工作区会话、快照备份与加密供应商密钥，`/secrets` 仅临时保存当前会话的密钥或密码；`/supervisor`、`/team` 与 `dsh_decide`/`dsh_dispatch`/`dsh_assess` 驱动原生子智能体协作。
 - **插件市场**：`/marketplace` 打开插件市场页面。内置插件随包安装且默认启用，选中后按 Enter 可停用或重新启用，重启 dsh-pi 后生效。可通过「联网搜索 dsh-plugin…」或 `/marketplace search <文字>` 经 HTTPS 查询社区 dsh-plugin 插件目录，确认后调用 `dsh plugin --profile dsh-pi add <spec>` 安装；`/marketplace install|remove` 仍按精确包名管理。
 - **统一配置中心**：`/config` 打开一个铺满整个视口的全屏 TUI 管理页面，统一管理设置、供应商、模型、插件以及数据中心等其他管理面板。`1–5`、`Tab` 或 `←/→` 切换分区，`Enter` 修改当前行；`/config providers` 等直接进入指定分区。
@@ -37,25 +38,25 @@
 
 ## 实机演示
 
-以下所有动图均来自隔离环境下真实 `dsh-pi v0.20.0` 终端录制；对话演示实时运行在 `deepseek-v4.1-flash-fast` 上。
+以下所有动图均来自隔离环境下真实 `dsh-pi v0.18.0-rc.4` 终端录制；对话演示实时运行在 `deepseek-v4.1-flash-fast` 上。
 
 ### 1. 文件预览与 Git 改动浏览（`F4` / `/changes` / `/preview`）
 
 按 `F4` 或输入 `/changes` 在主界面右侧三分之一栏浏览已暂存、未暂存与未跟踪文件；任务完成且产生文件改动时，该栏默认自动打开本轮改动：`Tab` 切换补丁和磁盘上的当前原文；`/preview README.md` 打开排版后的 Markdown，按 `m` 切换带行号源码，`/preview README.md:11` 直接跳到第 11 行，`Esc` 关闭并回到草稿，全程不提交草稿。
 
-![dsh-pi v0.20.0 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
+![dsh-pi v0.18.0-rc.4 中文实机演示：F4 Git 改动列表、Tab 切换补丁与原文、/preview Markdown 与源码切换](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.zh-CN.gif)
 
 ### 2. 模型预测幽灵补全（`Tab` / `→` 一键填充并执行）
 
-首轮解释完 `shipping.mjs` 为何在恰好 $50 时仍收 $5，并建议把 `>` 改成 `>=` 后，模型自动在输入框预测下一句（`现在改文件，把 > 改成 >= · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实执行 `Edit` 并用内联 `Bash` 验证 `49.99→5`、`50→0`、`50.01→0`，右侧自动打开「任务改动」面板；`Tab` 在补丁与原文间切换。
+首轮解释完 `shipping.mjs` 为何在恰好 $50 时仍收 $5，并建议把 `>` 改成 `>=` 后，模型自动在输入框预测下一句（`现在按你说的改文件吧。 · Tab 填充`）。按 `Tab` 填入、回车提交后，智能体真实执行 `Edit` 并用内联 `Bash` 验证 `49.99`、`50`、`51` 三档（输出 `5 0 0`），右侧自动打开「任务改动」面板；`Tab` 在补丁与原文间切换。
 
-![dsh-pi v0.20.0 中文实机演示：模型预测下一句、按 Tab 填充、真实修改 shipping.mjs 并自动打开任务改动面板](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
+![dsh-pi v0.18.0-rc.4 中文实机演示：模型预测下一句、按 Tab 填充、真实修改 shipping.mjs 并自动打开任务改动面板](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.zh-CN.gif)
 
 ### 3. 实时会话侧栏、统一配置中心、插件市场与诊断面板
 
 先用一句话解释 `shipping.mjs`，再依次演示 `Ctrl+B` 右侧会话面板、`/context` 上下文占用构成、`/config` 统一配置中心的五个分页（设置、供应商、模型、插件、高级）、`/marketplace` 插件市场（内置插件与联网搜索 dsh-plugin 入口），以及 `/dsh stats`（DSH 统计）与 `/status`（会话状态）全视口页面。
 
-![dsh-pi v0.20.0 中文实机演示：Ctrl+B 侧栏、/context、/config 配置中心分页、/marketplace 插件市场、/dsh stats 与 /status 页面巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
+![dsh-pi v0.18.0-rc.4 中文实机演示：Ctrl+B 侧栏、/context、/config 配置中心分页、/marketplace 插件市场、/dsh stats 与 /status 页面巡览](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-panels.zh-CN.gif)
 
 ### 4. 供应商目录引导与遮罩密钥录入
 

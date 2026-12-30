@@ -12,6 +12,7 @@ Release candidate on the DSH 0.4 line, pairing DSH `0.4.1-alpha.1` with OMP `19.
 
 ### Changed
 
+- Refresh the English and Chinese live demos and welcome capture for `dsh-pi v0.18.0-rc.4` (`deepseek-v4.1-flash-fast`): `/git diff` and inline `!bun shipping.test.mjs` review, `F4` Git changes with `/preview` Markdown and source jumps, prompt prediction with a real `Edit` plus inline `Bash` verification and automatic Task edits, a `/config` center and `/marketplace` tour, and provider onboarding.
 - Interactive startup now keeps any installed DSH within the supported `0.4` range and never forces a newer compatible DSH or published dsh-pi self-update; an older compatible runtime such as DSH `0.4.0` with OMP `19.x` continues to start normally. Automatic managed DSH installation only runs when no compatible host is available, while updates remain explicit through `dsh-pi update` and `dsh-pi update-dsh`.
 - Lower the DSH compatibility floor to the full 0.4 line (`>=0.4.0-0 <0.5.0-0`): accept every 0.4 prerelease (alpha/rc) and stable 0.4.x release while the launcher, doctor and docs report a `0.4.0` minimum.
 - Adapt to DSH `0.4.1-alpha.1` with Cordis `4.3.1-alpha.1` and Schemastery `3.21.1-alpha.1`: move all pinned DSH packages together, make release planning prerelease-aware, migrate dsh-pi plugin registration to `ctx.use`, wait for the `agentLoop` service before the terminal creates its session, and refresh docs and fixtures for the new line.

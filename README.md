@@ -12,7 +12,7 @@
 
 Review Git diffs, run workspace tests inline, predict your next prompt with `Tab` ghost completion, inspect live token & KV-cache usage, manage encrypted credentials, and run multi-agent workflows—all inside one responsive terminal that shares the same agent loop across interactive TUI, print/JSON, RPC, SDK, and ACP.
 
-![Live dsh-pi v0.20.0 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash-fast conversation about @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
+![Live dsh-pi v0.18.0-rc.4 walkthrough: /git diff, inline !bun test execution, and a real deepseek-v4.1-flash-fast conversation about @shipping.mjs](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-review.gif)
 
 *Real-machine capture (`deepseek-v4.1-flash-fast`): `/git diff` inspects a one-character change (`>` → `>=`), `!bun shipping.test.mjs` verifies `49→5`, `50→0`, `51→0` inline, and the agent reads `@shipping.mjs` and summarizes the boundary table.*
 
@@ -34,6 +34,7 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 - **Live OCR & 11-Engine Web Search** — The **OCR** and **Web search fallback** built-in plugins are enabled by default (toggle them from `/marketplace`); configure DeepSeek OCR, MinerU (self-hosted `/file_parse`, official `precise` token API, or keyless `agent` cloud preset), or PaddleOCR (self-hosted `/layout-parsing`/`/ocr` or token `cloud` PaddleOCR-VL jobs preset) via `/settings ocr`, and the built-in multi-engine `web_search` fallback (Exa, Tavily, SerpApi, Semantic Scholar, OpenAlex, Startpage, DuckDuckGo, Ecosia, Google, Mojeek, Bing) via `/settings search`.
 - **DevLex Terminology Plugin** — The **DevLex terminology** built-in plugin (enabled by default; toggle from `/marketplace`) connects to the DevLex MCP server through `~/.dsh-pi/devlex.json` (or a `DEVLEX_ROOT` checkout) and exposes the model-callable `devlex` tool. Resolve developer jargon, colloquial descriptions and UI/UX symptoms to canonical concepts and English search keywords for code retrieval and technical Q&A, or use reverse mode to turn a desired effect into search keywords for GitHub, Dribbble, Behance and Awwwards.
 - **Self-Evolution Service** — The **Self-evolution** built-in plugin is enabled by default (toggle from `/marketplace`) and adds `/dsh evolve` and `dsh_evolve` for proposing, validating and evaluating system-prompt and skill-library candidates through a SkillRegistry checkout's versioned candidate/approval/materialization pipeline.
+- **Goal Round Compaction** — The **Goal round compaction** built-in plugin is enabled by default (toggle from `/marketplace`): after each admitted `/goal` continuation round reaches idle, the host runs idle context compaction (`ctx.compaction.compactNow`) before the next automatic round starts, keeping long autonomous objectives inside the context window. Completed, paused or blocked goals and goals with no remaining rounds skip the extra compaction.
 - **Encrypted Data Center & Multi-Agent Orchestration** — Manage cross-workspace sessions, backups, routes, and encrypted provider keys in `/data`; keep temporary session-only secrets in `/secrets`; the **Orchestration & swarm** built-in plugin is enabled by default (toggle from `/marketplace`) and coordinates subagents with `/supervisor`, `/team`, `dsh_decide`, `dsh_dispatch`, and `dsh_assess`.
 - **Hooks** — The **Hooks** built-in plugin is enabled by default (toggle from `/marketplace`); `.dsh-pi/hooks.json` shell hooks are then inspected and trusted/re-voked with `/hooks`, and `/settings hooks` edits the hooks switch and per-event filters.
 
@@ -41,19 +42,19 @@ Review Git diffs, run workspace tests inline, predict your next prompt with `Tab
 
 ## Live Demos
 
-Every recording below is captured directly from real `dsh-pi v0.20.0` PTY sessions; conversation demos run live on `deepseek-v4.1-flash-fast`.
+Every recording below is captured directly from real `dsh-pi v0.18.0-rc.4` PTY sessions; conversation demos run live on `deepseek-v4.1-flash-fast`.
 
 ### 1. File Previews & Git Change Review (`F4`, `/changes`, `/preview`)
 
 Press `F4` or run `/changes` to review staged, unstaged and untracked files in the embedded right-hand panel (one third of the screen); completed tasks open their changed files there automatically. `Tab` switches between the patch and the file currently on disk, `/preview README.md` opens formatted Markdown, `m` toggles numbered source, and `/preview README.md:11` jumps straight to a line—all without submitting the draft.
 
-![Real-machine demo of v0.20.0 F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
+![Real-machine demo of v0.18.0-rc.4 F4 Git changes, Tab patch/file switching, /preview Markdown and source toggle](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-previews.gif)
 
 ### 2. Model-Generated Prompt Prediction (`Tab` / `→` Ghost Completion)
 
-After the model explains why `shipping.mjs` charges $5 at exactly $50 and suggests switching `>` to `>=`, `dsh-pi` predicts the next follow-up (`Apply that change. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real `Edit` plus inline `Bash` verification (`49.99 → 5`, `50 → 0`, `50.01 → 0`), then opens this turn's changed file in the embedded **Task edits** panel; `Tab` switches between patch and source.
+After the model explains why `shipping.mjs` charges $5 at exactly $50 and suggests switching `>` to `>=`, `dsh-pi` predicts the next follow-up (`Apply that change now. · Tab`) directly inside the composer. One `Tab` fills it and `Enter` executes a real `Edit` plus inline `Bash` verification (`49.99 → 5`, `50 → 0`, `50.01 → 0`), then opens this turn's changed file in the embedded **Task edits** panel; `Tab` switches between patch and source.
 
-![Real-machine demo of v0.20.0 model-generated prompt prediction, Tab acceptance, inline Edit + Bash verification, and automatic Task edits panel](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
+![Real-machine demo of v0.18.0-rc.4 model-generated prompt prediction, Tab acceptance, inline Edit + Bash verification, and automatic Task edits panel](https://raw.githubusercontent.com/lanshi17/dsh-pi/master/docs/assets/demo-predict.gif)
 
 ### 3. Live Side Panel, Unified Configuration Center, Marketplace & Diagnostics
 
