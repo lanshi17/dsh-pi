@@ -42,7 +42,7 @@ import {
   type SlashCommand,
   type TerminalAppearance,
 } from '#omp-tui'
-import { Context, type Fiber, type FiberState } from '@deepseek-ai/cordis'
+import { Context, type Fiber } from '@deepseek-ai/cordis'
 import { pluginRoot, pluginVersion } from '../../shared/config/version.js'
 import { closestMatches, joinChoices } from '../../shared/text/suggest.js'
 import { PI_COMPLETION_HINT } from '../../shared/text/pi-grammar.js'
@@ -327,9 +327,6 @@ const contextModule = lazyModule(() => import('../chat/session/context.ts'))
 const statusRowsModule = lazyModule(() => import('../chat/session/status.ts'))
 const statusDialogModule = lazyModule(() => import('../components/dialogs/status-info.ts'))
 
-/** First terminal Cordis state: FAILED, DISPOSED, and UNLOADING are unusable. */
-const FIBER_FAILED = 3 as FiberState.FAILED
-
 declare module '@deepseek-ai/cordis' {
   interface Context {
     /** Terminal-only interaction service, available only while a TUI is mounted. */
@@ -376,7 +373,7 @@ export const TUI_GOODBYE_MESSAGE_KEY = 'tuiGoodbyeMessage'
 export const INITIAL_SKILL_KEY = 'tuiInitialSkill'
 
 export const name = 'ui-tui'
-export const inject = ['agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'jobs', 'goals']
+export const inject = ['agentLoop', 'agents', 'sessions', 'commands', 'userQuestions', 'tools', 'llm', 'systemPrompt', 'tokenMeter', 'tuiPrompt', 'jobs', 'goals']
 
 /** Model guidance for path-only file references selected through the TUI. */
 export const FILE_REFERENCE_PROMPT = loadPrompt('file-reference')
@@ -1763,7 +1760,7 @@ export function createTuiChat(
   // terminal fiber states still exclude failed, closing, and closed providers.
   const sessionQueryService = (): SessionQueryEngine | undefined => {
     const implementation = ctx.reflect._getImpl('sessionQuery', false)
-    if (implementation === undefined || implementation.ctx.fiber.state >= FIBER_FAILED) return undefined
+    if (implementation === undefined || !implementation.ctx.fiber.isLive) return undefined
     return ctx.get('sessionQuery', false)
   }
   const resume = createResumeController({

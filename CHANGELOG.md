@@ -2,6 +2,19 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
+## [0.18.0-rc.4] — 2026-12-30
+
+Release candidate on the DSH 0.4 line, pairing DSH `0.4.1-alpha.1` with OMP `19.8.16` and published to both the preview (`next`) and stable (`latest`) channels.
+
+### Added
+
+- Add the **Goal round compaction** built-in plugin (`goalRoundCompaction`, enabled by default): after each admitted `/goal` continuation round reaches idle, trigger idle context compaction through `ctx.compaction.compactNow` before the next automatic round starts, so long autonomous goals do not overflow the context window. Completed, paused or blocked goals and goals with no remaining rounds are skipped, and a missing compaction service degrades to a no-op.
+
+### Changed
+
+- Lower the DSH compatibility floor to the full 0.4 line (`>=0.4.0-0 <0.5.0-0`): accept every 0.4 prerelease (alpha/rc) and stable 0.4.x release while the launcher, doctor and docs report a `0.4.0` minimum.
+- Adapt to DSH `0.4.1-alpha.1` with Cordis `4.3.1-alpha.1` and Schemastery `3.21.1-alpha.1`: move all pinned DSH packages together, make release planning prerelease-aware, migrate dsh-pi plugin registration to `ctx.use`, wait for the `agentLoop` service before the terminal creates its session, and refresh docs and fixtures for the new line.
+
 ## [0.18.0-rc.3] — 2026-12-29
 
 Release candidate on the DSH 0.4 preview line, pairing DSH `0.4.0-rc.2` with OMP `19.8.16` and published to both the preview (`next`) and stable (`latest`) channels.

@@ -365,7 +365,7 @@ async function realRotationRuntime(options: {
   readonly reject: (provider: string, key: string) => boolean
 }): Promise<{ readonly ctx: Context; readonly adapter: RealKeyAdapter }> {
   const ctx = new Context()
-  await ctx.plugin(LlmRuntime)
+  await ctx.use(LlmRuntime)
   ctx.provide('settings' as never, {
     describe: () => [{ ns: 'llm-pi-ai', value: { providers: options.profiles } }],
   } as never)

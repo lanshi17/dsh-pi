@@ -29,7 +29,7 @@ function home(t: TestContext): string {
 }
 
 async function mount(t: TestContext, ctx = new Context()) {
-  await ctx.plugin(SqliteCredentialProvider)
+  await ctx.use(SqliteCredentialProvider)
   t.after(() => ctx.fiber.dispose())
   return ctx.credentials
 }

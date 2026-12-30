@@ -96,6 +96,15 @@ export const BUILTIN_PLUGINS: readonly BuiltinPluginDefinition[] = [
       zh: '同一模型先逐把轮换供应商 API 密钥；全部密钥失效或额度用尽后，切换到下一个提供同一模型的供应商。',
     },
   ),
+  boolPlugin(
+    'goal-round-compaction',
+    'goalRoundCompaction',
+    { en: 'Goal round compaction', zh: '目标轮次压缩' },
+    {
+      en: 'Compact context after every /goal continuation round so long autonomous goals stay inside the context window.',
+      zh: '每次 /goal 续行轮次结束后触发上下文压缩，避免长目标回合溢出上下文窗口。',
+    },
+  ),
   {
     id: 'lsp',
     configKey: 'lsp',

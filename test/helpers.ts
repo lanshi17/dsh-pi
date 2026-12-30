@@ -103,7 +103,7 @@ export function createFakeContext(services: Record<string, unknown> = {}): FakeC
     bail(event: string, ...args: unknown[]): unknown {
       for (const listener of listeners.get(event) ?? []) {
         const result = listener(...args)
-        if (result !== undefined) return result
+        if (result !== undefined && result !== null) return result
       }
       return undefined
     },
@@ -121,7 +121,7 @@ export function createFakeContext(services: Record<string, unknown> = {}): FakeC
     bail(event: string, ...args: unknown[]): unknown {
       for (const listener of listeners.get(event) ?? []) {
         const result = listener(...args)
-        if (result !== undefined) return result
+        if (result !== undefined && result !== null) return result
       }
       return undefined
     },

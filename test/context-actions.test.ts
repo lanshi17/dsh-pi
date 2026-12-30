@@ -23,10 +23,10 @@ const append = { surfaceOp: 'append' } as const
 async function liveContext(t: { after(fn: () => Promise<void> | void): void }): Promise<Context> {
   const ctx = new Context()
   t.after(() => ctx.fiber.dispose())
-  await ctx.plugin(PersistedSessionDataService)
-  await ctx.plugin(SessionStore)
-  await ctx.plugin(SessionProjectionRegistry)
-  await ctx.plugin(TokenMeter, {})
+  await ctx.use(PersistedSessionDataService)
+  await ctx.use(SessionStore)
+  await ctx.use(SessionProjectionRegistry)
+  await ctx.use(TokenMeter, {})
   return ctx
 }
 

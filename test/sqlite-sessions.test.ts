@@ -33,9 +33,9 @@ async function fixture(t: TestContext) {
     process.env.DSH_HOME = join(root, dir)
     const ctx = new Context()
     contexts.add(ctx)
-    await ctx.plugin(SessionStore)
-    await ctx.plugin(PersistedSessionDataService)
-    await ctx.plugin(sqlite)
+    await ctx.use(SessionStore)
+    await ctx.use(PersistedSessionDataService)
+    await ctx.use(sqlite)
     return ctx
   }
 }
@@ -227,7 +227,7 @@ test('cross-process single writer, concurrent reads, crash recovery and stale-to
     import { Context } from '@deepseek-ai/cordis'
     import * as sqlite from ${JSON.stringify(new URL('../src/storage/sqlite/sqlite-sessions.ts', import.meta.url).href)}
     const ctx = new Context()
-    await ctx.plugin(sqlite)
+    await ctx.use(sqlite)
     const store = ctx.sessionPersistence
     const id = ${JSON.stringify(id)}
     const reader = await store.open(id, 'read')
