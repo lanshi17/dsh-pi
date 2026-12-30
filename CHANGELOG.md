@@ -2,7 +2,9 @@
 
 All notable changes to dsh-pi. Keep a Changelog format; SemVer versions.
 
-## [Unreleased]
+## [0.18.0-rc.4] — 2026-12-30
+
+Release candidate on the DSH 0.4 line, pairing DSH `0.4.1-alpha.1` with OMP `19.8.16` and published to both the preview (`next`) and stable (`latest`) channels.
 
 ### Added
 
