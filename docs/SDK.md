@@ -190,7 +190,7 @@ The official clients pass their selected provider/model in `initialize`; choose 
 
 - The server identity is `deepseek-harness-sdk-runtime`, matching DSH's SDK server.
 - `timeZone` accepts UTC or an IANA `Area/Location` name for prompt inputs; omitted values sample the runtime process zone.
-- Set `DSH_PI_DSH` to choose another compatible `dsh` executable. Non-interactive surfaces (`headless`, `acp`, `sdk`) validate the DSH version before spawning and fail with an actionable error instead of launching an unsupported host. Set `DSH_PI_AUTO_UPDATE=0` to skip launcher update checks.
+- Set `DSH_PI_DSH` to choose another compatible `dsh` executable. Non-interactive surfaces (`headless`, `acp`, `sdk`) validate the DSH version before spawning and fail with an actionable error instead of launching an unsupported host. Set `DSH_PI_AUTO_UPDATE=0` to skip automatic managed DSH installation when no compatible host is available.
 - `dsh-pi sdk` is a non-interactive surface and never runs the TUI or interactive self-update.
 
 ## dsh-pi ADK

@@ -149,13 +149,13 @@ SQLite 数据库带有显式的应用标识和 schema 版本：更新版本、�
 
 **升级或卸载前请先退出所有进程，备份 `dsh-pi data` 显示的整个目录。** 单独的 SQLite 快照不含 `credentials.key`、附件和偏好。
 
-运行中的会话不会被热替换：打包的 profile 补丁禁用 DSH HMR，profile 配置、模型目录投影和包更新只对新启动/重启的会话生效。升级 dsh-pi（`dsh-pi update`、启动自动更新或手动 `bun install -g`）仍会原地替换包文件；升级前请关闭其他会话，让每个窗口都从新包启动，需要继续旧对话时用 `/resume` 或 `dsh-pi --resume`。如确实需要热重载，可在 profile 的 `cordis.patch.yml` 显式添加 `- id: hmr` 与 `disabled: false`，此时任何 profile 配置或包变更都会重载所有启用 HMR 的会话。
+运行中的会话不会被热替换：打包的 profile 补丁禁用 DSH HMR，profile 配置、模型目录投影和包更新只对新启动/重启的会话生效。升级 dsh-pi（`dsh-pi update` 或手动 `bun install -g`）仍会原地替换包文件；升级前请关闭其他会话，让每个窗口都从新包启动，需要继续旧对话时用 `/resume` 或 `dsh-pi --resume`。如确实需要热重载，可在 profile 的 `cordis.patch.yml` 显式添加 `- id: hmr` 与 `disabled: false`，此时任何 profile 配置或包变更都会重载所有启用 HMR 的会话。
 
 安装版始终使用 `~/.dsh-pi/data`，源码检出始终使用仓库内 `data/`；旧安装目录中的 `data/`、旧 JSONL 和旧偏好不会被自动迁移或导入，重新安装也不会恢复已删除的数据目录。丢失 `credentials.key` 会导致已保存的密钥无法解密。
 
-交互启动最多每六小时检查一次 `@deepseek-ai/dsh@latest`，只更新 dsh-pi 使用的 DSH，不修改全局 `dsh`。更新失败且现有宿主兼容时继续启动。headless、`acp`、`sdk` 命令、`setup` 和 `doctor` 不检查更新。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭自动检查，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 立即检查。
+交互启动直接使用兼容范围内的已安装 DSH（例如 `0.4.0`），不会因为存在更新的兼容版本而强制更新，也不修改全局 `dsh`。仅在没有可用兼容宿主时（最多每六小时）尝试自动安装托管的 DSH；安装失败则报告当前版本不受支持。headless、`acp`、`sdk` 命令、`setup` 和 `doctor` 不自动安装。设置 `DSH_PI_AUTO_UPDATE=0` 可关闭无兼容宿主时的自动安装，设置 `DSH_PI_DSH` 可指定 DSH 可执行文件；`dsh-pi update-dsh` 手动检查并更新托管的 DSH。
 
-`dsh-pi update [--check]` 更新 dsh-pi 自身：预发布版跟随 `next` dist-tag，稳定版跟随 `latest`，由拥有当前全局安装的包管理器（bun 或 npm）安装精确版本并校验包版本；源码检出拒绝自更新，请用 `git pull` 后重新构建。交互启动同样每六小时最多检查一次已发布的 dsh-pi 新版本，在启动应用前安装并重新启动；设置 `DSH_PI_SELF_UPDATE=0` 只关闭 dsh-pi 自更新，`DSH_PI_AUTO_UPDATE=0` 同时关闭 DSH 与 dsh-pi 的自动检查。切换 dist-tag 可用 `--tag <latest|next|版本>`，强制重装用 `--force`。终端内 `/update [--check]` 只检查并报告可用版本；`/update` 在确认有新版本后通过启动器交接退出、持独占安装锁安装并重启会话，没有启动器交接时提示运行 `dsh-pi update`。
+`dsh-pi update [--check]` 更新 dsh-pi 自身：预发布版跟随 `next` dist-tag，稳定版跟随 `latest`，由拥有当前全局安装的包管理器（bun 或 npm）安装精确版本并校验包版本；源码检出拒绝自更新，请用 `git pull` 后重新构建。交互启动不会强制自更新到最新发布版，只要当前安装可正常启动就保留现有版本；更新只在显式执行 `dsh-pi update` 或终端 `/update` 时安装。切换 dist-tag 可用 `--tag <latest|next|版本>`，强制重装用 `--force`。终端内 `/update [--check]` 只检查并报告可用版本；`/update` 在确认有新版本后通过启动器交接退出、持独占安装锁安装并重启会话，没有启动器交接时提示运行 `dsh-pi update`。
 
 ### 凭据
 

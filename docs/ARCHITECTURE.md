@@ -185,11 +185,11 @@ needed. The launch starts the in-tree terminal directly.
 Self-update lives in `src/app/self-update.ts`: it compares SemVer versions, resolves
 the owning bun/npm global installation, queries the published package with
 `bun pm view`, installs an exact version and verifies the installed manifest.
-`bin/dsh-pi` exposes `update [--check] [--force] [--tag]`, checks at most once
-per six-hour interval before an interactive launch, and handles the `update`
+`bin/dsh-pi` exposes `update [--check] [--force] [--tag]` and handles the `update`
 handoff written by `/update` under the exclusive installation lock. Source
-checkouts are refused because git owns them. Automatic self-update failures
-never prevent the existing installation from starting.
+checkouts are refused because git owns them. Interactive startup never forces
+a published self-update; an installed compatible version keeps starting unless
+the user runs `dsh-pi update` or `/update`.
 
 ## Self-evolution service
 
@@ -253,7 +253,7 @@ The [integration design](UPSTREAM-DESIGN.zh-CN.md) assigns terminal behavior to 
 
 The [upstream workflow](../.github/workflows/upstream.yml) runs at minute 47 every six hours UTC and on manual dispatch. Separate jobs resolve the update, test it without write access, then apply only the verified changes to `package.json`, `dsh-plugin.json` and `bun.lock`. The last job runs only on the default branch (`master` or `main`). It needs permission to fast-forward that branch and dispatch [Publish](../.github/workflows/publish.yml) for the same commit. Publish checks the platform matrix before publishing to npm. If a publish fails after the push, check the branch SHA and rerun Publish for that revision.
 
-Set the repository variable `DSH_PI_AUTO_UPSTREAM=0` to keep discovery and validation while suspending delivery. To roll back, restore the last working pins and lockfile and publish a higher patch. The launcher's managed DSH installation follows its own compatible release check. `DSH_PI_AUTO_UPDATE=0` disables both local startup updates.
+Set the repository variable `DSH_PI_AUTO_UPSTREAM=0` to keep discovery and validation while suspending delivery. To roll back, restore the last working pins and lockfile and publish a higher patch. The launcher's managed DSH installation follows its own compatible release check and only installs when no compatible host is available. `DSH_PI_AUTO_UPDATE=0` disables that automatic local installation.
 
 ## Default interactive terminal (`dsh-pi`)
 

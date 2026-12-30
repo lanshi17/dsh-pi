@@ -134,8 +134,8 @@ test('update-dsh switches only this launcher to the latest runnable host', { ski
   assert.equal(version(), '0.4.1-alpha.1')
 })
 
-test('interactive startup checks for updates, keeps a runnable host offline, and respects overrides', { skip: process.platform === 'win32' }, t => {
-  const { dir, old, lookups, installs, env } = updateFixture(t)
+test('interactive startup keeps a compatible DSH and only installs a managed host when none is usable', { skip: process.platform === 'win32' }, t => {
+  const { old, lookups, installs, env } = updateFixture(t)
   const profile = join(env.DSH_HOME, 'profiles', 'dsh-pi')
   const scope = join(profile, 'node_modules', '@deepseek-harness-pi')
   mkdirSync(scope, { recursive: true })
@@ -150,37 +150,36 @@ test('interactive startup checks for updates, keeps a runnable host offline, and
     assert.ok(result.stdout.replaceAll('\r', '').split('\n').includes(expected), result.stdout)
     return result.stdout
   }
-  const history = () => readFileSync(lookups, 'utf8').trim().split('\n')
-  const expire = () => utimesSync(join(env.DSH_HOME, 'state', 'dsh-pi-runtime', 'last-check'), 0, 0)
+  const history = () => existsSync(lookups) ? readFileSync(lookups, 'utf8').trim().split('\n') : []
+  const runtime = join(env.DSH_HOME, 'state', 'dsh-pi-runtime')
+  const expire = () => utimesSync(join(runtime, 'last-check'), 0, 0)
 
   const unsupportedHost = run(['headless', '--version'], env)
   assert.equal(unsupportedHost.status, 1)
   assert.match(unsupportedHost.stderr, /DSH 0\.3\.0-rc\.4 is unsupported/u)
-  start('0.4.0-rc.2', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.4.0-rc.2' })
-  start('0.4.0-rc.2', { DSH_PI_DSH: old, PATH_VERSION: '0.4.0-rc.2' })
+  start('0.4.0', { DSH_PI_AUTO_UPDATE: '0', PATH_VERSION: '0.4.0' })
+  start('0.4.0', { DSH_PI_DSH: old, PATH_VERSION: '0.4.0' })
   assert.equal(existsSync(lookups), false)
 
-  start('0.4.0-rc.2', {})
+  start('0.4.0', { PATH_VERSION: '0.4.0', LATEST: '0.4.1-alpha.1' })
+  assert.equal(existsSync(lookups), false)
+  assert.equal(existsSync(installs), false)
+
+  start('0.4.0-rc.2', { PATH_VERSION: '0.3.0-rc.4', LATEST: '0.4.0-rc.2' })
   assert.deepEqual(history(), ['0.4.0-rc.2'])
-  start('0.4.0-rc.2', {})
-  assert.deepEqual(history(), ['0.4.0-rc.2'])
+  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.4.0-rc.2'])
 
   expire()
-  assert.match(start('0.4.0-rc.2', { OFFLINE: '1' }), /automatic DSH update skipped/u)
-  start('0.4.0-rc.2')
-  assert.deepEqual(history(), ['0.4.0-rc.2', '0.4.0-rc.2'])
+  start('0.4.0-rc.2', { PATH_VERSION: '0.3.0-rc.4', LATEST: '0.4.1-alpha.1' })
+  assert.deepEqual(history(), ['0.4.0-rc.2'])
+  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.4.0-rc.2'])
 
-  expire()
-  assert.match(start('0.4.0-rc.2', { LATEST: '0.4.0-rc.3', INSTALLED_VERSION: '0.3.0-rc.4' }), /automatic DSH update skipped/u)
-  expire()
-  start('0.4.0-rc.3', { LATEST: '0.4.0-rc.3' })
-  expire()
-  start('0.4.0', { LATEST: '0.4.0' })
-  expire()
-  start('0.4.1', { LATEST: '0.4.1' })
-  expire()
-  start('0.4.1', { LATEST: '0.4.0-rc.2' })
-  assert.deepEqual(readFileSync(installs, 'utf8').trim().split('\n'), ['0.4.0-rc.2', '0.4.0-rc.3', '0.4.0-rc.3', '0.4.0', '0.4.1'])
+  rmSync(runtime, { recursive: true, force: true })
+  const offline = runTerminal({ ...env, PATH_VERSION: '0.3.0-rc.4', OFFLINE: '1' })
+  assert.equal(offline.status, 1)
+  const offlineText = offline.stdout.replaceAll('\r', '')
+  assert.match(offlineText, /automatic DSH installation skipped/u)
+  assert.match(offlineText, /DSH 0\.3\.0-rc\.4 is unsupported/u)
 })
 
 /**
@@ -1003,7 +1002,7 @@ test('update rejects bad targets, install verification failures and source check
   assert.equal(existsSync(join(checkout, 'package.json')) && JSON.parse(readFileSync(join(checkout, 'package.json'), 'utf8')).version, '0.17.4')
 })
 
-test('interactive startup self-updates dsh-pi once per interval, keeps failures runnable and respects opt-outs', { skip: process.platform === 'win32' }, t => {
+test('interactive startup keeps the installed dsh-pi without forcing a self-update', { skip: process.platform === 'win32' }, t => {
   const fixture = selfUpdateFixture(t)
   const home = installedHome(fixture.dir)
   const profile = join(home, 'profiles', 'dsh-pi')
@@ -1025,50 +1024,26 @@ exit 0
     ...fixture.env,
     DSH_PI_DSH: fakeDsh,
     DSH_PI_AUTO_UPDATE: '',
-    DSH_PI_SELF_UPDATE: '',
-    DSH_PI_SELF_UPDATED: '',
     BOOTS_LOG: boots,
   }
   const start = (overrides: NodeJS.ProcessEnv = {}) => runTerminal({ ...base, ...overrides })
   const bootsCount = () => existsSync(boots) ? readFileSync(boots, 'utf8').trim().split('\n').filter(Boolean).length : 0
-  const stamp = join(home, 'state', 'dsh-pi-runtime', 'self-last-check')
-  const expire = () => utimesSync(stamp, 0, 0)
 
-  const first = start()
+  const first = start({ LATEST: '0.18.0-rc.1' })
   assert.equal(first.status, 0, first.error?.message ?? first.stdout)
-  assert.match(first.stdout.replaceAll('\r', ''), /dsh-pi: updated to 0\.18\.0-rc\.1; restarting/u)
   assert.equal(bootsCount(), 1)
-  assert.equal(fixture.version(), '0.18.0-rc.1')
-  assert.deepEqual(fixture.installs(), ['0.18.0-rc.1'])
-  assert.equal(existsSync(stamp), true)
+  assert.doesNotMatch(first.stdout.replaceAll('\r', ''), /dsh-pi: updated/u)
+  assert.equal(fixture.version(), '0.17.4')
+  assert.deepEqual(fixture.calls(), [])
+  assert.deepEqual(fixture.installs(), [])
+  assert.equal(existsSync(join(home, 'state', 'dsh-pi-runtime', 'self-last-check')), false)
 
-  const throttled = start({ LATEST: '0.18.0-rc.2' })
-  assert.equal(throttled.status, 0, throttled.error?.message ?? throttled.stdout)
+  const second = start({ LATEST: '0.18.0-rc.2' })
+  assert.equal(second.status, 0, second.error?.message ?? second.stdout)
   assert.equal(bootsCount(), 2)
-  assert.equal(fixture.version(), '0.18.0-rc.1')
-  assert.equal(fixture.installs().length, 1)
-
-  expire()
-  const offline = start({ LATEST: '0.18.0-rc.2', OFFLINE: '1' })
-  assert.equal(offline.status, 0, offline.error?.message ?? offline.stdout)
-  assert.match(offline.stdout.replaceAll('\r', ''), /automatic dsh-pi update skipped/u)
-  assert.equal(bootsCount(), 3)
-  assert.equal(fixture.version(), '0.18.0-rc.1')
-
-  expire()
-  const next = start({ LATEST: '0.18.0-rc.2' })
-  assert.equal(next.status, 0, next.error?.message ?? next.stdout)
-  assert.equal(bootsCount(), 4)
-  assert.equal(fixture.version(), '0.18.0-rc.2')
-  assert.deepEqual(fixture.installs(), ['0.18.0-rc.1', '0.18.0-rc.2'])
-
-  expire()
-  const callsBefore = fixture.calls().length
-  const disabled = start({ LATEST: '0.18.0-rc.3', DSH_PI_SELF_UPDATE: '0' })
-  assert.equal(disabled.status, 0, disabled.error?.message ?? disabled.stdout)
-  assert.equal(bootsCount(), 5)
-  assert.equal(fixture.calls().length, callsBefore)
-  assert.equal(fixture.version(), '0.18.0-rc.2')
+  assert.equal(fixture.version(), '0.17.4')
+  assert.deepEqual(fixture.calls(), [])
+  assert.deepEqual(fixture.installs(), [])
 })
 
 
@@ -1100,7 +1075,6 @@ exit 0
   const result = runTerminal({
     ...fixture.env,
     DSH_PI_DSH: fakeDsh,
-    DSH_PI_SELF_UPDATE: '0',
     BOOTS_LOG: boots,
     HANDOFF_DONE: done,
     HANDOFF_CWD: workspace,

@@ -16,7 +16,7 @@ after the change — restart the session or open a new one (`/restart` reopens
 the current conversation). A new launch writing the catalog projection no
 longer reloads other windows.
 
-Updating dsh-pi (`dsh-pi update`, the automatic startup update, or a manual
+Updating dsh-pi (`dsh-pi update`, or a manual
 global `bun install -g`) still replaces package files on disk; close other
 sessions before upgrading so every window is started from the new package.
 To opt into DSH hot reload explicitly, add `- id: hmr` with `disabled: false`
@@ -492,5 +492,4 @@ Use `/provider ocr`, `/settings ocr`, or `/dsh ocr` to select OCR providers and 
 | `SEMANTIC_SCHOLAR_API_KEY` | Optional Semantic Scholar API key; keyless requests still run at lower limits. |
 | `OPENALEX_API_KEY`, `OPENALEX_MAILTO` | Optional OpenAlex key and polite-pool contact email. |
 | `DSH_PI_DSH` | Selects a specific DSH executable for the launcher. |
-| `DSH_PI_AUTO_UPDATE=0` | Turns off the launcher's periodic checks for a newer supported DSH and a newer published dsh-pi. |
-| `DSH_PI_SELF_UPDATE=0` | Turns off only the launcher's periodic dsh-pi self-update check; DSH updates still run. |
+| `DSH_PI_AUTO_UPDATE=0` | Turns off automatic managed DSH installation when no compatible DSH host is available at interactive startup. |

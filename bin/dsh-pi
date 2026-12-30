@@ -80,8 +80,8 @@ Usage:
   Piped input or redirected output uses DSH headless. See
   dsh-pi headless --help for native options. Use -- before literal prompts
   beginning with a dash. In the terminal, use / to browse and run commands.
-  Set DSH_PI_AUTO_UPDATE=0 to skip automatic DSH and dsh-pi updates at
-  interactive startup; DSH_PI_SELF_UPDATE=0 skips only dsh-pi updates.`
+  Set DSH_PI_AUTO_UPDATE=0 to skip automatic managed DSH installation at
+  interactive startup when no compatible host is available.`
 
 function parseInvocation(argv) {
   const forward = []
@@ -357,12 +357,10 @@ function compareDshVersions(left, right) {
   return 0
 }
 
-function isAtLeastDshVersion(version, target) {
-  if (!compatibleDshVersion(version) || !compatibleDshVersion(target)) return false
-  return compareDshVersions(version, target) >= 0
-}
-
 function updateDsh({ automatic = false, current } = {}) {
+  // Startup keeps any host already inside the supported range. Only a missing
+  // or incompatible host triggers an automatic managed installation.
+  if (automatic && current !== undefined && compatibleDshVersion(current)) return undefined
   const pkg = '@deepseek-ai/dsh'
   const dir = managedDshDir()
   const stamp = join(dir, 'last-check')
@@ -387,8 +385,6 @@ function updateDsh({ automatic = false, current } = {}) {
   if (target === undefined) {
     throw new Error(`the registry offers no DSH release on the supported 0.4 line (minimum 0.4.0); found ${JSON.stringify(tags)}`)
   }
-  if (automatic && isAtLeastDshVersion(current, target)) return undefined
-
   let executable = automatic ? undefined : managedDsh()
   if (executable === undefined || dshVersion({ ...process.env, DSH_PI_DSH: executable }) !== target) {
     if (automatic) process.stderr.write(`dsh-pi: installing DSH ${target} from the registry…\n`)
@@ -501,76 +497,6 @@ async function runUpdateCommand(argv) {
     return outcome
   })
   reportSelfUpdate(result)
-}
-
-function autoSelfUpdateEnabled() {
-  return process.env.DSH_PI_AUTO_UPDATE !== '0'
-    && process.env.DSH_PI_SELF_UPDATE !== '0'
-    && process.env.DSH_PI_SELF_UPDATED !== '1'
-}
-
-/** At most one automatic dsh-pi update attempt per interval; failures are throttled too. */
-async function automaticSelfUpdate() {
-  if (!autoSelfUpdateEnabled()) return undefined
-  if (existsSync(join(ROOT, 'src'))) return undefined
-  const linked = profilePackageRoot(profileDir())
-  if (linked !== undefined && existsSync(join(linked, 'src'))) return undefined
-  const dir = join(dshHome(), 'state', 'dsh-pi-runtime')
-  const stamp = join(dir, 'self-last-check')
-  const checkedAt = statSync(stamp, { throwIfNoEntry: false })?.mtimeMs
-  const elapsed = Date.now() - (checkedAt ?? -Infinity)
-  if (elapsed >= 0 && elapsed < AUTO_UPDATE_INTERVAL_MS) return undefined
-  mkdirSync(dir, { recursive: true })
-  writeFileSync(stamp, '')
-  try {
-    const { selfUpdate } = await loadSelfUpdate()
-    const result = await exclusive(() => selfUpdate({
-      root: ROOT,
-      currentVersion: packageVersion(),
-      env: HOST_ENV,
-      timeoutMs: 5_000,
-      installTimeoutMs: 60_000,
-    }))
-    if (result.kind === 'unsupported') return undefined
-    if (result.kind !== 'updated') return undefined
-    return result
-  } catch (error) {
-    process.stderr.write(`dsh-pi: automatic dsh-pi update skipped: ${error.message}\n`)
-    return undefined
-  }
-}
-
-/** Start the updated launcher for this invocation after releasing our lease. */
-async function relaunchUpdated() {
-  exclusive.release?.()
-  const launcher = join(LAUNCHER_ROOT, 'bin', 'dsh-pi')
-  const child = spawn(process.execPath, [launcher, ...process.argv.slice(2)], {
-    stdio: 'inherit',
-    env: { ...process.env, DSH_PI_SELF_UPDATED: '1' },
-  })
-  const onInt = () => { if (WINDOWS) child.kill('SIGINT') }
-  const onTerm = () => child.kill('SIGTERM')
-  const onHup = () => child.kill('SIGHUP')
-  process.on('SIGINT', onInt)
-  process.on('SIGTERM', onTerm)
-  process.on('SIGHUP', onHup)
-  const release = () => {
-    process.off('SIGINT', onInt)
-    process.off('SIGTERM', onTerm)
-    process.off('SIGHUP', onHup)
-  }
-  const code = await new Promise(resolveExit => {
-    child.once('error', (error) => {
-      release()
-      process.stderr.write(`dsh-pi: could not restart updated launcher: ${error.message}\n`)
-      resolveExit(1)
-    })
-    child.once('exit', (exitCode, signal) => {
-      release()
-      resolveExit(exitCode ?? (signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : signal === 'SIGHUP' ? 129 : 1))
-    })
-  })
-  process.exit(code)
 }
 
 /** `$DSH_HOME/profiles/dsh-pi`, matching dsh's own default. */
@@ -1081,7 +1007,7 @@ async function ensureProfile(output = process.stdout, autoUpdate = false) {
         version = updated.version
       }
     } catch (error) {
-      process.stderr.write(`dsh-pi: automatic DSH update skipped: ${error.message}\n`)
+      process.stderr.write(`dsh-pi: automatic DSH installation skipped: ${error.message}\n`)
     }
   }
   assertCompatibleDsh(version)
@@ -1243,11 +1169,6 @@ try {
     }))
   }
   adoptProfilePackage()
-  const selfUpdated = await automaticSelfUpdate()
-  if (selfUpdated !== undefined) {
-    process.stderr.write(`dsh-pi: updated to ${selfUpdated.version}; restarting…\n`)
-    await relaunchUpdated()
-  }
   await ensureProfile(process.stderr, autoUpdate)
   await prepareModels()
   if (invocation.resume !== undefined) {

@@ -1,7 +1,7 @@
 /**
  * Self-update checks, version ordering, install verification and package-manager
  * selection are pure enough to pin without touching the network or a global
- * install. The launcher tests cover the CLI and automatic startup paths.
+ * install. The launcher tests cover the CLI and startup behavior.
  * @module dsh-pi/test/self-update
  */
 

@@ -190,7 +190,7 @@ with DeepSeekHarness(
 
 - 服务端身份为 `deepseek-harness-sdk-runtime`，与 DSH 自带 SDK 服务端一致。
 - 提示输入可传 `timeZone`：`UTC` 或 IANA `Area/Location` 名称；省略时按运行时进程时区采样。
-- 可用 `DSH_PI_DSH` 指定另一个兼容的 `dsh` 可执行文件。非交互入口（`headless`、`acp`、`sdk`）会在启动前校验 DSH 版本，不可兼容时直接给出可操作的错误而不是拉起不支持的主机。设置 `DSH_PI_AUTO_UPDATE=0` 可跳过启动器更新检查。
+- 可用 `DSH_PI_DSH` 指定另一个兼容的 `dsh` 可执行文件。非交互入口（`headless`、`acp`、`sdk`）会在启动前校验 DSH 版本，不可兼容时直接给出可操作的错误而不是拉起不支持的主机。设置 `DSH_PI_AUTO_UPDATE=0` 可跳过无兼容宿主时的自动 DSH 安装。
 - `dsh-pi sdk` 属于非交互入口，不会启动 TUI，也不会执行交互式自更新。
 
 ## dsh-pi ADK
